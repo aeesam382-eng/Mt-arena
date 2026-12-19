@@ -79,15 +79,22 @@ export async function verifyTurnstile(token: string, remoteIp?: string | null): 
 
 export async function sendOtpEmail(email: string, code: string, purpose: "REGISTER" | "LOGIN"): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
+  const testMode = process.env.RESEND_TEST_MODE === "true";
+  const allowedRecipient = process.env.RESEND_ALLOWED_RECIPIENT;
+  const from = testMode ? "onboarding@resend.dev" : process.env.RESEND_FROM_EMAIL;
+
+  if (testMode && (!allowedRecipient || normalizeEmail(email) !== normalizeEmail(allowedRecipient))) {
+    throw new Error("EMAIL_TEST_RECIPIENT_NOT_ALLOWED");
+  }
   if (!apiKey || !from) throw new Error("EMAIL_CONFIGURATION_MISSING");
+
   const subject = purpose === "REGISTER" ? "Verify your MT ARENA account" : "Your MT ARENA login code";
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from,
-      to: [email],
+      to: [normalizeEmail(email)],
       subject,
       text: `Your MT ARENA verification code is ${code}. It expires in 10 minutes. If you did not request this code, you can ignore this email.`,
     }),
