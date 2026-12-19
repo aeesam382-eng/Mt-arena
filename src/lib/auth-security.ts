@@ -1,0 +1,97 @@
+import { createHash, createHmac, randomInt, randomBytes, timingSafeEqual } from "node:crypto";
+
+const OTP_TTL_SECONDS = 10 * 60;
+const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+const MAX_OTP_ATTEMPTS = 5;
+
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error("AUTH_CONFIGURATION_MISSING");
+  return value;
+}
+
+export function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+export function makeOtp(email: string, purpose: "REGISTER" | "LOGIN") {
+  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+  const secret = requiredEnv("AUTH_OTP_SECRET");
+  const codeHash = createHmac("sha256", secret)
+    .update(`${purpose}:${normalizeEmail(email)}:${code}`)
+    .digest("hex");
+  return { code, codeHash, expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000) };
+}
+
+export function verifyOtpHash(email: string, purpose: "REGISTER" | "LOGIN", code: string, storedHash: string): boolean {
+  const expected = createHmac("sha256", requiredEnv("AUTH_OTP_SECRET"))
+    .update(`${purpose}:${normalizeEmail(email)}:${code}`)
+    .digest();
+  const actual = Buffer.from(storedHash, "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+export function createSessionToken() {
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  return { token, tokenHash, expiresAt: new Date(Date.now() + SESSION_TTL_SECONDS * 1000) };
+}
+
+export function hashSessionToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export const authLimits = {
+  otpTtlSeconds: OTP_TTL_SECONDS,
+  sessionTtlSeconds: SESSION_TTL_SECONDS,
+  maxOtpAttempts: MAX_OTP_ATTEMPTS,
+};
+
+export async function enforceRateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) throw new Error("RATE_LIMIT_CONFIGURATION_MISSING");
+  const script = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]); end; return n";
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(["EVAL", script, "1", `mtarena:auth:${key}`, String(windowSeconds)]),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("RATE_LIMIT_SERVICE_ERROR");
+  const data = await response.json() as { result?: number };
+  if (typeof data.result !== "number") throw new Error("RATE_LIMIT_SERVICE_ERROR");
+  return data.result <= limit;
+}
+
+export async function verifyTurnstile(token: string, remoteIp?: string | null): Promise<boolean> {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret || !token) return false;
+  const body = new URLSearchParams({ secret, response: token });
+  if (remoteIp) body.set("remoteip", remoteIp);
+  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST", body, cache: "no-store",
+  });
+  if (!response.ok) return false;
+  const result = await response.json() as { success?: boolean };
+  return result.success === true;
+}
+
+export async function sendOtpEmail(email: string, code: string, purpose: "REGISTER" | "LOGIN"): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  if (!apiKey || !from) throw new Error("EMAIL_CONFIGURATION_MISSING");
+  const subject = purpose === "REGISTER" ? "Verify your MT ARENA account" : "Your MT ARENA login code";
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from,
+      to: [email],
+      subject,
+      text: `Your MT ARENA verification code is ${code}. It expires in 10 minutes. If you did not request this code, you can ignore this email.`,
+    }),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
+}
