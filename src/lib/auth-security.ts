@@ -81,8 +81,11 @@ export async function sendOtpEmail(email: string, code: string, purpose: "REGIST
   const apiKey = process.env.RESEND_API_KEY;
   const testMode = process.env.RESEND_TEST_MODE === "true";
   const allowedRecipient = process.env.RESEND_ALLOWED_RECIPIENT;
+  const isProduction = process.env.VERCEL_ENV === "production";
   const from = testMode ? "onboarding@resend.dev" : process.env.RESEND_FROM_EMAIL;
 
+  // Preview/staging deployments must explicitly opt into the restricted test sender.
+  if (!isProduction && !testMode) throw new Error("EMAIL_TEST_MODE_REQUIRED");
   if (testMode && (!allowedRecipient || normalizeEmail(email) !== normalizeEmail(allowedRecipient))) {
     throw new Error("EMAIL_TEST_RECIPIENT_NOT_ALLOWED");
   }
