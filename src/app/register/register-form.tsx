@@ -1,0 +1,111 @@
+"use client";
+
+import { FormEvent, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import Script from "next/script";
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (container: HTMLElement, options: {
+        sitekey: string;
+        callback: (token: string) => void;
+        "expired-callback"?: () => void;
+        "error-callback"?: () => void;
+        theme?: "dark" | "light" | "auto";
+      }) => string;
+      remove: (widgetId: string) => void;
+    };
+  }
+}
+
+const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+
+export default function RegisterForm() {
+  const slotRef = useRef<HTMLDivElement>(null);
+  const widgetRef = useRef<string | null>(null);
+  const [scriptReady, setScriptReady] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (!scriptReady || !siteKey || !slotRef.current || !window.turnstile || widgetRef.current) return;
+    widgetRef.current = window.turnstile.render(slotRef.current, {
+      sitekey: siteKey,
+      theme: "dark",
+      callback: (token) => { setTurnstileToken(token); setMessage(""); },
+      "expired-callback": () => setTurnstileToken(""),
+      "error-callback": () => { setTurnstileToken(""); setError(true); setMessage("تعذر تحميل التحقق الأمني. أعد تحميل الصفحة."); },
+    });
+    return () => {
+      if (widgetRef.current && window.turnstile) window.turnstile.remove(widgetRef.current);
+      widgetRef.current = null;
+    };
+  }, [scriptReady]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    setError(false);
+    if (!siteKey || !turnstileToken) {
+      setError(true);
+      setMessage("أكمل التحقق الأمني أولاً. إذا لم يظهر، يلزم إعداد مفتاح Turnstile لبيئة Preview.");
+      return;
+    }
+    const form = new FormData(event.currentTarget);
+    const payload = {
+      email: String(form.get("email") ?? ""),
+      displayName: String(form.get("displayName") ?? ""),
+      phone: String(form.get("phone") ?? ""),
+      countryCode: String(form.get("countryCode") ?? ""),
+      gamePlayerId: String(form.get("gamePlayerId") ?? ""),
+      dateOfBirth: String(form.get("dateOfBirth") ?? ""),
+      termsAccepted: form.get("termsAccepted") === "on",
+      turnstileToken,
+    };
+    setBusy(true);
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر بدء التسجيل.");
+      if (result.status !== "CODE_SENT") throw new Error("لم يتم تأكيد إرسال الرمز. حاول مرة أخرى.");
+      window.location.assign(`/verify?email=${encodeURIComponent(payload.email.trim().toLowerCase())}`);
+    } catch (caught) {
+      setError(true);
+      setMessage(caught instanceof Error ? caught.message : "حدث خطأ غير متوقع. حاول لاحقاً.");
+      setTurnstileToken("");
+      if (widgetRef.current && window.turnstile) window.turnstile.reset(widgetRef.current);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onLoad={() => setScriptReady(true)} />
+      <form onSubmit={submit}>
+        <div className="auth-grid">
+          <div className="auth-field"><label htmlFor="displayName">اسم اللاعب</label><input id="displayName" name="displayName" autoComplete="nickname" minLength={2} maxLength={40} required placeholder="الاسم الذي سيظهر للاعبين" /></div>
+          <div className="auth-field"><label htmlFor="email">البريد الإلكتروني</label><input id="email" name="email" type="email" autoComplete="email" maxLength={254} required placeholder="name@example.com" dir="ltr" /></div>
+          <div className="auth-field"><label htmlFor="phone">رقم الهاتف الدولي</label><input id="phone" name="phone" type="tel" autoComplete="tel" required pattern="\\+[1-9][0-9]{7,14}" placeholder="+31612345678" dir="ltr" /><span className="auth-hint">اكتب الرقم مع رمز الدولة، مثل +31 أو +218.</span></div>
+          <div className="auth-field"><label htmlFor="countryCode">رمز الدولة</label><input id="countryCode" name="countryCode" required minLength={2} maxLength={2} pattern="[A-Za-z]{2}" placeholder="NL" autoCapitalize="characters" dir="ltr" /><span className="auth-hint">رمز ISO من حرفين، مثل NL أو LY.</span></div>
+          <div className="auth-field"><label htmlFor="gamePlayerId">معرّف اللاعب داخل اللعبة</label><input id="gamePlayerId" name="gamePlayerId" required minLength={2} maxLength={64} placeholder="Game Player ID" dir="ltr" /></div>
+          <div className="auth-field"><label htmlFor="dateOfBirth">تاريخ الميلاد</label><input id="dateOfBirth" name="dateOfBirth" type="date" required max={new Date().toISOString().slice(0, 10)} /><span className="auth-hint">الحد الأدنى للعمر في نسخة الاختبار 16 سنة.</span></div>
+        </div>
+        <label className="auth-check"><input type="checkbox" name="termsAccepted" required /><span>أوافق على شروط الاستخدام وسياسة الخصوصية، وأؤكد أن البيانات التي أدخلتها صحيحة.</span></label>
+        <div className="auth-field auth-field-full">
+          <label>التحقق الأمني</label>
+          {siteKey ? <div className="turnstile-slot" ref={slotRef} /> : <p className="auth-hint">مفتاح Cloudflare Turnstile العام غير مضبوط في Preview بعد. أضف NEXT_PUBLIC_TURNSTILE_SITE_KEY إلى Preview ثم أعد النشر.</p>}
+        </div>
+        <button className="auth-submit" type="submit" disabled={busy || !siteKey}>{busy ? "جارٍ إرسال رمز التحقق..." : "إنشاء الحساب وإرسال الرمز"}</button>
+        {message && <p className={`auth-message ${error ? "error" : "success"}`} role="alert">{message}</p>}
+      </form>
+    </>
+  );
+}
