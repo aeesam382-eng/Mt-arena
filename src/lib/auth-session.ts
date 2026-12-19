@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { authLimits, createSessionToken, hashSessionToken } from "@/lib/auth-security";
+import { createSessionToken, hashSessionToken } from "@/lib/auth-security";
 
 export const SESSION_COOKIE = "mtarena_session";
 
