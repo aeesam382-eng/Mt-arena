@@ -1,0 +1,254 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum OtpPurpose {
+  REGISTER
+  LOGIN
+  CHANGE_EMAIL
+}
+
+enum OtpChannel {
+  EMAIL
+}
+
+enum AttendanceEventType {
+  CLOCK_IN
+  CLOCK_OUT
+  BREAK_START
+  BREAK_END
+}
+
+enum StaffTaskStatus {
+  OPEN
+  IN_PROGRESS
+  BLOCKED
+  REVIEW
+  DONE
+  CANCELLED
+}
+
+enum PermissionEffect {
+  GRANT
+  DENY
+}
+
+model User {
+  id              String              @id @default(cuid())
+  email           String              @unique
+  emailVerifiedAt DateTime?
+  displayName     String
+  phone           String?
+  countryCode     String?
+  status          UserStatus          @default(PENDING)
+  termsVersion    String?
+  termsAcceptedAt DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  otpRecords      EmailOtp[]
+  sessions        Session[]
+  gameProfiles    PlayerGameProfile[]
+  teamMembership  TeamMember?
+
+  @@index([status, createdAt])
+  @@index([countryCode])
+}
+
+model EmailOtp {
+  id         String     @id @default(cuid())
+  userId     String?
+  email      String
+  codeHash   String
+  purpose    OtpPurpose
+  channel    OtpChannel @default(EMAIL)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int        @default(0)
+  createdAt  DateTime   @default(now())
+  user       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([email, purpose, createdAt])
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  lastSeenAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model Game {
+  id          String               @id @default(cuid())
+  slug        String               @unique
+  name        String
+  isEnabled   Boolean              @default(false)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  communities Community[]
+  profiles    PlayerGameProfile[]
+}
+
+model Community {
+  id        String   @id @default(cuid())
+  gameId    String
+  slug      String
+  name      String
+  isEnabled Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+
+  @@unique([gameId, slug])
+  @@index([gameId, isEnabled])
+}
+
+model PlayerGameProfile {
+  id           String   @id @default(cuid())
+  userId       String
+  gameId       String
+  gamePlayerId String
+  inGameName   String?
+  isVerified   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game         Game     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, gameId])
+  @@unique([gameId, gamePlayerId])
+  @@index([gameId, isVerified])
+}
+
+model TeamMember {
+  id           String                  @id @default(cuid())
+  userId       String                  @unique
+  employeeCode String?                 @unique
+  isActive     Boolean                 @default(true)
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  roles        TeamMemberRole[]
+  overrides    TeamMemberPermission[]
+  attendance   StaffAttendance[]
+  tasks        StaffTask[]
+}
+
+model Role {
+  id              String           @id @default(cuid())
+  key             String           @unique
+  name            String
+  description     String?
+  isSystem        Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  rolePermissions RolePermission[]
+  members         TeamMemberRole[]
+}
+
+model Permission {
+  id          String                  @id @default(cuid())
+  key         String                  @unique
+  description String?
+  createdAt   DateTime                @default(now())
+  roles       RolePermission[]
+  overrides   TeamMemberPermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  createdAt    DateTime   @default(now())
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model TeamMemberRole {
+  teamMemberId String
+  roleId       String
+  assignedAt   DateTime   @default(now())
+  teamMember   TeamMember @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([teamMemberId, roleId])
+}
+
+model TeamMemberPermission {
+  teamMemberId String
+  permissionId String
+  effect       PermissionEffect
+  reason       String?
+  grantedById  String?
+  createdAt    DateTime          @default(now())
+  teamMember   TeamMember        @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+  permission   Permission        @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@id([teamMemberId, permissionId])
+  @@index([permissionId, effect])
+}
+
+model StaffAttendance {
+  id           String              @id @default(cuid())
+  teamMemberId String
+  eventType    AttendanceEventType
+  recordedAt   DateTime            @default(now())
+  source       String?
+  note         String?
+  teamMember   TeamMember          @relation(fields: [teamMemberId], references: [id], onDelete: Restrict)
+
+  @@index([teamMemberId, recordedAt])
+}
+
+model StaffTask {
+  id           String          @id @default(cuid())
+  teamMemberId String
+  title        String
+  description  String?
+  status       StaffTaskStatus @default(OPEN)
+  dueAt        DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  teamMember   TeamMember      @relation(fields: [teamMemberId], references: [id], onDelete: Restrict)
+
+  @@index([teamMemberId, status])
+  @@index([dueAt, status])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  targetType  String
+  targetId    String?
+  outcome     String
+  ipAddress   String?
+  userAgent   String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([actorUserId, createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([action, createdAt])
+}
