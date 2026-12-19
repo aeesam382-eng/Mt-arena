@@ -53,6 +53,8 @@ model User {
   displayName     String
   phone           String?
   countryCode     String?
+  gamePlayerId    String?
+  dateOfBirth     DateTime?
   status          UserStatus          @default(PENDING)
   termsVersion    String?
   termsAcceptedAt DateTime?
