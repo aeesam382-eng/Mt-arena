@@ -26,7 +26,7 @@ export default function HomePage() {
         </nav>
         <div className="topbar-actions">
           <span className="language-chip" aria-label="اللغة الحالية: العربية">AR</span>
-          <span className="account-preview">قريباً: MT ID</span>
+          <Link className="account-preview" href="/register">إنشاء حساب</Link>
         </div>
       </header>
 
@@ -39,7 +39,7 @@ export default function HomePage() {
           </p>
           <div className="hero-actions">
             <Link className="button button-primary" href="#communities">اكتشف المنصة <span aria-hidden="true">←</span></Link>
-            <span className="hero-note">المنصة قيد التطوير — التسجيل غير متاح بعد</span>
+            <Link className="button button-secondary" href="/register">إنشاء حساب لاعب</Link>
           </div>
         </div>
         <aside className="hero-panel" aria-label="هوية MT ARENA">
