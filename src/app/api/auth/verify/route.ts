@@ -26,24 +26,45 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "الرمز غير صالح أو انتهت صلاحيته. اطلب رمزاً جديداً." }, { status: 400 });
     }
     if (!verifyOtpHash(email, purpose, code, otp.codeHash)) {
-      await prisma.emailOtp.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
+      await prisma.emailOtp.updateMany({
+        where: { id: otp.id, consumedAt: null, attempts: { lt: authLimits.maxOtpAttempts } },
+        data: { attempts: { increment: 1 } },
+      });
       return NextResponse.json({ error: "الرمز غير صحيح." }, { status: 400 });
     }
+
     const user = await prisma.$transaction(async (tx) => {
-      await tx.emailOtp.updateMany({
-        where: { id: otp.id, consumedAt: null, attempts: { lt: authLimits.maxOtpAttempts } },
+      const loginUser = purpose === "LOGIN"
+        ? await tx.user.findFirst({
+            where: { email, status: "ACTIVE", emailVerifiedAt: { not: null } },
+          })
+        : null;
+      if (purpose === "LOGIN" && !loginUser) return null;
+      if (purpose === "REGISTER" && !otp.userId) return null;
+
+      const consumed = await tx.emailOtp.updateMany({
+        where: {
+          id: otp.id,
+          consumedAt: null,
+          expiresAt: { gt: new Date() },
+          attempts: { lt: authLimits.maxOtpAttempts },
+        },
         data: { consumedAt: new Date() },
       });
+      if (consumed.count !== 1) return null;
+
       if (purpose === "REGISTER") {
         return tx.user.update({
-          where: { id: otp.userId ?? "" },
+          where: { id: otp.userId! },
           data: { emailVerifiedAt: new Date(), status: "ACTIVE" },
         });
       }
-      return tx.user.findFirstOrThrow({
-        where: { email, status: "ACTIVE", emailVerifiedAt: { not: null } },
-      });
+      return loginUser;
     });
+
+    if (!user) {
+      return NextResponse.json({ error: "الرمز غير صالح أو استُخدم مسبقاً. اطلب رمزاً جديداً." }, { status: 400 });
+    }
     await startSession(user.id);
     return NextResponse.json({ status: "VERIFIED" }, { status: 200, headers: { "Cache-Control": "no-store" } });
   } catch {
