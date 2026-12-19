@@ -11,6 +11,10 @@ declare global {
         callback: (token: string) => void;
         "expired-callback"?: () => void;
         "error-callback"?: () => void;
+        retry?: "auto" | "never";
+        "retry-interval"?: number;
+        "refresh-expired"?: "auto" | "manual" | "never";
+        "refresh-timeout"?: "auto" | "manual" | "never";
         theme?: "dark" | "light" | "auto";
       }) => string;
       remove: (widgetId: string) => void;
@@ -35,9 +39,17 @@ export default function RegisterForm() {
     widgetRef.current = window.turnstile.render(slotRef.current, {
       sitekey: siteKey,
       theme: "dark",
+      retry: "auto",
+      "retry-interval": 8000,
+      "refresh-expired": "auto",
+      "refresh-timeout": "auto",
       callback: (token) => { setTurnstileToken(token); setMessage(""); },
       "expired-callback": () => setTurnstileToken(""),
-      "error-callback": () => { setTurnstileToken(""); setError(true); setMessage("تعذر تحميل التحقق الأمني. أعد تحميل الصفحة."); },
+      "error-callback": () => {
+        setTurnstileToken("");
+        setError(true);
+        setMessage("انقطع اتصال التحقق مؤقتاً. يحاول Cloudflare إعادة المحاولة تلقائياً؛ انتظر قليلاً قبل المحاولة مجدداً.");
+      },
     });
     return () => {
       if (widgetRef.current && window.turnstile) window.turnstile.remove(widgetRef.current);
@@ -88,7 +100,16 @@ export default function RegisterForm() {
 
   return (
     <>
-      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onLoad={() => setScriptReady(true)} />
+      <Script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        strategy="afterInteractive"
+        onLoad={() => setScriptReady(true)}
+        onReady={() => setScriptReady(true)}
+        onError={() => {
+          setError(true);
+          setMessage("تعذر تحميل خدمة التحقق من Cloudflare. تحقق من اتصال الشبكة ثم حاول مجدداً دون تحديث الصفحة.");
+        }}
+      />
       <form onSubmit={submit}>
         <div className="auth-grid">
           <div className="auth-field"><label htmlFor="displayName">اسم اللاعب</label><input id="displayName" name="displayName" autoComplete="nickname" minLength={2} maxLength={40} required placeholder="الاسم الذي سيظهر للاعبين" /></div>
