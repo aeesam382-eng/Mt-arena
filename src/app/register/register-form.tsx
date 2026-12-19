@@ -15,6 +15,7 @@ declare global {
         theme?: "dark" | "light" | "auto";
       }) => string;
       remove: (widgetId: string) => void;
+      reset: (widgetId: string) => void;
     };
   }
 }
