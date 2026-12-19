@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MtIdShell } from "@/components/mt-id-shell";
-import styles from "./account.module.css";
+import styles from "../register/account.module.css";
 
 export default function LoginPage() {
   return (
