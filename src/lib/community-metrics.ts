@@ -11,8 +11,8 @@ async function activityCounts(userIds:string[],today:Date,week:Date,now:Date){
 }
 export async function getLobbyMetrics():Promise<LobbyMetrics>{
  const now=new Date(),today=utcStart(now),week=new Date(now.getTime()-7*86400000);
- const [totalMembers,online,todaySessions,weekSessions,communities]=await Promise.all([
- prisma.user.count({where:ACTIVE_USER}),
+ const [platformMembers,online,todaySessions,weekSessions,communities]=await Promise.all([
+ prisma.communityMember.findMany({where:{status:"ACTIVE",user:ACTIVE_USER},select:{userId:true},distinct:["userId"]}),
  prisma.session.findMany({where:{revokedAt:null,expiresAt:{gt:now},lastSeenAt:{gte:new Date(now.getTime()-150000),lte:now},user:{...ACTIVE_USER,hidePresence:false}},select:{userId:true}}),
  prisma.session.findMany({where:{lastSeenAt:{gte:today,lte:now},user:ACTIVE_USER},select:{userId:true}}),
  prisma.session.findMany({where:{lastSeenAt:{gte:week,lte:now},user:ACTIVE_USER},select:{userId:true}}),
@@ -20,7 +20,7 @@ export async function getLobbyMetrics():Promise<LobbyMetrics>{
  ]);
  const result:Record<string,CommunityMetric>={};
  for(const c of communities){const ids=c.members.map(m=>m.userId);const activity=await activityCounts(ids,today,week,now);result[c.slug]={members:unique(ids),...activity};}
- return {totalMembers,onlineNow:unique(online.map(s=>s.userId)),activeToday:unique(todaySessions.map(s=>s.userId)),activeWeek:unique(weekSessions.map(s=>s.userId)),communities:result};
+ return {totalMembers:platformMembers.length,onlineNow:unique(online.map(s=>s.userId)),activeToday:unique(todaySessions.map(s=>s.userId)),activeWeek:unique(weekSessions.map(s=>s.userId)),communities:result};
 }
 export async function getCommunityMetrics(communityId:string):Promise<CommunityMetric>{
  const now=new Date(),today=utcStart(now),week=new Date(now.getTime()-7*86400000);
