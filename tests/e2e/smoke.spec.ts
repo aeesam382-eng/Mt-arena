@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
+import { createSessionToken } from "../../src/lib/auth-security";
 
 test("homepage defaults to English and can switch to Arabic RTL", async ({ page }) => {
   await page.goto("/");
@@ -212,6 +215,93 @@ test("interface cards prevent text selection while input fields remain selectabl
   });
   expect(inputBehavior.userSelect).toBe("text");
   expect(inputBehavior.webkitUserSelect).toBe("text");
+});
+
+
+test("PUBG community heading and paragraph prevent text selection", async ({ page }) => {
+  await page.goto("/communities/pubg-mobile");
+  const heading = page.getByRole("heading", { level: 1 });
+  const paragraph = page.locator(".community-page p").first();
+  await expect(heading).toBeVisible();
+  await expect(paragraph).toBeVisible();
+
+  for (const element of [heading, paragraph]) {
+    const behavior = await element.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { userSelect: style.userSelect, webkitUserSelect: style.webkitUserSelect };
+    });
+    expect(behavior.userSelect).toBe("none");
+    expect(behavior.webkitUserSelect).toBe("none");
+  }
+});
+
+test("dashboard account header links retain intended colors without underline", async ({ page }) => {
+  if (process.env.CI !== "true" || !process.env.DATABASE_URL) {
+    throw new Error("This authenticated UI test requires the isolated CI database.");
+  }
+  const databaseUrl = new URL(process.env.DATABASE_URL);
+  if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(databaseUrl.hostname) ||
+      databaseUrl.pathname !== "/mt_arena_ci") {
+    throw new Error("Refusing to run the authenticated UI test outside the isolated mt_arena_ci database.");
+  }
+
+  const prisma = new PrismaClient();
+  let userId: string | undefined;
+  try {
+    const user = await prisma.user.create({
+      data: {
+        email: `playwright-${randomUUID()}@example.test`,
+        emailVerifiedAt: new Date(),
+        displayName: "CI Visual Test",
+        status: "ACTIVE",
+      },
+    });
+    userId = user.id;
+    const { token, tokenHash, expiresAt } = createSessionToken();
+    await prisma.session.create({
+      data: { userId: user.id, tokenHash, expiresAt },
+    });
+
+    await page.goto("/");
+    const appOrigin = new URL(page.url()).origin;
+    await page.context().addCookies([{
+      name: "mtarena_session",
+      value: token,
+      url: appOrigin,
+      httpOnly: true,
+      sameSite: "Lax",
+    }]);
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { level: 1, name: "حسابي في MT ARENA" })).toBeVisible();
+
+    const links = page.locator("main > header a");
+    await expect(links).toHaveCount(2);
+    const brandStyle = await links.nth(0).evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        color: style.color,
+        pageColor: getComputedStyle(element.closest("main")!).color,
+        textDecorationLine: style.textDecorationLine,
+      };
+    });
+    const backStyle = await links.nth(1).evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { color: style.color, textDecorationLine: style.textDecorationLine };
+    });
+
+    expect(brandStyle.color).toBe(brandStyle.pageColor);
+    expect(brandStyle.color).not.toBe("rgb(0, 0, 238)");
+    expect(brandStyle.textDecorationLine).toBe("none");
+    expect(backStyle.color).toBe("rgb(182, 191, 206)");
+    expect(backStyle.color).not.toBe("rgb(0, 0, 238)");
+    expect(backStyle.textDecorationLine).toBe("none");
+  } finally {
+    if (userId) {
+      await prisma.session.deleteMany({ where: { userId } });
+      await prisma.user.delete({ where: { id: userId } });
+    }
+    await prisma.$disconnect();
+  }
 });
 
 test("admin overview is labelled as a preview", async ({ page }) => {
