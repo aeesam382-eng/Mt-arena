@@ -1,0 +1,11 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+export default function AimArena(){
+ const [active,setActive]=useState(false),[time,setTime]=useState(30),[hits,setHits]=useState(0),[miss,setMiss]=useState(0),[pos,setPos]=useState({x:50,y:50});
+ const timer=useRef<ReturnType<typeof setInterval>|null>(null);
+ useEffect(()=>()=>{if(timer.current)clearInterval(timer.current)},[]);
+ function start(){if(timer.current)clearInterval(timer.current);setTime(30);setHits(0);setMiss(0);setPos({x:15+Math.random()*70,y:15+Math.random()*70});setActive(true);timer.current=setInterval(()=>setTime(s=>{if(s<=1){if(timer.current)clearInterval(timer.current);timer.current=null;setActive(false);return 0}return s-1}),1000)}
+ function hit(){if(!active)return;setHits(v=>v+1);setPos({x:12+Math.random()*76,y:12+Math.random()*76})}
+ const accuracy=hits+miss?Math.round(hits/(hits+miss)*100):0;
+ return <div className="aim-game"><div className="aim-score"><span>الوقت <b>{time}s</b></span><span>النقاط <b>{hits*100}</b></span><span>الدقة <b>{accuracy}%</b></span></div><div className="aim-field" onClick={()=>{if(active)setMiss(v=>v+1)}}>{active?<button className="aim-target" style={{left:pos.x+"%",top:pos.y+"%"}} onClick={e=>{e.stopPropagation();hit()}} aria-label="اضرب الهدف"/>:<span>{time===0?"انتهى التحدي":"جاهز؟ اضغط ابدأ"}</span>}</div><button className="aim-start" onClick={start}>{active?"إعادة البدء":time===0?"العب مجدداً":"ابدأ تحدي 30 ثانية"}</button><small>الإصابات {hits} · الإخفاقات {miss} · XP محفوظ: 0 (نسخة تجريبية)</small></div>
+}
