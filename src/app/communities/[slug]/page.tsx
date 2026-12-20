@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { COMMUNITY_ORDER, COMMUNITY_VISUALS, type CommunitySlug } from "@/lib/communities/registry";
 import JoinForm from "./join-form";
 import styles from "./community.module.css";
+import { getCommunityMetrics } from "@/lib/community-metrics";
 
 const worldFeatures = [
   ["TASKS", "Daily and weekly community activities."],
@@ -45,6 +46,7 @@ export default async function CommunityPage({ params }: { params: { slug: string
     }),
   ]) : [null, null];
 
+  const metrics = await getCommunityMetrics(community.id);
   const active = community.isEnabled && community.game.isEnabled;
   const visual = COMMUNITY_VISUALS[community.slug as CommunitySlug];
 
@@ -72,6 +74,11 @@ export default async function CommunityPage({ params }: { params: { slug: string
           </>
         )}
       </section>
+      {active && <section className={styles.activity} aria-label="Community activity">
+<div><small>COMMUNITY MEMBERS</small><strong>{metrics.members.toLocaleString()}</strong></div>
+<div><small>ACTIVE TODAY</small><strong>{metrics.activeToday.toLocaleString()}</strong></div>
+<div><small>ACTIVE 7 DAYS</small><strong>{metrics.activeWeek.toLocaleString()}</strong></div>
+</section>}
       {active && (
         <>
           <JoinForm slug={community.slug} isRegistrationOpen={community.isRegistrationOpen} isLoggedIn={Boolean(user)} membershipStatus={membership?.status ?? null} />

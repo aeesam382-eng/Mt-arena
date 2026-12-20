@@ -7,6 +7,7 @@ import PortalGrid from "@/components/lobby/portal-grid";
 import { COMMUNITY_ORDER, COMMUNITY_VISUALS, type CommunitySlug } from "@/lib/communities/registry";
 
 type Lang = "en" | "ar" | "hi";
+type LobbyMetrics = { totalMembers:number; onlineNow:number; activeToday:number; activeWeek:number; communities:Record<string,{members:number;activeToday:number;activeWeek:number}> };
 type CommunityCard = {
   id: string;
   slug: string;
@@ -51,7 +52,7 @@ const copy = {
   },
 } as const;
 
-export default function ArenaHome({ displayName, communities }: { displayName: string | null; communities: CommunityCard[] }) {
+export default function ArenaHome({ displayName, communities, metrics }: { displayName: string | null; communities: CommunityCard[]; metrics: LobbyMetrics }) {
   const [lang, setLang] = useState<Lang>("en");
   const t = copy[lang];
   const bySlug = useMemo(() => new Map(communities.map((item) => [item.slug, item])), [communities]);
@@ -88,7 +89,13 @@ export default function ArenaHome({ displayName, communities }: { displayName: s
         <div className="arena-art" aria-hidden="true"><div className="art-orbit orbit1" /><div className="art-orbit orbit2" /><div className="art-reticle" /><strong>MT</strong><small>FIVE WORLDS / ONE ARENA</small><b>WELCOME TO MT ARENA</b></div>
       </section>
 
-      <section className="arena-section lobby-worlds" id="worlds">
+      <section className="arena-section lobby-stats" aria-label="MT ARENA activity statistics">
+<div className="lobby-stat"><small>PLAYERS</small><strong>{metrics.totalMembers.toLocaleString()}</strong><span>Platform members</span></div>
+{metrics.onlineNow > 0 && <div className="lobby-stat"><small>ONLINE NOW</small><strong>{metrics.onlineNow.toLocaleString()}</strong><span>Visible members</span></div>}
+<div className="lobby-stat"><small>ACTIVE TODAY</small><strong>{metrics.activeToday.toLocaleString()}</strong><span>UTC day</span></div>
+<div className="lobby-stat"><small>ACTIVE 7 DAYS</small><strong>{metrics.activeWeek.toLocaleString()}</strong><span>Rolling window</span></div>
+</section>
+<section className="arena-section lobby-worlds" id="worlds">
         <header className="section-head"><div><small>01 / GAME WORLDS</small><h2>{t.choose}</h2><p>{t.chooseDesc}</p></div><span>◉ FIVE COMMUNITIES</span></header>
         <div className="games-grid">
           {COMMUNITY_ORDER.map((slug) => {
@@ -103,7 +110,7 @@ export default function ArenaHome({ displayName, communities }: { displayName: s
                 data-community-slug={slug} data-community-status={!exists ? "unavailable" : active ? "active" : "closed"}>
                 <small>0{visual.order} / GAME WORLD</small><strong>{visual.mark}</strong>
                 <div><small>MT ARENA COMMUNITY</small><h3>{name}</h3>
-                  <span className={active ? "game-enter" : "game-coming"}>{!exists ? t.unavailable : active ? t.active : t.closed} ↗</span>
+                  <span className="community-member-count">{(metrics.communities[slug]?.members ?? 0).toLocaleString()} MEMBERS</span><span className={active ? "game-enter" : "game-coming"}>{!exists ? t.unavailable : active ? t.active : t.closed} ↗</span>
                 </div>
               </Link>
               {displayName && community?.membershipStatus === "ACTIVE" && community.hasPlayerProfile &&
