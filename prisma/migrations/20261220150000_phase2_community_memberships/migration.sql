@@ -4,26 +4,28 @@
 CREATE TYPE "CommunityMemberRole" AS ENUM ('MEMBER', 'MODERATOR', 'ADMIN');
 CREATE TYPE "CommunityMemberStatus" AS ENUM ('ACTIVE', 'PENDING', 'SUSPENDED', 'LEFT');
 
--- Seed the supported game catalog. Only PUBG Mobile is enabled in this phase.
+-- Seed the five supported game communities. All five are enabled; PUBG Mobile is the initial promotional and tournament focus.
 INSERT INTO "Game" ("id", "slug", "name", "isEnabled", "createdAt", "updatedAt")
 VALUES
   ('game_pubg_mobile', 'pubg-mobile', 'PUBG Mobile', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-  ('game_free_fire', 'free-fire', 'Free Fire', false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-  ('game_call_of_duty', 'call-of-duty', 'Call of Duty', false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-  ('game_roblox', 'roblox', 'Roblox', false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+  ('game_free_fire', 'free-fire', 'Free Fire', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  ('game_call_of_duty_mobile', 'call-of-duty-mobile', 'Call of Duty Mobile', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  ('game_roblox', 'roblox', 'Roblox', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  ('game_fortnite', 'fortnite', 'Fortnite', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT ("slug") DO UPDATE
 SET "name" = EXCLUDED."name",
     "isEnabled" = EXCLUDED."isEnabled",
     "updatedAt" = CURRENT_TIMESTAMP;
 
--- Keep one community record per game, with PUBG Mobile active and the others disabled.
+-- Keep one enabled community record per game. Registration controls are managed separately.
 INSERT INTO "Community" ("id", "gameId", "slug", "name", "isEnabled", "createdAt", "updatedAt")
 SELECT seed.id, g."id", seed.slug, seed.name, seed.enabled, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM (VALUES
   ('community_pubg_mobile', 'pubg-mobile', 'PUBG Mobile', true),
-  ('community_free_fire', 'free-fire', 'Free Fire', false),
-  ('community_call_of_duty', 'call-of-duty', 'Call of Duty', false),
-  ('community_roblox', 'roblox', 'Roblox', false)
+  ('community_free_fire', 'free-fire', 'Free Fire', true),
+  ('community_call_of_duty_mobile', 'call-of-duty-mobile', 'Call of Duty Mobile', true),
+  ('community_roblox', 'roblox', 'Roblox', true),
+  ('community_fortnite', 'fortnite', 'Fortnite', true)
 ) AS seed(id, slug, name, enabled)
 JOIN "Game" g ON g."slug" = seed.slug
 ON CONFLICT ("gameId", "slug") DO UPDATE
