@@ -15,10 +15,27 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mt_arena_ci
+          POSTGRES_PASSWORD: mt_arena_ci_test_only
+          POSTGRES_DB: mt_arena_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mt_arena_ci -d mt_arena_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mt_arena?schema=public
-      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/mt_arena?schema=public
+      DATABASE_URL: postgresql://mt_arena_ci:mt_arena_ci_test_only@localhost:5432/mt_arena_ci?schema=public
+      DIRECT_URL: postgresql://mt_arena_ci:mt_arena_ci_test_only@localhost:5432/mt_arena_ci?schema=public
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,6 +55,12 @@ jobs:
       - name: Generate Prisma Client
         run: npm run prisma:generate
 
+      - name: Apply migrations to temporary CI database only
+        run: npx prisma migrate deploy
+
+      - name: Verify temporary CI database migrations
+        run: npx prisma migrate status
+
       - name: Type check
         run: npm run typecheck
 
@@ -52,37 +75,3 @@ jobs:
 
       - name: End-to-end smoke tests
         run: npm run test:e2e
-
-  migrate_staging:
-    name: Apply Prisma migrations (staging only)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
-    needs: [quality]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment:
-      name: staging
-      deployment: false
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Apply staging database migrations
-        run: npx prisma migrate deploy
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DIRECT_URL: ${{ secrets.DIRECT_URL }}
-
-      - name: Verify migration status
-        run: npx prisma migrate status
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DIRECT_URL: ${{ secrets.DIRECT_URL }}
