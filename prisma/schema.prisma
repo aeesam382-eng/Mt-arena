@@ -52,6 +52,19 @@ enum SectionStatus {
   MAINTENANCE
 }
 
+enum CommunityMemberRole {
+  MEMBER
+  MODERATOR
+  ADMIN
+}
+
+enum CommunityMemberStatus {
+  ACTIVE
+  PENDING
+  SUSPENDED
+  LEFT
+}
+
 model User {
   id              String              @id @default(cuid())
   email           String              @unique
@@ -68,6 +81,7 @@ model User {
   otpRecords      EmailOtp[]
   sessions        Session[]
   gameProfiles    PlayerGameProfile[]
+  communityMemberships CommunityMember[]
   teamMembership  TeamMember?
 
   @@index([status, createdAt])
@@ -125,7 +139,9 @@ model Community {
   isEnabled Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  game      Game     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  game          Game                @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  members       CommunityMember[]
+  playerProfiles PlayerGameProfile[]
 
   @@unique([gameId, slug])
   @@index([gameId, isEnabled])
@@ -136,6 +152,8 @@ model PlayerGameProfile {
   userId       String   @map("user_id")
   gameSlug     String   @map("game_slug")
   playerId     String   @map("player_id")
+  communityId  String   @map("community_id")
+  community    Community @relation(fields: [communityId], references: [id], onDelete: Restrict)
   inGameName   String?  @map("in_game_name")
   isVerified   Boolean  @default(false) @map("is_verified")
   createdAt    DateTime @default(now()) @map("created_at")
@@ -146,7 +164,26 @@ model PlayerGameProfile {
   @@unique([userId, gameSlug])
   @@unique([gameSlug, playerId])
   @@index([gameSlug, isVerified])
+  @@index([communityId])
+  @@unique([userId, communityId])
+  @@unique([communityId, playerId])
   @@map("user_game_profiles")
+}
+
+model CommunityMember {
+  id          String                @id @default(cuid())
+  userId      String                @map("user_id")
+  communityId String                @map("community_id")
+  role        CommunityMemberRole   @default(MEMBER)
+  status      CommunityMemberStatus @default(ACTIVE)
+  joinedAt    DateTime              @default(now()) @map("joined_at")
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community   Community             @relation(fields: [communityId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, communityId])
+  @@index([communityId, status])
+  @@index([userId, status])
+  @@map("community_members")
 }
 
 model TeamMember {

@@ -46,3 +46,72 @@ body{margin:0;font-family:var(--arena-font-body);background:radial-gradient(elli
 .arena-rtl .arena-account{margin-left:0}
 @media(max-width:760px){.arena-header{gap:9px}.arena-account{gap:8px}.language-toggle{padding:7px 8px}.arena-nav a{font-size:10px}.arena-hero{background:radial-gradient(ellipse at 75% 45%,#7441a544,transparent 42%),linear-gradient(115deg,#090d18,#111c30 60%,#0a1020)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.arena-site *,.arena-site *:before,.arena-site *:after{animation:none!important;transition:none!important}}
+
+
+/* Phase 2: lightweight arena motion, distinct tournament identities and game-world skins */
+.arena-hero{isolation:isolate}
+.arena-hero:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 18% 82%,#9c6bff20,transparent 34%),radial-gradient(ellipse at 88% 18%,#eac65c1c,transparent 28%);animation:arenaEnergy 16s ease-in-out infinite alternate}
+.arena-gridfx{background-size:42px 42px;animation:gridDrift 32s linear infinite}
+.arena-gridfx:before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,#eac65c88 1px,transparent 2px),radial-gradient(circle,#a27aff77 1px,transparent 2px);background-size:137px 119px,191px 173px;background-position:22px 18px,80px 92px;opacity:.34;animation:particleDrift 24s linear infinite}
+.arena-cross{width:38px;height:38px;display:grid;place-items:center;border:1px solid #eac65c66;border-radius:50%;font-size:27px;box-shadow:0 0 25px #eac65c33}
+.arena-logo{animation:logoPulse 5.5s ease-in-out infinite;box-shadow:0 0 22px #eac65c22}
+.arena-logo:after{content:"";position:absolute;inset:-5px;border:1px solid #a27aff55;border-radius:15px;animation:logoHalo 5.5s ease-out infinite}
+.arena-copy h1 em strong{background:linear-gradient(100deg,#fff1ad,#eac65c 42%,#fff0ad 65%,#c18cff);background-size:220% auto;background-clip:text;-webkit-background-clip:text;color:transparent;animation:titleShine 8s linear infinite;filter:drop-shadow(0 0 15px #eac65c55)}
+.arena-art:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #a27aff55;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 72%,#a27aff28 88%,transparent);mask:radial-gradient(circle,transparent 57%,#000 58%);animation:arenaRotate 18s linear infinite}
+.tourney-card{overflow:hidden}
+.tourney-art{isolation:isolate}
+.tourney-art:after{display:none}
+.tourney-art-0{background:radial-gradient(circle at 50% 50%,#eac65c26,transparent 52%),linear-gradient(135deg,#151d2d,#211b2d)}
+.tourney-art-1{background:radial-gradient(ellipse at 50% 50%,#9d78ff24,transparent 60%),linear-gradient(135deg,#17152b,#101c2a)}
+.tourney-art-2{background:radial-gradient(circle at 50% 50%,#79a38a1c,transparent 60%),linear-gradient(135deg,#0c1920,#111a2b)}
+.target-visual{position:relative;width:104px;height:104px;display:grid;place-items:center}
+.target-ring{position:absolute;inset:4px;border:1px solid #eac65c;border-radius:50%;box-shadow:0 0 18px #eac65c44,inset 0 0 16px #eac65c22}
+.target-ring:before,.target-ring:after{content:"";position:absolute;border:1px solid #eac65c88;border-radius:50%}
+.target-ring:before{inset:17px}.target-ring:after{inset:34px;background:#eac65c22}
+.target-crosshair{position:absolute;z-index:2;color:#fff0a8;font-size:39px;font-weight:300;text-shadow:0 0 15px #eac65c}
+.target-dot{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+.squad-visual{position:relative;width:150px;height:110px}
+.squad-visual i{position:absolute;width:23px;height:23px;border:2px solid #bca0ff;border-radius:50%;background:radial-gradient(circle,#e7d9ff 0 20%,#7758b7 24% 60%,#151326 65%);box-shadow:0 0 15px #9c78ff77;z-index:2}
+.squad-visual i:nth-child(1){left:22px;top:10px}.squad-visual i:nth-child(2){right:22px;top:10px}.squad-visual i:nth-child(3){left:22px;bottom:10px}.squad-visual i:nth-child(4){right:22px;bottom:10px}
+.squad-link{position:absolute;height:1px;background:linear-gradient(90deg,transparent,#a88aff,#eac65c,transparent);transform-origin:left center;opacity:.8}
+.squad-link-a{left:45px;top:25px;width:62px}.squad-link-b{left:34px;top:34px;width:65px;transform:rotate(53deg)}.squad-link-c{left:110px;top:34px;width:65px;transform:rotate(127deg)}
+.night-visual{position:relative;width:112px;height:112px;border:1px solid #8da99b88;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 17px,#8da99b33 18px 19px);overflow:hidden}
+.night-visual:before,.night-visual:after{content:"";position:absolute;background:#8da99b55}.night-visual:before{width:1px;height:100%;left:50%}.night-visual:after{height:1px;width:100%;top:50%}
+.night-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 0 68%,#75b28c66);animation:arenaRotate 4.5s linear infinite}
+.night-visual i{position:absolute;width:5px;height:5px;border-radius:50%;background:#b4efbd;box-shadow:0 0 12px #b4efbd;z-index:2}
+.night-visual i:nth-of-type(1){left:30%;top:29%}.night-visual i:nth-of-type(2){right:22%;top:57%}.night-visual i:nth-of-type(3){left:52%;bottom:18%}
+.game-card{isolation:isolate;min-height:265px}
+.game-card:before{z-index:-1}
+.game-card-pubg{background:linear-gradient(150deg,#302b1b,#101827 72%);border-color:#d6b95d66}
+.game-card-pubg:before{border-color:#d6b95d66;box-shadow:0 0 45px #d6b95d24}
+.game-card-pubg>strong{color:#f2d47b;border-color:#eac65c;background:repeating-linear-gradient(135deg,#eac65c12 0 5px,transparent 5px 10px)}
+.game-card-freefire{background:linear-gradient(150deg,#382016,#151827 72%);border-color:#ff8b4266}
+.game-card-freefire:before{border-color:#ff8b4266;box-shadow:0 0 45px #ff702024;transform:rotate(25deg)}
+.game-card-freefire>strong{color:#ff9a50;border-color:#ff8b42;background:repeating-linear-gradient(45deg,#ff8b4218 0 4px,transparent 4px 9px);transform:rotate(8deg) skew(-4deg)}
+.game-card-cod{background:linear-gradient(150deg,#1d3028,#101827 72%);border-color:#7d9f8066}
+.game-card-cod:before{border-color:#8ba78b66;box-shadow:0 0 45px #7d9f8024;transform:rotate(-30deg)}
+.game-card-cod>strong{color:#a7c49c;border-color:#7d9f80;background:repeating-linear-gradient(0deg,#7d9f8018 0 3px,transparent 3px 8px);border-radius:8px}
+.game-card-roblox{background:linear-gradient(150deg,#2c1f46,#111827 72%);border-color:#a27aff77}
+.game-card-roblox:before{border-color:#a27aff77;box-shadow:0 0 45px #a27aff33;transform:rotate(45deg);border-radius:20px}
+.game-card-roblox>strong{color:#d0b4ff;border-color:#a27aff;background:linear-gradient(135deg,#a27aff22,#fff0);border-radius:7px;transform:rotate(45deg);margin:14px auto}
+.game-card-roblox>strong{font-size:16px}
+.game-card .game-enter{display:inline-flex;margin-top:8px;color:#f4d57c;font-size:10px;font-weight:800;text-decoration:none}
+.game-card .game-coming{color:#9aa8bd;font-size:10px}
+.game-card.game-enabled{box-shadow:inset 0 0 0 1px #eac65c33,0 12px 35px #0004,0 0 30px #eac65c16}
+.tourney-card,.game-card,.feature-grid article,.vip-card{animation:cardArrive .75s both;animation-delay:calc(var(--card-order,0)*90ms)}
+.tourney-grid>.tourney-card:nth-child(2),.games-grid>.game-card:nth-child(2){--card-order:1}
+.tourney-grid>.tourney-card:nth-child(3),.games-grid>.game-card:nth-child(3){--card-order:2}
+.games-grid>.game-card:nth-child(4){--card-order:3}
+@supports (animation-timeline:view()){
+ .arena-section .tourney-card,.arena-section .game-card,.arena-section .feature-grid article{animation:cardReveal linear both;animation-timeline:view();animation-range:entry 0% entry 35%}
+}
+@keyframes gridDrift{to{background-position:42px 42px,42px 42px}}
+@keyframes particleDrift{to{background-position:159px 137px,0 0}}
+@keyframes arenaEnergy{to{transform:translate3d(1.5%,-1%,0);filter:hue-rotate(16deg)}}
+@keyframes logoPulse{50%{box-shadow:0 0 30px #eac65c55,0 0 42px #a27aff22}}
+@keyframes logoHalo{0%,100%{opacity:.3;transform:scale(1)}50%{opacity:.8;transform:scale(1.12)}}
+@keyframes titleShine{to{background-position:220% center}}
+@keyframes cardArrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cardReveal{from{opacity:.25;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){.arena-hero:before{animation-duration:24s}.arena-gridfx{background-size:34px 34px}.game-card{min-height:235px}.target-visual{width:88px;height:88px}.squad-visual{transform:scale(.88)}}
+@media(prefers-reduced-motion:reduce){.arena-hero:before,.arena-gridfx,.arena-gridfx:before,.arena-logo,.arena-logo:after,.arena-copy h1 em strong,.arena-art:after,.night-sweep,.tourney-card,.game-card,.feature-grid article{animation:none!important}.arena-section .tourney-card,.arena-section .game-card,.arena-section .feature-grid article{opacity:1;transform:none}}

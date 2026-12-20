@@ -29,8 +29,8 @@ export async function POST(request: NextRequest) {
     if (!await verifyTurnstile(turnstileToken, remoteIp)) return NextResponse.json({ error: "تعذر التحقق الأمني. أعد المحاولة." }, { status: 400 });
     if (!await enforceRateLimit(`register-email:${email}`, 3, 60 * 60)) return NextResponse.json({ error: "محاولات كثيرة. حاول لاحقاً." }, { status: 429 });
 
-    const game = await prisma.game.findUnique({ where: { slug: "pubg-mobile" }, select: { slug: true } });
-    if (!game) return NextResponse.json({ error: "اللعبة غير مهيأة في بيئة الاختبار." }, { status: 503 });
+    const game = await prisma.game.findUnique({ where: { slug: "pubg-mobile" }, select: { slug: true, isEnabled: true } });
+    if (!game?.isEnabled) return NextResponse.json({ error: "مجتمع PUBG Mobile غير متاح للتسجيل حالياً." }, { status: 503 });
     const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, status: true } });
     if (existing?.status !== "ACTIVE") {
       const claimed = await prisma.playerGameProfile.findFirst({ where: { gameSlug: game.slug, playerId: gamePlayerId, ...(existing ? { userId: { not: existing.id } } : {}) }, select: { id: true } });
