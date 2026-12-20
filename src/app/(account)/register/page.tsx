@@ -1,9 +1,15 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth-session";
 import RegisterForm from "../../register/register-form";
 
 export const metadata = { title: "إنشاء حساب | MT ARENA" };
+export const dynamic = "force-dynamic";
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  const user = await getCurrentUser();
+  if (user) redirect("/dashboard");
+
   return (
     <main className="auth-shell">
       <header className="auth-top">
