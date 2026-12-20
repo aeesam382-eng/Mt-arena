@@ -115,3 +115,59 @@ body{margin:0;font-family:var(--arena-font-body);background:radial-gradient(elli
 @keyframes cardReveal{from{opacity:.25;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:760px){.arena-hero:before{animation-duration:24s}.arena-gridfx{background-size:34px 34px}.game-card{min-height:235px}.target-visual{width:88px;height:88px}.squad-visual{transform:scale(.88)}}
 @media(prefers-reduced-motion:reduce){.arena-hero:before,.arena-gridfx,.arena-gridfx:before,.arena-logo,.arena-logo:after,.arena-copy h1 em strong,.arena-art:after,.night-sweep,.tourney-card,.game-card,.feature-grid article{animation:none!important}.arena-section .tourney-card,.arena-section .game-card,.arena-section .feature-grid article{opacity:1;transform:none}}
+
+
+/* UI chrome: prevent selection and browser touch callouts. */
+:where(
+  button, a, nav, header, footer, h1, h2, h3, h4, label, li,
+  [role="button"], .game-card, .tourney-card, .feature-grid article,
+  .vip-card, .leader-row, .arena-brand, .arena-nav, .arena-account,
+  .arena-actions, .arena-proof, .section-head, .auth-top, .auth-title,
+  .auth-kicker, .auth-foot, .community-page h1, .community-page .community-kicker
+),
+:where(
+  button, a, nav, header, footer, h1, h2, h3, h4, label, li,
+  [role="button"], .game-card, .tourney-card, .feature-grid article,
+  .vip-card, .leader-row, .arena-brand, .arena-nav, .arena-account,
+  .arena-actions, .arena-proof, .section-head, .auth-top, .auth-title,
+  .auth-kicker, .auth-foot, .community-page h1, .community-page .community-kicker
+) * {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Keep editable fields and explicitly copyable content selectable. */
+:where(input, textarea, [contenteditable="true"], [data-selectable="true"]) {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -webkit-touch-callout: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent dragging links and images inside game cards. */
+.games-grid .game-card,
+.games-grid .game-card *,
+.games-grid .game-card img {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+.community-page {
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 18px;
+  padding: clamp(24px, 7vw, 88px);
+  color: #f5f7fc;
+  background: radial-gradient(ellipse at 75% 35%, #7441a544, transparent 38%), #080d18;
+}
+.community-page h1 {
+  margin: 0;
+  color: #f3cf65;
+  font: 800 clamp(32px, 7vw, 64px)/1.1 "Orbitron", "Rajdhani", sans-serif;
+}
+.community-page p { max-width: 620px; line-height: 1.7; }
+.community-page a { color: #f3cf65; text-decoration: none; }

@@ -90,6 +90,86 @@ test("registration endpoint exposes safe explicit email failure codes", async ({
   }
 });
 
+
+test("login OTP verification returns the player to the homepage", async ({ page }) => {
+  await page.route("**/api/auth/login", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ message: "Code sent" }),
+  }));
+  await page.route("**/api/auth/verify", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ status: "VERIFIED" }),
+  }));
+  await page.goto("/login");
+  await page.locator("#login-email").fill("player@example.com");
+  await page.getByRole("button", { name: "إرسال رمز الدخول" }).click();
+  await page.locator("#login-code").fill("123456");
+  await page.getByRole("button", { name: "تأكيد الرمز وتسجيل الدخول" }).click();
+  await expect(page).toHaveURL("/");
+});
+
+test("each community card opens its matching community page", async ({ page }) => {
+  const communities = [
+    ["PUBG MOBILE", "pubg-mobile"],
+    ["FREE FIRE", "free-fire"],
+    ["CALL OF DUTY MOBILE", "call-of-duty-mobile"],
+    ["ROBLOX", "roblox"],
+    ["FORTNITE", "fortnite"],
+  ] as const;
+  for (const [name, slug] of communities) {
+    await page.goto("/");
+    const card = page.locator(".games-grid .game-card").filter({
+      has: page.getByRole("heading", { level: 3, name }),
+    });
+    await expect(card).toHaveAttribute("href", `/communities/${slug}`);
+    await card.click();
+    await expect(page).toHaveURL(`/communities/${slug}`);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+  }
+  const missing = await page.goto("/communities/not-a-real-game");
+  expect(missing?.status()).toBe(404);
+});
+
+test("interface cards prevent text selection while input fields remain selectable", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator(".games-grid .game-card").first();
+  const box = await card.boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    await page.mouse.move(box.x + 24, box.y + 36);
+    await page.mouse.down();
+    await page.mouse.move(box.x + Math.min(box.width - 12, 180), box.y + 36, { steps: 8 });
+    await page.mouse.up();
+  }
+  const selectedText = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+  expect(selectedText).toBe("");
+  const behavior = await card.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      userSelect: style.userSelect,
+      webkitUserSelect: style.webkitUserSelect,
+      touchCallout: style.webkitTouchCallout,
+      tapHighlight: style.webkitTapHighlightColor,
+      userDrag: style.webkitUserDrag,
+    };
+  });
+  expect(behavior.userSelect).toBe("none");
+  expect(behavior.webkitUserSelect).toBe("none");
+  expect(behavior.touchCallout).toBe("none");
+  expect(behavior.tapHighlight).toBe("rgba(0, 0, 0, 0)");
+  expect(behavior.userDrag).toBe("none");
+  await page.goto("/login");
+  const inputBehavior = await page.locator("#login-email").evaluate((input) => {
+    const style = getComputedStyle(input);
+    return { userSelect: style.userSelect, webkitUserSelect: style.webkitUserSelect };
+  });
+  expect(inputBehavior.userSelect).toBe("text");
+  expect(inputBehavior.webkitUserSelect).toBe("text");
+});
+
 test("admin overview is labelled as a preview", async ({ page }) => {
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1, name: "مركز إدارة MT ARENA" })).toBeVisible();

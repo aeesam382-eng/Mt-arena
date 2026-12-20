@@ -42,7 +42,7 @@ export default function LoginForm() {
       if (!response.ok || result.status !== "VERIFIED") {
         throw new Error("تعذر التحقق من الرمز. تأكد منه أو اطلب رمزاً جديداً.");
       }
-      window.location.assign("/dashboard");
+      window.location.assign("/");
     } catch (caught) {
       setError(true);
       setMessage(caught instanceof Error ? caught.message : "تعذر التحقق من الرمز.");
