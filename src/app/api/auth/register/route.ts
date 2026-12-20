@@ -29,8 +29,16 @@ export async function POST(request: NextRequest) {
     if (!await verifyTurnstile(turnstileToken, remoteIp)) return NextResponse.json({ error: "تعذر التحقق الأمني. أعد المحاولة." }, { status: 400 });
     if (!await enforceRateLimit(`register-email:${email}`, 3, 60 * 60)) return NextResponse.json({ error: "محاولات كثيرة. حاول لاحقاً." }, { status: 429 });
 
-    const game = await prisma.game.findUnique({ where: { slug: "pubg-mobile" }, select: { slug: true, isEnabled: true } });
-    if (!game?.isEnabled) return NextResponse.json({ error: "مجتمع PUBG Mobile غير متاح للتسجيل حالياً." }, { status: 503 });
+    const game = await prisma.game.findUnique({
+      where: { slug: "pubg-mobile" },
+      select: {
+        slug: true,
+        isEnabled: true,
+        communities: { select: { id: true, isEnabled: true }, take: 1 },
+      },
+    });
+    const activeCommunity = game?.communities[0];
+    if (!game?.isEnabled || !activeCommunity?.isEnabled) return NextResponse.json({ error: "مجتمع PUBG Mobile غير متاح للتسجيل حالياً." }, { status: 503 });
     const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, status: true } });
     if (existing?.status !== "ACTIVE") {
       const claimed = await prisma.playerGameProfile.findFirst({ where: { gameSlug: game.slug, playerId: gamePlayerId, ...(existing ? { userId: { not: existing.id } } : {}) }, select: { id: true } });
@@ -52,8 +60,8 @@ export async function POST(request: NextRequest) {
           } });
       await tx.playerGameProfile.upsert({
         where: { userId_gameSlug: { userId: account.id, gameSlug: game.slug } },
-        create: { userId: account.id, gameSlug: game.slug, playerId: gamePlayerId },
-        update: { playerId: gamePlayerId, isVerified: false },
+        create: { userId: account.id, gameSlug: game.slug, playerId: gamePlayerId, communityId: activeCommunity.id },
+        update: { playerId: gamePlayerId, isVerified: false, communityId: activeCommunity.id },
       });
       await tx.emailOtp.updateMany({
         where: { email, purpose: "REGISTER", consumedAt: null },
