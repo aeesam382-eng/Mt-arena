@@ -1,100 +1,31 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth-session";
 import LogoutButton from "@/components/logout-button";
+import AimArena from "@/components/aim-arena";
+import InstallPwa from "@/components/install-pwa";
 
 export const dynamic = "force-dynamic";
-
-const nav = [
-  { href: "#communities", label: "المجتمعات" },
-  { href: "#creators", label: "صنّاع المحتوى" },
-  { href: "#tournaments", label: "البطولات" },
-  { href: "#about", label: "عن المنصة" },
-];
-
-const areas = [
-  { id: "communities", number: "01", tag: "MULTI-GAME", title: "مجتمعات ألعاب متعددة", body: "هوية MT ID واحدة مع ملف مستقل لكل لعبة، حتى تبقى مجتمعات الألعاب وبياناتها منظمة." },
-  { id: "creators", number: "02", tag: "CREATOR HUB", title: "صنّاع المحتوى", body: "مساحة لعرض المبدعين ومحتواهم، مع ترويج خاضع للمراجعة عند تفعيل الخدمة." },
-  { id: "tournaments", number: "03", tag: "COMPETE", title: "البطولات والفعاليات", body: "اكتشف الفعاليات والبطولات ونتائجها عند إطلاق وحدات المنافسة." },
-];
-
-export default async function HomePage() {
-  const user = await getCurrentUser();
-  return (
-    <main className="site-shell">
-      <header className="topbar">
-        <Link className="brand" href="/" aria-label="MT ARENA — الرئيسية">
-          <span className="brand-symbol" aria-hidden="true">M</span>
-          <span className="brand-copy"><strong>MT ARENA</strong><small>PLAY • COMPETE • EARN</small></span>
-        </Link>
-        <nav className="main-nav" aria-label="التنقل الرئيسي">
-          {nav.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
-        </nav>
-        <div className="topbar-actions">
-          <span className="language-chip" aria-label="اللغة الحالية: العربية">AR</span>
-          {user ? (
-            <>
-              <Link className="account-preview" href="/dashboard">حسابي · {user.displayName}</Link>
-              <LogoutButton />
-            </>
-          ) : (
-            <>
-              <Link className="account-preview" href="/login">تسجيل الدخول</Link>
-              <Link className="account-preview" href="/register">إنشاء حساب لاعب</Link>
-            </>
-          )}
-        </div>
-      </header>
-
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-content">
-          <p className="eyebrow"><span className="eyebrow-dot" />GLOBAL GAMING COMMUNITY</p>
-          <h1 id="hero-title">عالمك للألعاب.<span> منافستك تبدأ هنا.</span></h1>
-          <p className="hero-description">
-            مجتمع واحد يجمع اللاعبين وصنّاع المحتوى والبطولات، بهوية واحدة وتجارب متعددة الألعاب — من الهاتف إلى العالم.
-          </p>
-          <div className="hero-actions">
-            <Link className="button button-primary" href="#communities">اكتشف المنصة <span aria-hidden="true">←</span></Link>
-            {user
-              ? <Link className="button button-secondary" href="/dashboard">حسابي · {user.displayName}</Link>
-              : <><Link className="button button-secondary" href="/login">تسجيل الدخول</Link><Link className="button button-secondary" href="/register">إنشاء حساب لاعب</Link></>}
-          </div>
-        </div>
-        <aside className="hero-panel" aria-label="هوية MT ARENA">
-          <div className="panel-orbit orbit-one" /><div className="panel-orbit orbit-two" />
-          <div className="panel-mark">M</div>
-          <div className="panel-caption"><span>MT ARENA</span><small>ONE ID. MANY GAME WORLDS.</small></div>
-          <div className="panel-index">MT / 001</div>
-        </aside>
-      </section>
-
-      <section className="trust-strip" aria-label="مبادئ المنصة">
-        <div><strong>01</strong><span>هوية واحدة</span></div>
-        <div><strong>02</strong><span>مجتمعات متعددة</span></div>
-        <div><strong>03</strong><span>منافسة عادلة</span></div>
-        <div><strong>04</strong><span>نمو تدريجي وآمن</span></div>
-      </section>
-
-      <section className="areas-section" id="about">
-        <div className="section-heading">
-          <div><p className="eyebrow">THE MT ARENA EXPERIENCE</p><h2>أكثر من مجرد بطولات</h2></div>
-          <p>نبني أساساً قابلاً للتوسع؛ تُفتح كل تجربة بعد اكتمال تطويرها ومراجعتها وتشغيلها.</p>
-        </div>
-        <div className="areas-grid">
-          {areas.map((area) => (
-            <article className="area-card" id={area.id} key={area.id}>
-              <div className="card-topline"><span>{area.number}</span><span className="card-tag">{area.tag}</span></div>
-              <h3>{area.title}</h3><p>{area.body}</p>
-              <span className="card-status">قيد التجهيز</span>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <footer className="footer">
-        <Link className="footer-brand" href="/">MT ARENA</Link>
-        <span>PLAY • COMPETE • EARN</span>
-        <small>منصة مستقلة — لا تمثل أي ناشر أو مطوّر ألعاب.</small>
-      </footer>
-    </main>
-  );
+const nav=[["#tournaments","البطولات"],["#games","الألعاب"],["#communities","المجتمعات"],["#creators","صناع المحتوى"],["#leaderboard","المتصدرون"],["#vip","VIP"],["#store","المتجر"],["#wheel","عجلة الحظ"],["#about","عن المنصة"]];
+const tournaments=[["ARENA OPEN · PUBG MOBILE","SOLO QUALIFIER","جوائز تجريبية","التسجيل قريباً"],["SQUAD CLASH","SQUAD · 4 PLAYERS","نقاط + XP","قريباً"],["NIGHT OPS","COMMUNITY EVENT","شارات حصرية","قريباً"]];
+const games=[["PUBG MOBILE","TACTICAL BATTLE ROYALE","مجتمع اللاعبين والبطولات والتحديات.","PUBG"],["FREE FIRE","FAST-PACED SURVIVAL","مساحة مهيأة لمجتمع اللعبة وفعالياته.","FF"],["CALL OF DUTY","ACTION · COMPETITIVE","تحديات ومجتمع تنافسي ضمن هوية واحدة.","COD"],["ROBLOX","CREATE · PLAY · SHARE","اكتشف تجارب المجتمع وصناع المحتوى.","RBX"]];
+const tiers=[["BRONZE","شارة Bronze","إطار بروفايل"],["SILVER","شارة Silver","إطار فضي"],["GOLD","شارة Gold","مزايا فعاليات"],["DIAMOND","مظهر حصري","مزايا صانع محتوى"]];
+const channels=[["YouTube","▶"],["KICK","K"],["TikTok","♪"],["Facebook","f"]];
+export default async function HomePage(){
+ const user=await getCurrentUser();
+ return <main className="arena-site">
+ <header className="arena-header"><Link href="/" className="arena-brand"><span className="arena-logo">M<span>T</span></span><span><b>MT ARENA</b><small>PLAY · COMPETE · EARN</small></span></Link><nav className="arena-nav">{nav.map(([href,label])=><a href={href} key={href}>{label}</a>)}</nav><div className="arena-account">{user?<><Link href="/dashboard">حسابي · {user.displayName}</Link><LogoutButton/></>:<><Link href="/login">تسجيل الدخول</Link><Link className="arena-join" href="/register">إنشاء حساب لاعب</Link></>}</div></header>
+ <section className="arena-hero"><div className="arena-gridfx"/><div className="arena-cross">＋</div><div className="arena-copy"><small className="arena-kicker">● GLOBAL GAMING NETWORK · PREVIEW</small><h1>هنا تبدأ <em>أسطورتك.</em><br/>وهنا تُصنع <strong>المنافسة.</strong></h1><p>منصة اللاعبين وصنّاع المحتوى والبطولات. هوية واحدة، عوالم ألعاب متعددة، وتجربة مصممة لتكون ساحة لعبك القادمة.</p><div className="arena-actions">{user?<Link className="gold-button" href="/dashboard">افتح حسابك ↗</Link>:<><Link className="gold-button" href="/register">أنشئ حساب لاعب ↗</Link><Link className="purple-button" href="/login">تسجيل الدخول</Link></>}<a href="#tournaments">استكشف البطولات ↓</a></div><div className="arena-proof"><span>01 · هوية لاعب موحدة</span><span>02 · مجتمع متعدد الألعاب</span><span>03 · منافسة تتطور معك</span></div></div><div className="arena-art"><div className="art-orbit orbit1"/><div className="art-orbit orbit2"/><div className="art-reticle"/><strong>MT</strong><small>TACTICAL / 001</small><b>ENTER THE ARENA · LIVE SOON</b></div><div className="hero-foot"><span>MT ARENA / GLOBAL GAMING COMMUNITY</span><span>SCROLL TO EXPLORE ↓</span></div></section>
+ <section className="arena-stats"><div><b>01</b><span>هوية واحدة لكل لاعب</span></div><div><b>∞</b><span>عوالم ألعاب قابلة للتوسع</span></div><div><b>24/7</b><span>مجتمعك دائماً قريب</span></div><div><b>MT</b><span>مستقبلك يبدأ من هنا</span></div></section>
+ <section className="arena-section" id="tournaments"><header className="section-head"><div><small>01 / COMPETE</small><h2>ساحة <em>البطولات</em></h2><p>استعد للمنافسة. تفاصيل التسجيل والجوائز تظهر عند فتح كل بطولة.</p></div><span>TOURNAMENT CENTER</span></header><div className="tourney-grid">{tournaments.map((t,i)=><article className="tourney-card" key={t[0]}><div className="tourney-art"><div className="radar"/><small>MT / 0{i+1}</small><b>{t[3]}</b></div><div className="tourney-info"><small>{t[1]}</small><h3>{t[0]}</h3><p>◈ {t[2]}</p><p>◷ الموعد يعلن لاحقاً</p><span>تفاصيل البطولة ↗</span></div></article>)}</div></section>
+ <section className="arena-section" id="games"><header className="section-head"><div><small>02 / GAME WORLDS</small><h2>اختر <em>ساحتك</em></h2><p>مجتمعات ألعاب متعددة تحت حساب MT ID واحد.</p></div></header><div className="games-grid">{games.map((g,i)=><article className="game-card" key={g[0]}><small>0{i+1} / GAME WORLD</small><strong>{g[3]}</strong><div><small>{g[1]}</small><h3>{g[0]}</h3><p>{g[2]}</p><span>قريباً داخل MT ARENA</span></div></article>)}</div><div className="aim-wrap"><div><small>MT ORIGINAL MINI GAME</small><h3>MT <em>Aim Arena</em></h3><p>اختبر سرعة رد فعلك ودقة تصويبك في تحدٍ مدته 30 ثانية. النسخة الحالية للّعب التجريبي ولا تحفظ نقاطاً أو XP في الحساب.</p></div><AimArena/></div></section>
+ <section className="arena-section" id="communities"><header className="section-head"><div><small>03 / COMMUNITY</small><h2>مجتمع يصنع <em>المشهد</em></h2></div></header><div className="feature-grid">{[["01","مجتمعات الألعاب","مساحات منظمة لكل لعبة وتحديات ومحتوى."],["02","الفرق والسكوادات","كوّن فريقك وتابع الدعوات والنتائج عند تفعيل النظام."],["03","الإحالات","دعوات ومكافآت تجريبية قيد البناء مع حماية من التلاعب."]].map(x=><article key={x[0]}><b>{x[0]}</b><h3>{x[1]}</h3><p>{x[2]}</p></article>)}</div></section>
+ <section className="arena-section creator-section" id="creators"><header className="section-head"><div><small>04 / CREATOR HUB</small><h2>صنّاع <em>التأثير</em></h2><p>مساحة للمبدعين والقنوات الرسمية المملوكة لإدارة المنصة.</p></div></header><div className="creator-box"><div className="creator-emblem">MT</div><div><small>CREATE · STREAM · GROW</small><h3>محتواك يستحق ساحة أكبر.</h3><p>ملفات صناع المحتوى وإبراز القنوات والبث المباشر ضمن خارطة التطوير.</p><ChannelPlaceholders channels={channels}/></div></div></section>
+ <section className="arena-section" id="leaderboard"><header className="section-head"><div><small>05 / HALL OF FAME</small><h2>لوحة <em>المتصدرين</em></h2><p>الترتيب الفعلي يظهر بعد تشغيل نظام النتائج.</p></div></header><div className="leaderboard"><div className="leader-row leader-title"><span>RANK</span><span>PLAYER</span><span>LEVEL</span><span>XP</span><span>STATUS</span></div>{["NOVAR","RISING STAR","ARENA PLAYER","NEXT CHALLENGER"].map((n,i)=><div className="leader-row" key={n}><b>0{i+1}</b><span>◉ {n}</span><span>—</span><span>—</span><small>بانتظار النتائج</small></div>)}</div></section>
+ <section className="arena-section vip-section" id="vip"><header className="section-head"><div><small>06 / ELITE ACCESS</small><h2>ارتقِ إلى <em>VIP</em></h2><p>باقات تجريبية لا تتضمن دفعاً حقيقياً في هذه المرحلة.</p></div></header><div className="vip-grid">{tiers.map((t,i)=><article key={t[0]} className={`vip-card vip-${i}`}><small>MT ARENA MEMBERSHIP</small><h3>{t[0]}</h3><strong>قريباً</strong><ul><li>{t[1]}</li><li>{t[2]}</li><li>مزايا عضوية مستقبلية</li></ul><span>لا يوجد دفع فعلي</span></article>)}</div></section>
+ <section className="arena-section" id="store"><header className="section-head"><div><small>07 / PLAYER IDENTITY</small><h2>ملفك. <em>إنجازاتك.</em></h2><p>ملف لاعب متطور مع عناصر تزيين وشارات قادمة.</p></div></header><div className="player-card"><div className="player-avatar">MT</div><div className="player-info"><small>PLAYER PROFILE / PREVIEW</small><h3>{user?user.displayName:"YOUR GAMER NAME"}</h3><b>ARENA ROOKIE · LEVEL —</b><div className="xp-track"><i/></div><p>المستوى والخبرة والإحصائيات ستظهر من بيانات اللعب الفعلية.</p></div><div className="player-numbers"><b>—<small>MATCHES</small></b><b>—<small>WINS</small></b><b>—<small>K/D</small></b></div></div><div className="cosmetic-tags"><span>إطارات الصورة</span><span>ألقاب مميزة</span><span>ألوان الاسم</span><span>شارات الإنجاز</span></div></section>
+ <section className="arena-section wheel-section" id="wheel"><div className="wheel-mark">✦<b>MT</b><small>LUCKY SPIN</small></div><div><small>08 / DAILY REWARD</small><h2>لحظتك. <em>جائزتك.</em></h2><p>عجلة يومية قادمة. ستحتسب النتائج على الخادم مع سجل تدقيق ومحاولة يومية وفق الاستحقاق. لا توجد جوائز مالية حقيقية.</p><span className="soon">قريباً · غير مفعّلة بعد</span></div></section>
+ <section className="arena-section app-section"><div><small>PLAY ANYWHERE</small><h2>MT ARENA <em>في جيبك</em></h2><p>تجربة الهاتف أولاً. تطبيقات Android وiOS قيد الإعداد.</p><div className="store-badges"><span>▶ Google Play <b>قريباً</b></span><span>● App Store <b>قريباً</b></span></div></div><InstallPwa/></section>
+ <section className="arena-section about-section" id="about"><div><small>09 / ABOUT MT ARENA</small><h2>اللعب يجمعنا. <em>والطموح يقودنا.</em></h2><p>MT ARENA منصة ألعاب مستقلة تجمع اللاعبين والمجتمعات وصناع المحتوى والبطولات في تجربة واحدة قابلة للنمو عالمياً.</p></div><div className="follow-box"><small>FOLLOW MT ARENA</small><h3>تابع قنواتنا الرسمية</h3><ChannelPlaceholders channels={channels}/><p>روابط القنوات ستظهر بعد إضافتها من لوحة الإدارة.</p></div></section>
+ <footer className="arena-footer"><Link href="/" className="arena-brand"><span className="arena-logo">M<span>T</span></span><span><b>MT ARENA</b><small>PLAY · COMPETE · EARN</small></span></Link><div>{nav.map(([href,label])=><a href={href} key={href}>{label}</a>)}</div><small>© MT ARENA · منصة مستقلة غير تابعة لناشري الألعاب.</small></footer></main>
 }
+function ChannelPlaceholders({channels}:{channels:string[][]}){return <div className="channel-row">{channels.map(([name,mark])=><span key={name}><b>{mark}</b>{name}</span>)}</div>}
