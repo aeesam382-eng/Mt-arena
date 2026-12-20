@@ -86,3 +86,126 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
+
+  recover_staging_migration:
+    name: Recover failed Phase 1 migration (staging only)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging' && contains(github.event.head_commit.message, '[staging-db-recovery]')
+    needs: [quality]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: staging
+      deployment: false
+    steps:
+      - name: Checkout staging
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Verify clean pre-migration state (read-only)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { PrismaClient } from '@prisma/client';
+          const prisma = new PrismaClient({
+            log: [],
+            datasources: { db: { url: process.env.DIRECT_URL || process.env.DATABASE_URL } },
+          });
+          const fail = (message) => { throw new Error('Recovery preflight refused: ' + message); };
+          try {
+            const state = await prisma.$queryRaw`
+              SELECT
+                to_regclass('public."User"') IS NOT NULL AS has_user,
+                to_regclass('public."EmailOtp"') IS NOT NULL AS has_otp,
+                to_regclass('public."Session"') IS NOT NULL AS has_session,
+                to_regclass('public."Game"') IS NOT NULL AS has_game,
+                to_regclass('public."PlayerGameProfile"') IS NOT NULL AS has_legacy_profiles,
+                to_regclass('public.user_game_profiles') IS NOT NULL AS has_new_profiles,
+                to_regclass('public.sections_config') IS NOT NULL AS has_sections
+            `;
+            const s = state[0];
+            if (!s.has_user || !s.has_otp || !s.has_session || !s.has_game || !s.has_legacy_profiles)
+              fail('expected original User/EmailOtp/Session/Game/PlayerGameProfile tables are not all present');
+            if (s.has_new_profiles || s.has_sections)
+              fail('a target table already exists; manual reconciliation is required');
+
+            const cols = await prisma.$queryRaw`
+              SELECT table_name, column_name
+              FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND ((table_name = 'User' AND column_name = 'gamePlayerId')
+                  OR (table_name = 'PlayerGameProfile' AND column_name IN
+                    ('userId','gameId','gamePlayerId','inGameName','isVerified','createdAt','updatedAt',
+                     'game_slug','player_id','in_game_name','is_verified','created_at','updated_at')))
+            `;
+            const has = (table, column) => cols.some(c => c.table_name === table && c.column_name === column);
+            if (!has('User','gamePlayerId')) fail('legacy User.gamePlayerId is absent');
+            for (const c of ['userId','gameId','gamePlayerId','inGameName','isVerified','createdAt','updatedAt'])
+              if (!has('PlayerGameProfile',c)) fail('legacy PlayerGameProfile shape differs: ' + c);
+            for (const c of ['game_slug','player_id','in_game_name','is_verified','created_at','updated_at'])
+              if (has('PlayerGameProfile',c)) fail('partial target column exists: ' + c);
+
+            const enumRows = await prisma.$queryRaw`
+              SELECT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace
+                WHERE n.nspname='public' AND t.typname='SectionStatus') AS has_section_enum
+            `;
+            if (enumRows[0].has_section_enum) fail('SectionStatus enum already exists');
+
+            const pubg = await prisma.$queryRaw`
+              SELECT count(*)::int AS n FROM "Game" WHERE "slug"='pubg-mobile'
+            `;
+            if (pubg[0].n !== 0) fail('PUBG Game row already exists; manual reconciliation is required');
+
+            const migration = await prisma.$queryRaw`
+              SELECT finished_at, rolled_back_at FROM "_prisma_migrations"
+              WHERE migration_name='20261220120000_phase1_game_profiles_sections'
+            `;
+            if (migration.length !== 1 || migration[0].finished_at !== null || migration[0].rolled_back_at !== null)
+              fail('failed migration record is not in the expected unresolved state');
+
+            console.log(JSON.stringify({
+              preflight: 'PASS_READ_ONLY',
+              original_auth_tables_present: true,
+              target_tables_absent: true,
+              legacy_columns_intact: true,
+              target_columns_absent: true,
+              section_enum_absent: true,
+              pubg_game_rows: 0,
+              failed_migration_unresolved: true
+            }, null, 2));
+          } finally {
+            await prisma.$disconnect();
+          }
+          NODE
+
+      - name: Mark only the verified failed migration rolled back
+        run: npx prisma migrate resolve --rolled-back 20261220120000_phase1_game_profiles_sections
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+
+      - name: Apply corrected Phase 1 migration
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+
+      - name: Verify migration status
+        run: npx prisma migrate status
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
