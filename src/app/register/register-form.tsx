@@ -92,7 +92,7 @@ export default function RegisterForm() {
       }
       if (!response.ok) throw new Error(result.error || "تعذر بدء التسجيل. حاول مجدداً.");
       if (result.status !== "CODE_SENT") throw new Error("لم يتم تأكيد إرسال الرمز. لم تنتقل إلى الخطوة التالية؛ حاول مجدداً.");
-      window.location.assign(\`/verify?email=\${encodeURIComponent(payload.email.trim().toLowerCase())}\`);
+      window.location.assign("/verify?email=" + encodeURIComponent(payload.email.trim().toLowerCase()));
     } catch (caught) {
       setError(true);
       setMessage(caught instanceof Error ? caught.message : "حدث خطأ غير متوقع. حاول لاحقاً.");
@@ -131,7 +131,7 @@ export default function RegisterForm() {
         </div>
         <button className="auth-submit" type="submit" disabled={busy}>{busy ? "جارٍ إرسال رمز التحقق..." : "إنشاء الحساب وإرسال الرمز"}</button>
         <p
-          className={\`auth-message \${error ? "error" : "success"}\`}
+          className={"auth-message " + (error ? "error" : "success")}
           role="alert"
           aria-live="assertive"
           aria-atomic="true"

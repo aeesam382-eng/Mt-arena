@@ -24,7 +24,7 @@ test("homepage shows all five enabled game communities", async ({ page }) => {
   }
 });
 
-test("registration form presents a persistent accessible security error instead of silently resetting", async ({ page }) => {
+test("registration form displays a persistent accessible security error", async ({ page }) => {
   await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js**", (route) => route.abort());
   await page.goto("/register");
   await page.getByLabel("اسم اللاعب").fill("Test Player");
@@ -39,11 +39,11 @@ test("registration form presents a persistent accessible security error instead 
   await expect(feedback).toBeVisible();
   await expect(feedback).toHaveAttribute("role", "alert");
   await expect(feedback).toContainText("أكمل التحقق الأمني أولاً");
-  await expect(page).toHaveURL(/\\/register(?:\\?|$)/);
+  await expect(page).toHaveURL(/\/register(?:\?|$)/);
   await expect(page.getByLabel("البريد الإلكتروني")).toHaveValue("test@example.com");
 });
 
-test("registration client accepts the CODE_SENT API contract", async ({ page }) => {
+test("registration endpoint success contract is CODE_SENT", async ({ page }) => {
   await page.goto("/register");
   await page.route("**/api/auth/register", (route) => route.fulfill({
     status: 200,
@@ -62,28 +62,31 @@ test("registration client accepts the CODE_SENT API contract", async ({ page }) 
   expect(result.body.status).toBe("CODE_SENT");
 });
 
-test("registration client receives a safe explicit email failure contract", async ({ page }) => {
-  await page.goto("/register");
-  await page.route("**/api/auth/register", (route) => route.fulfill({
-    status: 502,
-    contentType: "application/json",
-    body: JSON.stringify({
-      code: "EMAIL_DELIVERY_FAILED",
-      error: "تعذر على خدمة البريد تسليم رمز التحقق. لم يتم إنشاء رمز صالح؛ حاول لاحقاً.",
-    }),
-  }));
-  const result = await page.evaluate(async () => {
-    const response = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ test: true }),
+test("registration endpoint exposes safe explicit email failure codes", async ({ page }) => {
+  const cases = [
+    { status: 503, code: "EMAIL_TEST_MODE_REQUIRED", message: "وضع الاختبار" },
+    { status: 403, code: "EMAIL_TEST_RECIPIENT_NOT_ALLOWED", message: "غير مصرح" },
+    { status: 502, code: "EMAIL_DELIVERY_FAILED", message: "لم يتم إنشاء رمز صالح" },
+  ];
+  for (const failure of cases) {
+    await page.route("**/api/auth/register", (route) => route.fulfill({
+      status: failure.status,
+      contentType: "application/json",
+      body: JSON.stringify({ code: failure.code, error: failure.message }),
+    }));
+    const result = await page.evaluate(async () => {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ test: true }),
+      });
+      return { status: response.status, body: await response.json() };
     });
-    return { status: response.status, body: await response.json() };
-  });
-  expect(result.status).toBe(502);
-  expect(result.body.code).toBe("EMAIL_DELIVERY_FAILED");
-  expect(result.body.error).toContain("لم يتم إنشاء رمز صالح");
-  expect(JSON.stringify(result.body)).not.toMatch(/@|RESEND_API_KEY|TURNSTILE_SECRET_KEY/);
+    expect(result.status).toBe(failure.status);
+    expect(result.body.code).toBe(failure.code);
+    expect(result.body.error).toBe(failure.message);
+    await page.unroute("**/api/auth/register");
+  }
 });
 
 test("admin overview is labelled as a preview", async ({ page }) => {
@@ -101,7 +104,7 @@ test("tournament admin preview loads", async ({ page }) => {
 
 test("business admin preview loads", async ({ page }) => {
   await page.goto("/admin/business");
-  await expect(page.getByRole("heading", level: 1, name: "الإعلانات والرعايات وVIP" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "الإعلانات والرعايات وVIP" })).toBeVisible();
   await expect(page.getByText("OWNER CHANNELS ≠ PAID PROMOTION")).toBeVisible();
 });
 

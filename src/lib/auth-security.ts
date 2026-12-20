@@ -31,14 +31,14 @@ export function makeOtp(email: string, purpose: "REGISTER" | "LOGIN") {
   const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
   const secret = requiredEnv("AUTH_OTP_SECRET");
   const codeHash = createHmac("sha256", secret)
-    .update(\`\${purpose}:\${normalizeEmail(email)}:\${code}\`)
+    .update(purpose + ":" + normalizeEmail(email) + ":" + code)
     .digest("hex");
   return { code, codeHash, expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000) };
 }
 
 export function verifyOtpHash(email: string, purpose: "REGISTER" | "LOGIN", code: string, storedHash: string): boolean {
   const expected = createHmac("sha256", requiredEnv("AUTH_OTP_SECRET"))
-    .update(\`\${purpose}:\${normalizeEmail(email)}:\${code}\`)
+    .update(purpose + ":" + normalizeEmail(email) + ":" + code)
     .digest();
   const actual = Buffer.from(storedHash, "hex");
   return actual.length === expected.length && timingSafeEqual(actual, expected);
@@ -67,8 +67,8 @@ export async function enforceRateLimit(key: string, limit: number, windowSeconds
   const script = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]); end; return n";
   const response = await fetch(url, {
     method: "POST",
-    headers: { Authorization: \`Bearer \${token}\`, "Content-Type": "application/json" },
-    body: JSON.stringify(["EVAL", script, "1", \`mtarena:auth:\${key}\`, String(windowSeconds)]),
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(["EVAL", script, "1", "mtarena:auth:" + key, String(windowSeconds)]),
     cache: "no-store",
   });
   if (!response.ok) throw new Error("RATE_LIMIT_SERVICE_ERROR");
@@ -108,12 +108,12 @@ export async function sendOtpEmail(email: string, code: string, purpose: "REGIST
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: \`Bearer \${apiKey}\`, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         from,
         to: [normalizeEmail(email)],
         subject,
-        text: \`Your MT ARENA verification code is \${code}. It expires in 10 minutes. If you did not request this code, you can ignore this email.\`,
+        text: "Your MT ARENA verification code is " + code + ". It expires in 10 minutes. If you did not request this code, you can ignore this email.",
       }),
       cache: "no-store",
     });
