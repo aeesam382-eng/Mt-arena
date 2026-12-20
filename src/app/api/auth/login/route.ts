@@ -5,10 +5,18 @@ import { enforceRateLimit, makeOtp, normalizeEmail, sendOtpEmail } from "@/lib/a
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function received() {
+  return NextResponse.json(
+    { status: "REQUEST_RECEIVED", message: "إذا كان البريد مرتبطاً بحساب مفعّل، فسيصلك رمز الدخول خلال قليل." },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export async function POST(request: NextRequest) {
+  let email = "";
   try {
     const body = await request.json();
-    const email = normalizeEmail(String(body.email ?? ""));
+    email = normalizeEmail(String(body.email ?? ""));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return NextResponse.json({ error: "أدخل بريداً إلكترونياً صحيحاً." }, { status: 400 });
     }
@@ -19,16 +27,14 @@ export async function POST(request: NextRequest) {
       enforceRateLimit(`login-ip:${ip}`, 20, 15 * 60),
     ]);
     if (!emailAllowed || !ipAllowed) {
-      return NextResponse.json({ error: "محاولات كثيرة. حاول بعد قليل." }, { status: 429 });
+      return NextResponse.json({ error: "محاولات كثيرة. حاول بعد قليل." }, { status: 429, headers: { "Cache-Control": "no-store" } });
     }
 
     const user = await prisma.user.findFirst({
       where: { email, status: "ACTIVE", emailVerifiedAt: { not: null } },
       select: { id: true },
     });
-    if (!user) {
-      return NextResponse.json({ status: "REQUEST_RECEIVED" }, { status: 200, headers: { "Cache-Control": "no-store" } });
-    }
+    if (!user) return received();
 
     const otp = makeOtp(email, "LOGIN");
     await prisma.$transaction(async (tx) => {
@@ -48,11 +54,10 @@ export async function POST(request: NextRequest) {
         where: { email, purpose: "LOGIN", consumedAt: null },
         data: { consumedAt: new Date() },
       });
-      return NextResponse.json({ error: "تعذر إرسال رمز الدخول حالياً. حاول لاحقاً." }, { status: 503 });
     }
-
-    return NextResponse.json({ status: "CODE_SENT" }, { status: 200, headers: { "Cache-Control": "no-store" } });
+    return received();
   } catch {
-    return NextResponse.json({ error: "تعذر بدء تسجيل الدخول حالياً. حاول لاحقاً." }, { status: 503 });
+    // Keep the response indistinguishable for registered and unregistered addresses.
+    return received();
   }
 }
