@@ -68,6 +68,7 @@ test("registration endpoint exposes safe explicit email failure codes", async ({
     { status: 403, code: "EMAIL_TEST_RECIPIENT_NOT_ALLOWED", message: "غير مصرح" },
     { status: 502, code: "EMAIL_DELIVERY_FAILED", message: "لم يتم إنشاء رمز صالح" },
   ];
+  await page.goto("/register");
   for (const failure of cases) {
     await page.route("**/api/auth/register", (route) => route.fulfill({
       status: failure.status,
