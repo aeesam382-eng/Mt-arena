@@ -61,3 +61,10 @@ a:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:6
 .auth-step{height:4px;flex:1;border-radius:99px;background:rgb(248 250 252 / 12%)}
 .auth-step.active{background:var(--gold)}
 @media(max-width:560px){.auth-grid{grid-template-columns:1fr}.auth-field-full{grid-column:auto}.auth-card{margin-top:24px}.auth-top{min-height:58px}}
+
+/* Authenticated account controls */
+.logout-wrap{display:inline-flex;flex-direction:column;align-items:flex-start;gap:6px}
+.logout-button{min-height:38px;padding:0 15px;border:1px solid rgb(250 204 21 / 38%);border-radius:9px;background:rgb(250 204 21 / 8%);color:var(--gold);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.logout-button:disabled{opacity:.55;cursor:wait}
+.logout-error{color:#fecaca;font-size:10px}
+.button-secondary{border:1px solid rgb(250 204 21 / 38%);background:rgb(250 204 21 / 7%);color:var(--gold)}
