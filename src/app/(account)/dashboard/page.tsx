@@ -30,7 +30,7 @@ export default async function DashboardPage() {
       <div className={styles.profileGrid}>
         {profileItems.map(([label, value]) => (
           <div className={styles.profileItem} key={label}>
-            <span>{label}</span><strong>{value || "—"}</strong>
+            <span>{label}</span><strong dir={label === "رقم الهاتف" ? "ltr" : undefined} style={label === "رقم الهاتف" ? { textAlign: "left", unicodeBidi: "isolate", direction: "ltr" } : undefined}>{value || "—"}</strong>
           </div>
         ))}
       </div>
