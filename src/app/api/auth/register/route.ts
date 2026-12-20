@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     const turnstileToken = String(body.turnstileToken ?? "");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return NextResponse.json({ error: "بيانات التسجيل غير صحيحة." }, { status: 400 });
     if (displayName.length < 2 || displayName.length > 40 || !/^\+[1-9]\d{7,14}$/.test(phone)) return NextResponse.json({ error: "راجع الاسم ورقم الهاتف بصيغة دولية." }, { status: 400 });
-    if (!/^[A-Z]{2}$/.test(countryCode) || !/^\\d{5,20}$/.test(gamePlayerId) || !Number.isFinite(dateOfBirth.getTime())) return NextResponse.json({ error: "راجع الدولة ومعرّف PUBG Mobile وتاريخ الميلاد." }, { status: 400 });
+    if (!/^[A-Z]{2}$/.test(countryCode) || !/^\d{5,20}$/.test(gamePlayerId) || !Number.isFinite(dateOfBirth.getTime())) return NextResponse.json({ error: "راجع الدولة ومعرّف PUBG Mobile وتاريخ الميلاد." }, { status: 400 });
     const ageCutoff = new Date();
     ageCutoff.setFullYear(ageCutoff.getFullYear() - MINIMUM_AGE);
     if (dateOfBirth > ageCutoff || dateOfBirth < new Date("1900-01-01")) return NextResponse.json({ error: "الحد الأدنى للعمر في هذه النسخة التجريبية 16 سنة." }, { status: 400 });
