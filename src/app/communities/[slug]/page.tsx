@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 import { COMMUNITY_ORDER, COMMUNITY_VISUALS, type CommunitySlug } from "@/lib/communities/registry";
+import JoinForm from "./join-form";
 import styles from "./community.module.css";
 
 const worldFeatures = [
@@ -20,17 +22,28 @@ export const dynamic = "force-dynamic";
 export default async function CommunityPage({ params }: { params: { slug: string } }) {
   if (!COMMUNITY_ORDER.includes(params.slug as CommunitySlug)) notFound();
 
-  const community = await prisma.community.findFirst({
-    where: { slug: params.slug },
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      isEnabled: true,
-      game: { select: { slug: true, isEnabled: true } },
-    },
-  });
+  const [user, community] = await Promise.all([
+    getCurrentUser(),
+    prisma.community.findFirst({
+      where: { slug: params.slug },
+      select: {
+        id: true, slug: true, name: true, isEnabled: true, isRegistrationOpen: true,
+        game: { select: { slug: true, isEnabled: true } },
+      },
+    }),
+  ]);
   if (!community) notFound();
+
+  const [membership, profile] = user ? await Promise.all([
+    prisma.communityMember.findUnique({
+      where: { userId_communityId: { userId: user.id, communityId: community.id } },
+      select: { status: true },
+    }),
+    prisma.playerGameProfile.findUnique({
+      where: { userId_communityId: { userId: user.id, communityId: community.id } },
+      select: { id: true },
+    }),
+  ]) : [null, null];
 
   const active = community.isEnabled && community.game.isEnabled;
   const visual = COMMUNITY_VISUALS[community.slug as CommunitySlug];
@@ -48,6 +61,9 @@ export default async function CommunityPage({ params }: { params: { slug: string
           <>
             <p>Your dedicated {community.name} world. Community features are introduced gradually and remain separated by game community.</p>
             <span className={styles.status}>COMMUNITY ACTIVE</span>
+            <span className={community.isRegistrationOpen ? styles.registrationOpen : styles.registrationClosed}>
+              {community.isRegistrationOpen ? "REGISTRATION OPEN" : "REGISTRATION CLOSED"}
+            </span>
           </>
         ) : (
           <>
@@ -57,16 +73,22 @@ export default async function CommunityPage({ params }: { params: { slug: string
         )}
       </section>
       {active && (
-        <section className={styles.features} aria-label="Community features preview">
-          {worldFeatures.map(([title, description], index) => (
-            <article className={styles.feature} key={title}>
-              <small>0{index + 1} / WORLD FEATURE</small>
-              <h2>{title}</h2>
-              <p>{description}</p>
-              <span>COMING SOON</span>
-            </article>
-          ))}
-        </section>
+        <>
+          <JoinForm slug={community.slug} isRegistrationOpen={community.isRegistrationOpen} isLoggedIn={Boolean(user)} membershipStatus={membership?.status ?? null} />
+          {membership?.status === "ACTIVE" && profile && (
+            <p className={styles.profileLink}><Link href={`/communities/${community.slug}/player`}>Open your player profile ↗</Link></p>
+          )}
+          <section className={styles.features} aria-label="Community features preview">
+            {worldFeatures.map(([title, description], index) => (
+              <article className={styles.feature} key={title}>
+                <small>0{index + 1} / WORLD FEATURE</small>
+                <h2>{title}</h2>
+                <p>{description}</p>
+                <span>COMING SOON</span>
+              </article>
+            ))}
+          </section>
+        </>
       )}
       <footer className={styles.footer}><Link href="/">Return to MT ARENA lobby</Link></footer>
     </main>

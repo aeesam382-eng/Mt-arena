@@ -72,7 +72,6 @@ export default function RegisterForm() {
       displayName: String(form.get("displayName") ?? ""),
       phone: String(form.get("phone") ?? ""),
       countryCode: String(form.get("countryCode") ?? ""),
-      gamePlayerId: String(form.get("gamePlayerId") ?? ""),
       dateOfBirth: String(form.get("dateOfBirth") ?? ""),
       termsAccepted: form.get("termsAccepted") === "on",
       turnstileToken,
@@ -121,7 +120,6 @@ export default function RegisterForm() {
           <div className="auth-field"><label htmlFor="email">البريد الإلكتروني</label><input id="email" name="email" type="email" autoComplete="email" maxLength={254} required placeholder="name@example.com" dir="ltr" /></div>
           <div className="auth-field"><label htmlFor="phone">رقم الهاتف الدولي</label><input id="phone" name="phone" type="tel" autoComplete="tel" required pattern="[+][1-9][0-9]{7,14}" placeholder="+31612345678" title="أدخل الرقم بالصيغة الدولية، مثل +31687013026" dir="ltr" /><span className="auth-hint">اكتب الرقم مع رمز الدولة، مثل +31 أو +218.</span></div>
           <div className="auth-field"><label htmlFor="countryCode">رمز الدولة</label><input id="countryCode" name="countryCode" required minLength={2} maxLength={2} pattern="[A-Za-z]{2}" placeholder="NL" autoCapitalize="characters" dir="ltr" /><span className="auth-hint">رمز ISO من حرفين، مثل NL أو LY.</span></div>
-          <div className="auth-field"><label htmlFor="gamePlayerId">PUBG Mobile Player ID</label><input id="gamePlayerId" name="gamePlayerId" required minLength={5} maxLength={20} pattern="[0-9]{5,20}" inputMode="numeric" placeholder="Enter your numeric PUBG ID" dir="ltr" /><span className="auth-hint">Use 5–20 digits. Each PUBG Mobile ID can be linked to one account only.</span></div>
           <div className="auth-field"><label htmlFor="dateOfBirth">تاريخ الميلاد</label><input id="dateOfBirth" name="dateOfBirth" type="date" required max={new Date().toISOString().slice(0, 10)} /><span className="auth-hint">الحد الأدنى للعمر في نسخة الاختبار 16 سنة.</span></div>
         </div>
         <label className="auth-check"><input type="checkbox" name="termsAccepted" required /><span>أوافق على شروط الاستخدام وسياسة الخصوصية، وأؤكد أن البيانات التي أدخلتها صحيحة.</span></label>

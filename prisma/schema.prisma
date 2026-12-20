@@ -137,6 +137,7 @@ model Community {
   slug      String
   name      String
   isEnabled Boolean  @default(false)
+  isRegistrationOpen Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   game          Game                @relation(fields: [gameId], references: [id], onDelete: Restrict)

@@ -13,78 +13,45 @@ type CommunityCard = {
   name: string;
   isEnabled: boolean;
   gameEnabled: boolean;
+  isRegistrationOpen: boolean;
+  membershipStatus: string | null;
+  hasPlayerProfile: boolean;
 };
 
 const copy = {
   en: {
-    kicker: "GLOBAL GAMING NETWORK · PUBLIC LOBBY",
-    title: "ENTER THE ARENA.",
+    kicker: "GLOBAL GAMING NETWORK · PUBLIC LOBBY", title: "ENTER THE ARENA.",
     intro: "One player identity. Five independent game worlds. Choose a community and explore its dedicated arena.",
-    register: "CREATE PLAYER ID",
-    login: "LOG IN",
-    account: "MY ACCOUNT",
-    choose: "CHOOSE YOUR WORLD",
+    register: "CREATE PLAYER ID", login: "LOG IN", account: "MY ACCOUNT", choose: "CHOOSE YOUR WORLD",
     chooseDesc: "Every community has its own space. Your account stays with you as you move between worlds.",
-    active: "ENTER COMMUNITY",
-    closed: "COMMUNITY TEMPORARILY CLOSED",
-    unavailable: "COMMUNITY UNAVAILABLE",
-    portals: "EXPLORE MT ARENA",
-    footer: "Independent platform. Not affiliated with game publishers.",
-    lang: "العربية",
-    blog: "COMMUNITY BLOG",
-    channels: "OFFICIAL CHANNELS",
-    studio: "MT STUDIO",
-    arcade: "MT ARCADE",
+    active: "ENTER COMMUNITY", closed: "COMMUNITY TEMPORARILY CLOSED", unavailable: "COMMUNITY UNAVAILABLE",
+    portals: "EXPLORE MT ARENA", footer: "Independent platform. Not affiliated with game publishers.",
+    lang: "العربية", blog: "COMMUNITY BLOG", channels: "OFFICIAL CHANNELS", studio: "MT STUDIO", arcade: "MT ARCADE",
+    playerProfile: "PLAYER PROFILE", waitlist: "WAITLISTED", member: "MEMBER",
   },
   ar: {
-    kicker: "شبكة ألعاب عالمية · الردهة الرئيسية",
-    title: "ادخل إلى الساحة.",
+    kicker: "شبكة ألعاب عالمية · الردهة الرئيسية", title: "ادخل إلى الساحة.",
     intro: "هوية لاعب واحدة وخمسة عوالم ألعاب مستقلة. اختر مجتمعك واستكشف ساحته الخاصة.",
-    register: "إنشاء حساب لاعب",
-    login: "تسجيل الدخول",
-    account: "حسابي",
-    choose: "اختر عالمك",
+    register: "إنشاء حساب لاعب", login: "تسجيل الدخول", account: "حسابي", choose: "اختر عالمك",
     chooseDesc: "لكل مجتمع مساحته المستقلة، وترافقك هويتك أثناء التنقل بين العوالم.",
-    active: "دخول المجتمع",
-    closed: "المجتمع مغلق مؤقتاً",
-    unavailable: "المجتمع غير متاح",
-    portals: "استكشف MT ARENA",
-    footer: "منصة مستقلة وغير تابعة لناشري الألعاب.",
-    lang: "हिन्दी",
-    blog: "مدونة المجتمع",
-    channels: "القنوات الرسمية",
-    studio: "MT STUDIO",
-    arcade: "MT ARCADE",
+    active: "دخول المجتمع", closed: "المجتمع مغلق مؤقتاً", unavailable: "المجتمع غير متاح",
+    portals: "استكشف MT ARENA", footer: "منصة مستقلة وغير تابعة لناشري الألعاب.",
+    lang: "हिन्दी", blog: "مدونة المجتمع", channels: "القنوات الرسمية", studio: "MT STUDIO", arcade: "MT ARCADE",
+    playerProfile: "ملف اللاعب", waitlist: "قائمة الانتظار", member: "عضو",
   },
   hi: {
-    kicker: "वैश्विक गेमिंग नेटवर्क · मुख्य लॉबी",
-    title: "एरीना में प्रवेश करें।",
+    kicker: "वैश्विक गेमिंग नेटवर्क · मुख्य लॉबी", title: "एरीना में प्रवेश करें।",
     intro: "एक खिलाड़ी पहचान और पाँच स्वतंत्र गेमिंग दुनिया। अपना समुदाय चुनें और उसका विशेष एरीना देखें।",
-    register: "खिलाड़ी खाता बनाएँ",
-    login: "लॉग इन",
-    account: "मेरा खाता",
-    choose: "अपनी दुनिया चुनें",
+    register: "खिलाड़ी खाता बनाएँ", login: "लॉग इन", account: "मेरा खाता", choose: "अपनी दुनिया चुनें",
     chooseDesc: "हर समुदाय की अपनी जगह है। दुनिया बदलते समय आपकी पहचान आपके साथ रहती है।",
-    active: "समुदाय में जाएँ",
-    closed: "समुदाय अस्थायी रूप से बंद है",
-    unavailable: "समुदाय उपलब्ध नहीं है",
-    portals: "MT ARENA देखें",
-    footer: "स्वतंत्र प्लेटफ़ॉर्म। गेम प्रकाशकों से संबद्ध नहीं।",
-    lang: "English",
-    blog: "COMMUNITY BLOG",
-    channels: "OFFICIAL CHANNELS",
-    studio: "MT STUDIO",
-    arcade: "MT ARCADE",
+    active: "समुदाय में जाएँ", closed: "समुदाय अस्थायी रूप से बंद है", unavailable: "समुदाय उपलब्ध नहीं है",
+    portals: "MT ARENA देखें", footer: "स्वतंत्र प्लेटफ़ॉर्म। गेम प्रकाशकों से संबद्ध नहीं।",
+    lang: "English", blog: "COMMUNITY BLOG", channels: "OFFICIAL CHANNELS", studio: "MT STUDIO", arcade: "MT ARCADE",
+    playerProfile: "PLAYER PROFILE", waitlist: "WAITLISTED", member: "MEMBER",
   },
 } as const;
 
-export default function ArenaHome({
-  displayName,
-  communities,
-}: {
-  displayName: string | null;
-  communities: CommunityCard[];
-}) {
+export default function ArenaHome({ displayName, communities }: { displayName: string | null; communities: CommunityCard[] }) {
   const [lang, setLang] = useState<Lang>("en");
   const t = copy[lang];
   const bySlug = useMemo(() => new Map(communities.map((item) => [item.slug, item])), [communities]);
@@ -100,56 +67,29 @@ export default function ArenaHome({
     <main className={`arena-site lobby-site ${lang === "ar" ? "arena-rtl" : ""}`} dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="arena-header">
         <Link href="/" className="arena-brand" aria-label="MT ARENA home">
-          <span className="arena-logo">M<span>T</span></span>
-          <span><b>MT ARENA</b><small>PLAY · COMPETE · GROW</small></span>
+          <span className="arena-logo">M<span>T</span></span><span><b>MT ARENA</b><small>PLAY · COMPETE · GROW</small></span>
         </Link>
-        <nav className="arena-nav" aria-label="Main navigation">
-          <a href="#worlds">◈ {t.choose}</a>
-          <a href="#portals">{t.portals}</a>
-        </nav>
+        <nav className="arena-nav" aria-label="Main navigation"><a href="#worlds">◈ {t.choose}</a><a href="#portals">{t.portals}</a></nav>
         <div className="arena-account">
           <button className="language-toggle" onClick={cycleLanguage} aria-label="Switch language">{t.lang}</button>
-          {displayName ? (
-            <>
-              <Link href="/dashboard">{t.account} · {displayName}</Link>
-              <LogoutButton lang={lang === "hi" ? "en" : lang} />
-            </>
-          ) : (
-            <>
-              <Link href="/login">{t.login}</Link>
-              <Link className="arena-join" href="/register">{t.register}</Link>
-            </>
-          )}
+          {displayName ? <><Link href="/dashboard">{t.account} · {displayName}</Link><LogoutButton lang={lang === "hi" ? "en" : lang} /></> :
+            <><Link href="/login">{t.login}</Link><Link className="arena-join" href="/register">{t.register}</Link></>}
         </div>
       </header>
 
       <section className="arena-hero lobby-hero">
         <div className="arena-gridfx" />
         <div className="arena-copy">
-          <small className="arena-kicker">✦ {t.kicker}</small>
-          <h1>{t.title}</h1>
-          <p>{t.intro}</p>
-          <div className="arena-actions">
-            {displayName ? <Link className="gold-button" href="/dashboard">{t.account} ↗</Link> : (
-              <>
-                <Link className="gold-button" href="/register">◈ {t.register}</Link>
-                <Link className="purple-button" href="/login">↗ {t.login}</Link>
-              </>
-            )}
-          </div>
+          <small className="arena-kicker">✦ {t.kicker}</small><h1>{t.title}</h1><p>{t.intro}</p>
+          <div className="arena-actions">{displayName ? <Link className="gold-button" href="/dashboard">{t.account} ↗</Link> :
+            <><Link className="gold-button" href="/register">◈ {t.register}</Link><Link className="purple-button" href="/login">↗ {t.login}</Link></>}</div>
           <div className="arena-proof"><span>01 · ONE PLAYER ID</span><span>05 · GAME WORLDS</span><span>MT · BUILT TO GROW</span></div>
         </div>
-        <div className="arena-art" aria-hidden="true">
-          <div className="art-orbit orbit1" /><div className="art-orbit orbit2" /><div className="art-reticle" />
-          <strong>MT</strong><small>FIVE WORLDS / ONE ARENA</small><b>WELCOME TO MT ARENA</b>
-        </div>
+        <div className="arena-art" aria-hidden="true"><div className="art-orbit orbit1" /><div className="art-orbit orbit2" /><div className="art-reticle" /><strong>MT</strong><small>FIVE WORLDS / ONE ARENA</small><b>WELCOME TO MT ARENA</b></div>
       </section>
 
       <section className="arena-section lobby-worlds" id="worlds">
-        <header className="section-head">
-          <div><small>01 / GAME WORLDS</small><h2>{t.choose}</h2><p>{t.chooseDesc}</p></div>
-          <span>◉ FIVE COMMUNITIES</span>
-        </header>
+        <header className="section-head"><div><small>01 / GAME WORLDS</small><h2>{t.choose}</h2><p>{t.chooseDesc}</p></div><span>◉ FIVE COMMUNITIES</span></header>
         <div className="games-grid">
           {COMMUNITY_ORDER.map((slug) => {
             const community = bySlug.get(slug);
@@ -157,26 +97,20 @@ export default function ArenaHome({
             const active = Boolean(community?.isEnabled && community.gameEnabled);
             const exists = Boolean(community);
             const name = community?.name ?? t.unavailable;
-            return (
-              <Link
-                key={slug}
-                href={`/communities/${slug}`}
-                draggable={false}
-                aria-label={`${name} community`}
-                aria-disabled={!active}
+            return <div className="game-card-wrap" key={slug}>
+              <Link href={`/communities/${slug}`} draggable={false} aria-label={`${name} community`} aria-disabled={!active}
                 className={`game-card game-card-${visual.tone} ${active ? "game-enabled" : ""}`}
-                data-community-slug={slug}
-                data-community-status={!exists ? "unavailable" : active ? "active" : "closed"}
-              >
-                <small>0{visual.order} / GAME WORLD</small>
-                <strong>{visual.mark}</strong>
-                <div>
-                  <small>MT ARENA COMMUNITY</small>
-                  <h3>{name}</h3>
+                data-community-slug={slug} data-community-status={!exists ? "unavailable" : active ? "active" : "closed"}>
+                <small>0{visual.order} / GAME WORLD</small><strong>{visual.mark}</strong>
+                <div><small>MT ARENA COMMUNITY</small><h3>{name}</h3>
                   <span className={active ? "game-enter" : "game-coming"}>{!exists ? t.unavailable : active ? t.active : t.closed} ↗</span>
                 </div>
               </Link>
-            );
+              {displayName && community?.membershipStatus === "ACTIVE" && community.hasPlayerProfile &&
+                <Link className="community-player-link" href={`/communities/${slug}/player`}>{t.playerProfile} ↗</Link>}
+              {displayName && community?.membershipStatus === "PENDING" &&
+                <span className="community-waitlist-status">{t.waitlist}</span>}
+            </div>;
           })}
         </div>
       </section>
@@ -185,7 +119,6 @@ export default function ArenaHome({
         <header className="section-head"><div><small>02 / PLATFORM PORTALS</small><h2>{t.portals}</h2></div></header>
         <PortalGrid lang={lang} />
       </section>
-
       <footer className="arena-footer">
         <Link href="/" className="arena-brand"><span className="arena-logo">M<span>T</span></span><span><b>MT ARENA</b><small>PLAY · COMPETE · GROW</small></span></Link>
         <small>© MT ARENA · {t.footer}</small>
