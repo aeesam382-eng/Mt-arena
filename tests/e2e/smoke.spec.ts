@@ -12,6 +12,18 @@ test("homepage defaults to English and can switch to Arabic RTL", async ({ page 
   await expect(page.locator("button.language-toggle")).toBeVisible();
 });
 
+test("homepage shows all five enabled game communities", async ({ page }) => {
+  await page.goto("/");
+  const gameCards = page.locator(".games-grid .game-card");
+  await expect(gameCards).toHaveCount(5);
+  for (const name of ["PUBG MOBILE", "FREE FIRE", "CALL OF DUTY MOBILE", "ROBLOX", "FORTNITE"]) {
+    const card = gameCards.filter({ has: page.getByRole("heading", { level: 3, name }) });
+    await expect(card).toHaveCount(1);
+    await expect(card.getByText("ACTIVE COMMUNITY · JOIN NOW")).toBeVisible();
+    await expect(card.getByText("COMING SOON TO MT ARENA")).toHaveCount(0);
+  }
+});
+
 test("admin overview is labelled as a preview", async ({ page }) => {
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1, name: "مركز إدارة MT ARENA" })).toBeVisible();

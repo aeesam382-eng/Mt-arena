@@ -6,7 +6,7 @@ export default async function HomePage() {
   const [user, games] = await Promise.all([
     getCurrentUser(),
     prisma.game.findMany({
-      where: { slug: { in: ["pubg-mobile", "free-fire", "call-of-duty", "roblox"] } },
+      where: { slug: { in: ["pubg-mobile", "free-fire", "call-of-duty-mobile", "roblox", "fortnite"] } },
       select: { slug: true, isEnabled: true },
     }),
   ]);
