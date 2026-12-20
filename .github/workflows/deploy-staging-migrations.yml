@@ -1,0 +1,142 @@
+name: Deploy staging database migrations
+
+on:
+  push:
+    branches:
+      - staging
+    paths:
+      - .github/workflows/deploy-staging-migrations.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mt-arena-staging-migrations
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Verify staging-only target
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Reject any ref other than staging
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_REF}" != "refs/heads/staging" ]]; then
+            echo "::error::This workflow is restricted to the staging branch."
+            exit 1
+          fi
+
+          echo "PASS: workflow ref is refs/heads/staging."
+          echo "PASS: deployment job may proceed to the staging environment review gate."
+
+  deploy:
+    name: Deploy migrations to Neon staging
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    environment:
+      name: staging
+
+    steps:
+      - name: Checkout staging commit
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      - name: Verify both database endpoints
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const expected =
+            "ep-weathered-credit-bhnuahes.c-10.eu-central-1.aws.neon.tech";
+
+          function normalizedHostname(name, value) {
+            if (!value) {
+              throw new Error(`${name} is missing.`);
+            }
+
+            let hostname;
+
+            try {
+              hostname = new URL(value).hostname.toLowerCase();
+            } catch {
+              throw new Error(`${name} is not a valid URL.`);
+            }
+
+            return hostname.replace(
+              /^([^.]+)-pooler(?=\.)/,
+              "$1"
+            );
+          }
+
+          try {
+            const databaseHost = normalizedHostname(
+              "DATABASE_URL",
+              process.env.DATABASE_URL
+            );
+
+            const directHost = normalizedHostname(
+              "DIRECT_URL",
+              process.env.DIRECT_URL
+            );
+
+            if (
+              databaseHost !== expected ||
+              directHost !== expected ||
+              databaseHost !== directHost
+            ) {
+              throw new Error("Database endpoint verification failed.");
+            }
+
+            console.log("Both approved staging endpoints verified.");
+          } catch (error) {
+            console.error(error.message);
+            process.exit(1);
+          }
+          NODE
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check migration status before deployment
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          set -euo pipefail
+          npx prisma migrate status
+
+      - name: Deploy migrations exactly once
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          set -euo pipefail
+          npx prisma migrate deploy
+
+      - name: Verify migration status after deployment
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          set -euo pipefail
+          npx prisma migrate status
