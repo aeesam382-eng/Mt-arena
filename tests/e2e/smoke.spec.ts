@@ -133,6 +133,45 @@ test("each community card opens its matching community page", async ({ page }) =
   expect(missing?.status()).toBe(404);
 });
 
+test("PUBG community card link uses arena colors, has no underline, and shows keyboard focus", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator(".games-grid .game-card").filter({
+    has: page.getByRole("heading", { level: 3, name: "PUBG MOBILE" }),
+  });
+  await expect(card).toHaveCount(1);
+
+  const linkStyle = await card.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const arenaStyle = getComputedStyle(element.closest(".arena-site")!);
+    return {
+      color: style.color,
+      arenaColor: arenaStyle.color,
+      textDecorationLine: style.textDecorationLine,
+    };
+  });
+  expect(linkStyle.color).toBe(linkStyle.arenaColor);
+  expect(linkStyle.color).not.toBe("rgb(0, 0, 238)");
+  expect(linkStyle.textDecorationLine).toBe("none");
+
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (await card.evaluate((element) => document.activeElement === element)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(card).toBeFocused();
+
+  const focusStyle = await card.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth,
+      outlineColor: style.outlineColor,
+    };
+  });
+  expect(focusStyle.outlineStyle).toBe("solid");
+  expect(focusStyle.outlineWidth).toBe("2px");
+  expect(focusStyle.outlineColor).toBe("rgb(243, 200, 75)");
+});
+
 test("interface cards prevent text selection while input fields remain selectable", async ({ page }) => {
   await page.goto("/");
   const card = page.locator(".games-grid .game-card").first();
@@ -151,9 +190,9 @@ test("interface cards prevent text selection while input fields remain selectabl
     return {
       userSelect: style.userSelect,
       webkitUserSelect: style.webkitUserSelect,
-      touchCallout: style.webkitTouchCallout,
-      tapHighlight: style.webkitTapHighlightColor,
-      userDrag: style.webkitUserDrag,
+      touchCallout: style.getPropertyValue("-webkit-touch-callout"),
+      tapHighlight: style.getPropertyValue("-webkit-tap-highlight-color"),
+      userDrag: style.getPropertyValue("-webkit-user-drag"),
     };
   });
   expect(behavior.userSelect).toBe("none");
