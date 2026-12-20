@@ -44,7 +44,7 @@ jobs:
 
     steps:
       - name: Checkout staging commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: staging
 
@@ -106,7 +106,7 @@ jobs:
           NODE
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 20
           cache: npm
@@ -121,7 +121,24 @@ jobs:
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
         run: |
           set -euo pipefail
-          npx prisma migrate status
+
+          set +e
+          status_output="$(npx prisma migrate status 2>&1)"
+          status_code=$?
+          set -e
+
+          printf '%s\n' "$status_output"
+
+          if [[ "$status_code" -eq 0 ]]; then
+            echo "PASS: pre-deployment migration status check succeeded."
+          elif [[ "$status_code" -eq 1 ]] \
+            && grep -Fq "Following migrations have not yet been applied" <<< "$status_output" \
+            && ! grep -Eiq '(^|[^[:alpha:]])error([^[:alpha:]]|$)|failed|modified since|diverg|not found in prisma/migrations|P[0-9]{4}' <<< "$status_output"; then
+            echo "EXPECTED: pending migrations detected before deployment; continuing to the gated migration step."
+          else
+            echo "::error::Pre-deployment migration status failed for a reason other than expected pending migrations (exit code: $status_code)."
+            exit 1
+          fi
 
       - name: Deploy migrations exactly once
         shell: bash
