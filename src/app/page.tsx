@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { getCurrentUser } from "@/lib/auth-session";
+import LogoutButton from "@/components/logout-button";
+
+export const dynamic = "force-dynamic";
 
 const nav = [
   { href: "#communities", label: "المجتمعات" },
@@ -13,7 +17,8 @@ const areas = [
   { id: "tournaments", number: "03", tag: "COMPETE", title: "البطولات والفعاليات", body: "اكتشف الفعاليات والبطولات ونتائجها عند إطلاق وحدات المنافسة." },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const user = await getCurrentUser();
   return (
     <main className="site-shell">
       <header className="topbar">
@@ -26,7 +31,12 @@ export default function HomePage() {
         </nav>
         <div className="topbar-actions">
           <span className="language-chip" aria-label="اللغة الحالية: العربية">AR</span>
-          <Link className="account-preview" href="/register">إنشاء حساب</Link>
+          {user ? (
+            <>
+              <Link className="account-preview" href="/dashboard">حسابي · {user.displayName}</Link>
+              <LogoutButton />
+            </>
+          ) : <Link className="account-preview" href="/register">إنشاء حساب لاعب</Link>}
         </div>
       </header>
 
@@ -39,7 +49,9 @@ export default function HomePage() {
           </p>
           <div className="hero-actions">
             <Link className="button button-primary" href="#communities">اكتشف المنصة <span aria-hidden="true">←</span></Link>
-            <Link className="button button-secondary" href="/register">إنشاء حساب لاعب</Link>
+            {user
+              ? <Link className="button button-secondary" href="/dashboard">حسابي · {user.displayName}</Link>
+              : <Link className="button button-secondary" href="/register">إنشاء حساب لاعب</Link>}
           </div>
         </div>
         <aside className="hero-panel" aria-label="هوية MT ARENA">
