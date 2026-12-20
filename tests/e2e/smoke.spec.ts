@@ -197,7 +197,12 @@ test("interface cards prevent text selection while input fields remain selectabl
   });
   expect(behavior.userSelect).toBe("none");
   expect(behavior.webkitUserSelect).toBe("none");
-  expect(behavior.touchCallout).toBe("none");
+  const supportsTouchCallout = await page.evaluate(() =>
+    CSS.supports("-webkit-touch-callout", "none")
+  );
+  if (supportsTouchCallout) {
+    expect(behavior.touchCallout).toBe("none");
+  }
   expect(behavior.tapHighlight).toBe("rgba(0, 0, 0, 0)");
   expect(behavior.userDrag).toBe("none");
   await page.goto("/login");
