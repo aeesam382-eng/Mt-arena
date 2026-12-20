@@ -3,6 +3,8 @@ import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
 import { createSessionToken } from "../../src/lib/auth-security";
 
+const uniqueTestEmail = () => `playwright-${randomUUID()}@example.com`;
+
 test("homepage defaults to English and can switch to Arabic RTL", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/MT ARENA/);
@@ -15,15 +17,26 @@ test("homepage defaults to English and can switch to Arabic RTL", async ({ page 
   await expect(page.locator("button.language-toggle")).toBeVisible();
 });
 
-test("homepage shows all five enabled game communities", async ({ page }) => {
+test("homepage shows all five game communities", async ({ page }) => {
   await page.goto("/");
+  const communities = [
+    ["PUBG MOBILE", "pubg-mobile"],
+    ["FREE FIRE", "free-fire"],
+    ["CALL OF DUTY MOBILE", "call-of-duty-mobile"],
+    ["ROBLOX", "roblox"],
+    ["FORTNITE", "fortnite"],
+  ] as const;
+
   const gameCards = page.locator(".games-grid .game-card");
   await expect(gameCards).toHaveCount(5);
-  for (const name of ["PUBG MOBILE", "FREE FIRE", "CALL OF DUTY MOBILE", "ROBLOX", "FORTNITE"]) {
-    const card = gameCards.filter({ has: page.getByRole("heading", { level: 3, name }) });
+  for (const [name, slug] of communities) {
+    const card = page.locator(`.games-grid .game-card[data-community-slug="${slug}"]`);
     await expect(card).toHaveCount(1);
-    await expect(card.getByText("ACTIVE COMMUNITY · JOIN NOW")).toBeVisible();
-    await expect(card.getByText("COMING SOON TO MT ARENA")).toHaveCount(0);
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute("href", `/communities/${slug}`);
+    await expect(card).toHaveAttribute("data-community-status", /^(unavailable|active|closed)$/);
+    await expect(card.getByRole("heading", { level: 3, name })).toBeVisible();
+    await expect(card.getByText("MT ARENA COMMUNITY")).toBeVisible();
   }
 });
 
@@ -31,8 +44,9 @@ test("registration form displays a persistent accessible security error", async 
   await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js**", (route) => route.abort());
   await page.goto("/register");
   await page.getByLabel("اسم اللاعب").fill("Test Player");
-  await page.getByLabel("البريد الإلكتروني").fill("test@example.com");
-  await page.getByLabel("رقم الهاتف الدولي").fill("+31612345678");
+  const testEmail = uniqueTestEmail();
+  await page.getByLabel("البريد الإلكتروني").fill(testEmail);
+  await page.getByLabel("رقم الهاتف الدولي").fill("+12025550100");
   await page.getByLabel("رمز الدولة").fill("NL");
   await page.getByLabel("PUBG Mobile Player ID").fill("123456789");
   await page.getByLabel("تاريخ الميلاد").fill("1995-01-01");
@@ -43,7 +57,7 @@ test("registration form displays a persistent accessible security error", async 
   await expect(feedback).toHaveAttribute("role", "alert");
   await expect(feedback).toContainText("أكمل التحقق الأمني أولاً");
   await expect(page).toHaveURL(/\/register(?:\?|$)/);
-  await expect(page.getByLabel("البريد الإلكتروني")).toHaveValue("test@example.com");
+  await expect(page.getByLabel("البريد الإلكتروني")).toHaveValue(testEmail);
 });
 
 test("registration endpoint success contract is CODE_SENT", async ({ page }) => {
@@ -106,7 +120,8 @@ test("login OTP verification returns the player to the homepage", async ({ page 
     body: JSON.stringify({ status: "VERIFIED" }),
   }));
   await page.goto("/login");
-  await page.locator("#login-email").fill("player@example.com");
+  const testEmail = uniqueTestEmail();
+  await page.locator("#login-email").fill(testEmail);
   await page.getByRole("button", { name: "إرسال رمز الدخول" }).click();
   await page.locator("#login-code").fill("123456");
   await page.getByRole("button", { name: "تأكيد الرمز وتسجيل الدخول" }).click();
@@ -130,7 +145,10 @@ test("each community card opens its matching community page", async ({ page }) =
     await card.click();
     await expect(page).toHaveURL(`/communities/${slug}`);
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+    const backLink = page.getByRole("link", { name: "Back to lobby" });
+    await expect(backLink).toHaveAttribute("href", "/");
+    await backLink.click();
+    await expect(page).toHaveURL("/");
   }
   const missing = await page.goto("/communities/not-a-real-game");
   expect(missing?.status()).toBe(404);
@@ -218,12 +236,29 @@ test("interface cards prevent text selection while input fields remain selectabl
 });
 
 
-test("PUBG community heading and paragraph prevent text selection", async ({ page }) => {
+test("PUBG community content and text prevent text selection", async ({ page }) => {
   await page.goto("/communities/pubg-mobile");
-  const heading = page.getByRole("heading", { level: 1 });
-  const paragraph = page.locator(".community-page p").first();
+  const hero = page.locator("main > section").first();
+  const heading = hero.getByRole("heading", { level: 1, name: "PUBG MOBILE" });
+  const paragraph = hero.locator("p").first();
   await expect(heading).toBeVisible();
-  await expect(paragraph).toBeVisible();
+  await expect(paragraph).toContainText("Your dedicated PUBG Mobile world.");
+  await expect(paragraph).toContainText("Community features are introduced gradually");
+
+  const features = page.getByRole("region", { name: "Community features preview" });
+  await expect(features).toBeVisible();
+  for (const feature of [
+    "TASKS",
+    "TOURNAMENTS",
+    "TEAMS",
+    "LEADERBOARDS",
+    "PLAYER STORE",
+    "MT COACH",
+    "SUPPORT",
+    "REFERRALS",
+  ]) {
+    await expect(features.getByRole("heading", { level: 2, name: feature })).toBeVisible();
+  }
 
   for (const element of [heading, paragraph]) {
     const behavior = await element.evaluate((node) => {
