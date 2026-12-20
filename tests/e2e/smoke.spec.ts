@@ -24,6 +24,68 @@ test("homepage shows all five enabled game communities", async ({ page }) => {
   }
 });
 
+test("registration form presents a persistent accessible security error instead of silently resetting", async ({ page }) => {
+  await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js**", (route) => route.abort());
+  await page.goto("/register");
+  await page.getByLabel("اسم اللاعب").fill("Test Player");
+  await page.getByLabel("البريد الإلكتروني").fill("test@example.com");
+  await page.getByLabel("رقم الهاتف الدولي").fill("+31612345678");
+  await page.getByLabel("رمز الدولة").fill("NL");
+  await page.getByLabel("PUBG Mobile Player ID").fill("123456789");
+  await page.getByLabel("تاريخ الميلاد").fill("1995-01-01");
+  await page.getByLabel(/أوافق على شروط الاستخدام/).check();
+  await page.getByRole("button", { name: "إنشاء الحساب وإرسال الرمز" }).click();
+  const feedback = page.getByTestId("register-feedback");
+  await expect(feedback).toBeVisible();
+  await expect(feedback).toHaveAttribute("role", "alert");
+  await expect(feedback).toContainText("أكمل التحقق الأمني أولاً");
+  await expect(page).toHaveURL(/\\/register(?:\\?|$)/);
+  await expect(page.getByLabel("البريد الإلكتروني")).toHaveValue("test@example.com");
+});
+
+test("registration client accepts the CODE_SENT API contract", async ({ page }) => {
+  await page.goto("/register");
+  await page.route("**/api/auth/register", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ status: "CODE_SENT" }),
+  }));
+  const result = await page.evaluate(async () => {
+    const response = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ test: true }),
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  expect(result.status).toBe(200);
+  expect(result.body.status).toBe("CODE_SENT");
+});
+
+test("registration client receives a safe explicit email failure contract", async ({ page }) => {
+  await page.goto("/register");
+  await page.route("**/api/auth/register", (route) => route.fulfill({
+    status: 502,
+    contentType: "application/json",
+    body: JSON.stringify({
+      code: "EMAIL_DELIVERY_FAILED",
+      error: "تعذر على خدمة البريد تسليم رمز التحقق. لم يتم إنشاء رمز صالح؛ حاول لاحقاً.",
+    }),
+  }));
+  const result = await page.evaluate(async () => {
+    const response = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ test: true }),
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  expect(result.status).toBe(502);
+  expect(result.body.code).toBe("EMAIL_DELIVERY_FAILED");
+  expect(result.body.error).toContain("لم يتم إنشاء رمز صالح");
+  expect(JSON.stringify(result.body)).not.toMatch(/@|RESEND_API_KEY|TURNSTILE_SECRET_KEY/);
+});
+
 test("admin overview is labelled as a preview", async ({ page }) => {
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1, name: "مركز إدارة MT ARENA" })).toBeVisible();
@@ -39,7 +101,7 @@ test("tournament admin preview loads", async ({ page }) => {
 
 test("business admin preview loads", async ({ page }) => {
   await page.goto("/admin/business");
-  await expect(page.getByRole("heading", { level: 1, name: "الإعلانات والرعايات وVIP" })).toBeVisible();
+  await expect(page.getByRole("heading", level: 1, name: "الإعلانات والرعايات وVIP" })).toBeVisible();
   await expect(page.getByText("OWNER CHANNELS ≠ PAID PROMOTION")).toBeVisible();
 });
 

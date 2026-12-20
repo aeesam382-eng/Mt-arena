@@ -10,6 +10,19 @@ function requiredEnv(name: string): string {
   return value;
 }
 
+export type OtpEmailErrorCode =
+  | "EMAIL_TEST_MODE_REQUIRED"
+  | "EMAIL_TEST_RECIPIENT_NOT_ALLOWED"
+  | "EMAIL_CONFIGURATION_MISSING"
+  | "EMAIL_DELIVERY_FAILED";
+
+export class OtpEmailError extends Error {
+  constructor(public readonly code: OtpEmailErrorCode) {
+    super(code);
+    this.name = "OtpEmailError";
+  }
+}
+
 export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
 }
@@ -18,14 +31,14 @@ export function makeOtp(email: string, purpose: "REGISTER" | "LOGIN") {
   const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
   const secret = requiredEnv("AUTH_OTP_SECRET");
   const codeHash = createHmac("sha256", secret)
-    .update(`${purpose}:${normalizeEmail(email)}:${code}`)
+    .update(\`\${purpose}:\${normalizeEmail(email)}:\${code}\`)
     .digest("hex");
   return { code, codeHash, expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000) };
 }
 
 export function verifyOtpHash(email: string, purpose: "REGISTER" | "LOGIN", code: string, storedHash: string): boolean {
   const expected = createHmac("sha256", requiredEnv("AUTH_OTP_SECRET"))
-    .update(`${purpose}:${normalizeEmail(email)}:${code}`)
+    .update(\`\${purpose}:\${normalizeEmail(email)}:\${code}\`)
     .digest();
   const actual = Buffer.from(storedHash, "hex");
   return actual.length === expected.length && timingSafeEqual(actual, expected);
@@ -54,8 +67,8 @@ export async function enforceRateLimit(key: string, limit: number, windowSeconds
   const script = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]); end; return n";
   const response = await fetch(url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(["EVAL", script, "1", `mtarena:auth:${key}`, String(windowSeconds)]),
+    headers: { Authorization: \`Bearer \${token}\`, "Content-Type": "application/json" },
+    body: JSON.stringify(["EVAL", script, "1", \`mtarena:auth:\${key}\`, String(windowSeconds)]),
     cache: "no-store",
   });
   if (!response.ok) throw new Error("RATE_LIMIT_SERVICE_ERROR");
@@ -82,26 +95,31 @@ export async function sendOtpEmail(email: string, code: string, purpose: "REGIST
   const testMode = process.env.RESEND_TEST_MODE === "true";
   const allowedRecipient = process.env.RESEND_ALLOWED_RECIPIENT;
   const isProduction = process.env.VERCEL_ENV === "production";
-  const from = testMode ? "onboarding@resend.dev" : process.env.RESEND_FROM_EMAIL;
+  const configuredSender = process.env.AUTH_EMAIL_FROM?.trim() || process.env.RESEND_FROM_EMAIL?.trim();
+  const from = configuredSender || (testMode ? "onboarding@resend.dev" : "");
 
-  // Preview/staging deployments must explicitly opt into the restricted test sender.
-  if (!isProduction && !testMode) throw new Error("EMAIL_TEST_MODE_REQUIRED");
+  if (!isProduction && !testMode) throw new OtpEmailError("EMAIL_TEST_MODE_REQUIRED");
   if (testMode && (!allowedRecipient || normalizeEmail(email) !== normalizeEmail(allowedRecipient))) {
-    throw new Error("EMAIL_TEST_RECIPIENT_NOT_ALLOWED");
+    throw new OtpEmailError("EMAIL_TEST_RECIPIENT_NOT_ALLOWED");
   }
-  if (!apiKey || !from) throw new Error("EMAIL_CONFIGURATION_MISSING");
+  if (!apiKey || !from) throw new OtpEmailError("EMAIL_CONFIGURATION_MISSING");
 
   const subject = purpose === "REGISTER" ? "Verify your MT ARENA account" : "Your MT ARENA login code";
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from,
-      to: [normalizeEmail(email)],
-      subject,
-      text: `Your MT ARENA verification code is ${code}. It expires in 10 minutes. If you did not request this code, you can ignore this email.`,
-    }),
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: \`Bearer \${apiKey}\`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from,
+        to: [normalizeEmail(email)],
+        subject,
+        text: \`Your MT ARENA verification code is \${code}. It expires in 10 minutes. If you did not request this code, you can ignore this email.\`,
+      }),
+      cache: "no-store",
+    });
+    if (!response.ok) throw new OtpEmailError("EMAIL_DELIVERY_FAILED");
+  } catch (error) {
+    if (error instanceof OtpEmailError) throw error;
+    throw new OtpEmailError("EMAIL_DELIVERY_FAILED");
+  }
 }

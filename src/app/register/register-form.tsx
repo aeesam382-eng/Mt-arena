@@ -43,7 +43,7 @@ export default function RegisterForm() {
       "retry-interval": 8000,
       "refresh-expired": "auto",
       "refresh-timeout": "auto",
-      callback: (token) => { setTurnstileToken(token); setMessage(""); },
+      callback: (token) => { setTurnstileToken(token); setMessage(""); setError(false); },
       "expired-callback": () => setTurnstileToken(""),
       "error-callback": () => {
         setTurnstileToken("");
@@ -63,7 +63,7 @@ export default function RegisterForm() {
     setError(false);
     if (!siteKey || !turnstileToken) {
       setError(true);
-      setMessage("أكمل التحقق الأمني أولاً. إذا لم يظهر، يلزم إعداد مفتاح Turnstile لبيئة Preview.");
+      setMessage("أكمل التحقق الأمني أولاً. إذا لم يظهر مربع التحقق، راجع إعدادات Cloudflare ثم حاول مجدداً.");
       return;
     }
     const form = new FormData(event.currentTarget);
@@ -84,10 +84,15 @@ export default function RegisterForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "تعذر بدء التسجيل.");
-      if (result.status !== "CODE_SENT") throw new Error("لم يتم تأكيد إرسال الرمز. حاول مرة أخرى.");
-      window.location.assign(`/verify?email=${encodeURIComponent(payload.email.trim().toLowerCase())}`);
+      let result: { error?: string; status?: string };
+      try {
+        result = await response.json() as { error?: string; status?: string };
+      } catch {
+        throw new Error("تعذر قراءة رد خدمة التسجيل. لم يتم تأكيد إرسال الرمز؛ حاول مجدداً.");
+      }
+      if (!response.ok) throw new Error(result.error || "تعذر بدء التسجيل. حاول مجدداً.");
+      if (result.status !== "CODE_SENT") throw new Error("لم يتم تأكيد إرسال الرمز. لم تنتقل إلى الخطوة التالية؛ حاول مجدداً.");
+      window.location.assign(\`/verify?email=\${encodeURIComponent(payload.email.trim().toLowerCase())}\`);
     } catch (caught) {
       setError(true);
       setMessage(caught instanceof Error ? caught.message : "حدث خطأ غير متوقع. حاول لاحقاً.");
@@ -124,8 +129,17 @@ export default function RegisterForm() {
           <label>التحقق الأمني</label>
           {siteKey ? <div className="turnstile-slot" ref={slotRef} /> : <p className="auth-hint">مفتاح Cloudflare Turnstile العام غير مضبوط في Preview بعد. أضف NEXT_PUBLIC_TURNSTILE_SITE_KEY إلى Preview ثم أعد النشر.</p>}
         </div>
-        <button className="auth-submit" type="submit" disabled={busy || !siteKey}>{busy ? "جارٍ إرسال رمز التحقق..." : "إنشاء الحساب وإرسال الرمز"}</button>
-        {message && <p className={`auth-message ${error ? "error" : "success"}`} role="alert">{message}</p>}
+        <button className="auth-submit" type="submit" disabled={busy}>{busy ? "جارٍ إرسال رمز التحقق..." : "إنشاء الحساب وإرسال الرمز"}</button>
+        <p
+          className={\`auth-message \${error ? "error" : "success"}\`}
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+          data-testid="register-feedback"
+          hidden={!message}
+        >
+          {message || " "}
+        </p>
       </form>
     </>
   );
