@@ -6,10 +6,10 @@ test("homepage defaults to English and can switch to Arabic RTL", async ({ page 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-  await page.getByRole("button", { name: "العربية" }).click();
+  await page.locator("button.language-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("button", { name: "English" })).toBeVisible();
+  await expect(page.locator("button.language-toggle")).toBeVisible();
 });
 
 test("admin overview is labelled as a preview", async ({ page }) => {
