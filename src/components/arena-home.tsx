@@ -1,34 +1,195 @@
 "use client";
-import {useState} from "react";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import LogoutButton from "@/components/logout-button";
-import AimArena from "@/components/aim-arena";
-import InstallPwa from "@/components/install-pwa";
-type Lang="en"|"ar";
-const copy={
- en:{nav:["Tournaments","Games","Communities","Creators","Leaderboard","VIP","Store","Lucky Spin","About"],kicker:"GLOBAL GAMING NETWORK · PREVIEW",h1a:"ENTER THE",h1b:"ARENA.",intro:"One identity. Multiple game worlds. A competitive home for players, creators and communities built to grow with you.",create:"CREATE PLAYER ID",login:"LOG IN",explore:"EXPLORE TOURNAMENTS",proof:["ONE PLAYER ID","MULTI-GAME COMMUNITIES","BUILT FOR COMPETITION"],stats:["One identity for every player","Game worlds, ready to expand","Your community, always close","Your next level starts here"],tourney:"THE TOURNAMENT ARENA",tourneyDesc:"Get ready to compete. Schedules, prizes and registration open when events go live.",soon:"REGISTRATION SOON",date:"Schedule to be announced",details:"EVENT DETAILS",games:"CHOOSE YOUR WORLD",gamesDesc:"Multiple gaming communities. One MT ID.",gameSoon:"COMING SOON TO MT ARENA",gameActive:"ACTIVE COMMUNITY · JOIN NOW",aim:"MT AIM ARENA",aimDesc:"Test your reaction speed and aim in a 30-second challenge. Demo only: scores and XP are not saved.",ready:"Ready?",start:"START 30-SECOND RUN",again:"PLAY AGAIN",time:"TIME",score:"SCORE",accuracy:"ACCURACY",hits:"Hits",misses:"Misses",xp:"XP saved: 0 · Demo",community:"BUILT BY THE COMMUNITY",communityDesc:"A home for squads, teams, referrals and player-led experiences.",features:["GAME COMMUNITIES","SQUADS & TEAMS","PLAYER REFERRALS"],featureDesc:["Dedicated spaces for each game, challenges and community content.","Team profiles, invitations, join requests and match records are on the roadmap.","Personal invite links and fair rewards with anti-abuse protections are planned."],creators:"CREATOR HUB",creatorTitle:"Your content deserves a bigger arena.",creatorDesc:"Creator profiles, official channels and live experiences are part of the platform roadmap.",follow:"FOLLOW OUR CHANNELS",leader:"HALL OF FAME",leaderDesc:"Competitive rankings will appear when verified match results are connected.",rank:"RANK",player:"PLAYER",level:"LEVEL",status:"STATUS",waiting:"AWAITING RESULTS",vip:"ELITE ACCESS",vipDesc:"Preview memberships only. No real payments are available.",benefits:["Profile badge","Profile frame","Event perks","Exclusive creator perks"],noPay:"NO REAL PAYMENTS",profile:"YOUR ID. YOUR LEGACY.",profileDesc:"A player profile with progression, achievements and custom identity.",matches:"MATCHES",wins:"WINS",kd:"K/D",cosmetics:["Avatar frames","Player titles","Name colors","Achievement badges"],wheel:"DAILY REWARD",wheelTitle:"YOUR MOMENT. YOUR REWARD.",wheelDesc:"A daily spin is planned with server-side results, audit history and eligibility limits. No cash prizes.",wheelSoon:"COMING SOON · NOT ACTIVE",app:"PLAY ANYWHERE",appTitle:"MT ARENA IN YOUR POCKET",appDesc:"Mobile-first experience. Android and iOS apps are in preparation.",google:"GOOGLE PLAY · SOON",apple:"APP STORE · SOON",install:"Install web app",about:"ABOUT MT ARENA",aboutTitle:"PLAY TOGETHER. RISE TOGETHER.",aboutDesc:"An independent gaming platform bringing players, communities, creators and tournaments into one evolving global experience.",channels:"OFFICIAL CHANNELS",empty:"Channel links will appear when configured by the platform team.",footer:"Independent platform. Not affiliated with game publishers.",account:"MY ACCOUNT",logout:"LOG OUT",open:"OPEN YOUR ACCOUNT",preview:"GLOBAL GAMING COMMUNITY",lang:"العربية"},
- ar:{nav:["البطولات","الألعاب","المجتمعات","صناع المحتوى","المتصدرون","VIP","المتجر","عجلة الحظ","عن المنصة"],kicker:"شبكة ألعاب عالمية · نسخة تجريبية",h1a:"ادخل إلى",h1b:"الساحة.",intro:"هوية واحدة. عوالم ألعاب متعددة. موطن تنافسي للاعبين وصناع المحتوى والمجتمعات ينمو معك.",create:"إنشاء حساب لاعب",login:"تسجيل الدخول",explore:"استكشف البطولات",proof:["هوية لاعب موحدة","مجتمعات متعددة الألعاب","مصممة للمنافسة"],stats:["هوية واحدة لكل لاعب","عوالم ألعاب قابلة للتوسع","مجتمعك دائماً قريب","مستواك القادم يبدأ هنا"],tourney:"ساحة البطولات",tourneyDesc:"استعد للمنافسة. تُفتح المواعيد والجوائز والتسجيل عند إطلاق الفعاليات.",soon:"التسجيل قريباً",date:"سيُعلن الموعد لاحقاً",details:"تفاصيل الفعالية",games:"اختر عالمك",gamesDesc:"مجتمعات ألعاب متعددة. حساب MT ID واحد.",gameSoon:"قريباً داخل MT ARENA",gameActive:"المجتمع مفعّل · انضم الآن",aim:"ساحة التصويب MT",aimDesc:"اختبر سرعة رد فعلك ودقة تصويبك في تحدٍ مدته 30 ثانية. نسخة تجريبية فقط: لا تُحفظ النقاط أو الخبرة.",ready:"مستعد؟",start:"ابدأ تحدي 30 ثانية",again:"العب مجدداً",time:"الوقت",score:"النقاط",accuracy:"الدقة",hits:"الإصابات",misses:"الإخفاقات",xp:"الخبرة المحفوظة: 0 · تجريبي",community:"صُنعت للمجتمع",communityDesc:"مساحة للفرق والسكوادات والإحالات وتجارب اللاعبين.",features:["مجتمعات الألعاب","الفرق والسكوادات","إحالات اللاعبين"],featureDesc:["مساحات مخصصة لكل لعبة وتحديات ومحتوى مجتمعي.","ملفات الفرق والدعوات وطلبات الانضمام وسجلات المباريات ضمن خارطة التطوير.","روابط دعوة شخصية ومكافآت عادلة مع حماية من إساءة الاستخدام."],creators:"مركز صناع المحتوى",creatorTitle:"محتواك يستحق ساحة أكبر.",creatorDesc:"ملفات المبدعين والقنوات الرسمية وتجارب البث ضمن خارطة تطوير المنصة.",follow:"تابع قنواتنا",leader:"لوحة المتصدرين",leaderDesc:"ستظهر التصنيفات التنافسية عند ربط نتائج المباريات الموثقة.",rank:"الترتيب",player:"اللاعب",level:"المستوى",status:"الحالة",waiting:"بانتظار النتائج",vip:"دخول النخبة",vipDesc:"باقات تجريبية فقط. لا توجد مدفوعات حقيقية.",benefits:["شارة للملف","إطار للصورة","مزايا الفعاليات","مزايا حصرية للمبدعين"],noPay:"لا توجد مدفوعات حقيقية",profile:"هويتك. إنجازك.",profileDesc:"ملف لاعب مع التقدم والإنجازات والهوية القابلة للتخصيص.",matches:"المباريات",wins:"الفوز",kd:"نسبة K/D",cosmetics:["إطارات الصور","ألقاب اللاعبين","ألوان الاسم","شارات الإنجاز"],wheel:"المكافأة اليومية",wheelTitle:"لحظتك. جائزتك.",wheelDesc:"عجلة يومية قادمة بنتائج على الخادم وسجل تدقيق وضوابط استحقاق. لا توجد جوائز نقدية.",wheelSoon:"قريباً · غير مفعّلة",app:"العب من أي مكان",appTitle:"MT ARENA في جيبك",appDesc:"تجربة الهاتف أولاً. تطبيقات Android وiOS قيد الإعداد.",google:"Google Play · قريباً",apple:"App Store · قريباً",install:"تثبيت نسخة الويب",about:"عن MT ARENA",aboutTitle:"نلعب معاً. ونرتقي معاً.",aboutDesc:"منصة ألعاب مستقلة تجمع اللاعبين والمجتمعات وصناع المحتوى والبطولات في تجربة عالمية تتطور باستمرار.",channels:"القنوات الرسمية",empty:"ستظهر روابط القنوات بعد إعدادها من فريق المنصة.",footer:"منصة مستقلة وغير تابعة لناشري الألعاب.",account:"حسابي",logout:"تسجيل الخروج",open:"افتح حسابك",preview:"مجتمع ألعاب عالمي",lang:"English"}
+import PortalGrid from "@/components/lobby/portal-grid";
+import { COMMUNITY_ORDER, COMMUNITY_VISUALS, type CommunitySlug } from "@/lib/communities/registry";
+
+type Lang = "en" | "ar" | "hi";
+type CommunityCard = {
+  id: string;
+  slug: string;
+  name: string;
+  isEnabled: boolean;
+  gameEnabled: boolean;
 };
-const navIds=["tournaments","games","communities","creators","leaderboard","vip","store","wheel","about"];
-const games:[string,string,string,string][]=[["pubg-mobile","TACTICAL BATTLE ROYALE","PUBG","pubg"],["free-fire","FAST-PACED SURVIVAL","FF","freefire"],["call-of-duty-mobile","ACTION · COMPETITIVE","COD","cod"],["roblox","CREATE · PLAY · SHARE","RBX","roblox"],["fortnite","BATTLE ROYALE · BUILD & COMPETE","FN","fortnite"]];
-const tournaments=[["ARENA OPEN · PUBG MOBILE","SOLO QUALIFIER","PRACTICE PRIZES"],["SQUAD CLASH","SQUAD · 4 PLAYERS","POINTS + XP"],["NIGHT OPS","COMMUNITY EVENT","EXCLUSIVE BADGES"]];
-const channels=[["YouTube","▶"],["KICK","K"],["TikTok","♪"],["Facebook","f"]];
-export default function ArenaHome({displayName,enabledGameSlugs}:{displayName:string|null;enabledGameSlugs:string[]}){
- const [lang,setLang]=useState<Lang>("en");const t=copy[lang];const rtl=lang==="ar";
- return <main className={`arena-site ${rtl?"arena-rtl":""}`} dir={rtl?"rtl":"ltr"}>
- <header className="arena-header"><Link href="/" className="arena-brand"><span className="arena-logo">M<span>T</span></span><span><b>MT ARENA</b><small>PLAY · COMPETE · EARN</small></span></Link><nav className="arena-nav">{navIds.map((id,i)=><a href={`#${id}`} key={id}><i>{["⌁","◈","♧","✦","♛","◆","▣","✧","ⓘ"][i]}</i>{t.nav[i]}</a>)}</nav><div className="arena-account"><button className="language-toggle" onClick={()=>{const next=lang==="en"?"ar":"en";setLang(next);document.documentElement.lang=next;document.documentElement.dir=next==="ar"?"rtl":"ltr"}} aria-label="Switch language">文 {t.lang}</button>{displayName?<><Link href="/dashboard">{t.account} · {displayName}</Link><LogoutButton lang={lang}/></>:<><Link href="/login">{t.login}</Link><Link className="arena-join" href="/register">{t.create}</Link></>}</div></header>
- <section className="arena-hero"><div className="arena-gridfx"/><div className="arena-cross">⌖</div><div className="arena-copy"><small className="arena-kicker">✦ {t.kicker}</small><h1>{t.h1a}<br/><em>MT <strong>{t.h1b}</strong></em></h1><p>{t.intro}</p><div className="arena-actions">{displayName?<Link className="gold-button" href="/dashboard">{t.open} ↗</Link>:<><Link className="gold-button" href="/register">◈ {t.create}</Link><Link className="purple-button" href="/login">↗ {t.login}</Link></>}<a href="#tournaments">⌄ {t.explore}</a></div><div className="arena-proof">{t.proof.map((x,i)=><span key={x}>0{i+1} · {x}</span>)}</div></div><div className="arena-art"><div className="art-orbit orbit1"/><div className="art-orbit orbit2"/><div className="art-reticle"/><strong>MT</strong><small>TACTICAL / 001</small><b>ENTER THE ARENA · LIVE SOON</b></div><div className="hero-foot"><span>MT ARENA / {t.preview.toUpperCase()}</span><span>SCROLL TO EXPLORE ↓</span></div></section>
- <section className="arena-stats">{t.stats.map((x,i)=><div key={x}><b>{["01","∞","24/7","MT"][i]}</b><span>{x}</span></div>)}</section>
- <section className="arena-section" id="tournaments"><header className="section-head"><div><small>01 / COMPETE</small><h2>{t.tourney}</h2><p>{t.tourneyDesc}</p></div><span>◉ TOURNAMENT CENTER</span></header><div className="tourney-grid">{tournaments.map((x,i)=><article className="tourney-card" key={x[0]}><div className={`tourney-art tourney-art-${i}`}>{i===0?<div className="target-visual"><span className="target-ring"/><span className="target-crosshair">+</span><i className="target-dot"/></div>:i===1?<div className="squad-visual"><i/><i/><i/><i/><span className="squad-link squad-link-a"/><span className="squad-link squad-link-b"/><span className="squad-link squad-link-c"/></div>:<div className="night-visual"><span className="night-sweep"/><i/><i/><i/><b/></div>}<small>MT / 0{i+1}</small><b>{t.soon}</b></div><div className="tourney-info"><small>{x[1]}</small><h3>{x[0]}</h3><p>◈ {x[2]}</p><p>◷ {t.date}</p><span>{t.details} ↗</span></div></article>)}</div></section>
- <section className="arena-section" id="games"><header className="section-head"><div><small>02 / GAME WORLDS</small><h2>{t.games}</h2><p>{t.gamesDesc}</p></div></header><div className="games-grid">{games.map((g,i)=>{const enabled=enabledGameSlugs.includes(g[0]);const names=["PUBG MOBILE","FREE FIRE","CALL OF DUTY MOBILE","ROBLOX","FORTNITE"];return <Link href={`/communities/${g[0]}`} draggable={false} aria-label={`${names[i]} community`} className={`game-card game-card-${g[3]} ${enabled?"game-enabled":""}`} key={g[0]}><small>0{i+1} / GAME WORLD</small><strong>{g[2]}</strong><div><small>{g[1]}</small><h3>{names[i]}</h3>{enabled?<span className="game-enter">{t.gameActive} ↗</span>:<p className="game-coming">{t.gameSoon}</p>}</div></Link>})}</div><div className="aim-wrap"><div><small>{t.aim}</small><h3>MT <em>Aim Arena</em></h3><p>{t.aimDesc}</p></div><AimArena lang={lang}/></div></section>
- <section className="arena-section" id="communities"><header className="section-head"><div><small>03 / COMMUNITY</small><h2>{t.community}</h2><p>{t.communityDesc}</p></div></header><div className="feature-grid">{t.features.map((x,i)=><article key={x}><b>{["◈","♜","↗"][i]} / 0{i+1}</b><h3>{x}</h3><p>{t.featureDesc[i]}</p></article>)}</div></section>
- <section className="arena-section creator-section" id="creators"><header className="section-head"><div><small>04 / CREATOR HUB</small><h2>{t.creators}</h2></div></header><div className="creator-box"><div className="creator-emblem">MT</div><div><small>CREATE · STREAM · GROW</small><h3>{t.creatorTitle}</h3><p>{t.creatorDesc}</p><ChannelRow channels={channels}/></div></div></section>
- <section className="arena-section" id="leaderboard"><header className="section-head"><div><small>05 / HALL OF FAME</small><h2>{t.leader}</h2><p>{t.leaderDesc}</p></div></header><div className="leaderboard"><div className="leader-row leader-title"><span>{t.rank}</span><span>{t.player}</span><span>{t.level}</span><span>XP</span><span>{t.status}</span></div>{["NOVAR","RISING STAR","ARENA PLAYER","NEXT CHALLENGER"].map((n,i)=><div className="leader-row" key={n}><b>0{i+1}</b><span>◉ {n}</span><span>—</span><span>—</span><small>{t.waiting}</small></div>)}</div></section>
- <section className="arena-section vip-section" id="vip"><header className="section-head"><div><small>06 / ELITE ACCESS</small><h2>{t.vip}</h2><p>{t.vipDesc}</p></div></header><div className="vip-grid">{["BRONZE","SILVER","GOLD","DIAMOND"].map((tier,i)=><article key={tier} className={`vip-card vip-${i}`}><small>MT ARENA MEMBERSHIP</small><h3>{tier}</h3><strong>{rtl?"قريباً":"COMING SOON"}</strong><ul><li>{t.benefits[i]}</li><li>{t.cosmetics[i]}</li><li>Future member perks</li></ul><span>{t.noPay}</span></article>)}</div></section>
- <section className="arena-section" id="store"><header className="section-head"><div><small>07 / PLAYER IDENTITY</small><h2>{t.profile}</h2><p>{t.profileDesc}</p></div></header><div className="player-card"><div className="player-avatar">MT</div><div className="player-info"><small>PLAYER PROFILE / PREVIEW</small><h3>{displayName??"YOUR GAMER NAME"}</h3><b>ARENA ROOKIE · LEVEL —</b><div className="xp-track"><i/></div><p>{t.profileDesc}</p></div><div className="player-numbers"><b>—<small>{t.matches}</small></b><b>—<small>{t.wins}</small></b><b>—<small>{t.kd}</small></b></div></div><div className="cosmetic-tags">{t.cosmetics.map(x=><span key={x}>✧ {x}</span>)}</div></section>
- <section className="arena-section wheel-section" id="wheel"><div className="wheel-mark">✦<b>MT</b><small>LUCKY SPIN</small></div><div><small>08 / {t.wheel}</small><h2>{t.wheelTitle}</h2><p>{t.wheelDesc}</p><span className="soon">{t.wheelSoon}</span></div></section>
- <section className="arena-section app-section"><div><small>PLAY ANYWHERE</small><h2>{t.appTitle}</h2><p>{t.appDesc}</p><div className="store-badges"><span>▶ {t.google}</span><span>● {t.apple}</span></div></div><InstallPwa lang={lang}/></section>
- <section className="arena-section about-section" id="about"><div><small>09 / {t.about}</small><h2>{t.aboutTitle}</h2><p>{t.aboutDesc}</p></div><div className="follow-box"><small>{t.channels}</small><h3>{t.follow}</h3><ChannelRow channels={channels}/><p>{t.empty}</p></div></section>
- <footer className="arena-footer"><Link href="/" className="arena-brand"><span className="arena-logo">M<span>T</span></span><span><b>MT ARENA</b><small>PLAY · COMPETE · EARN</small></span></Link><div>{navIds.map((id,i)=><a href={`#${id}`} key={id}>{t.nav[i]}</a>)}</div><small>© MT ARENA · {t.footer}</small></footer></main>
+
+const copy = {
+  en: {
+    kicker: "GLOBAL GAMING NETWORK · PUBLIC LOBBY",
+    title: "ENTER THE ARENA.",
+    intro: "One player identity. Five independent game worlds. Choose a community and explore its dedicated arena.",
+    register: "CREATE PLAYER ID",
+    login: "LOG IN",
+    account: "MY ACCOUNT",
+    choose: "CHOOSE YOUR WORLD",
+    chooseDesc: "Every community has its own space. Your account stays with you as you move between worlds.",
+    active: "ENTER COMMUNITY",
+    closed: "COMMUNITY TEMPORARILY CLOSED",
+    unavailable: "COMMUNITY UNAVAILABLE",
+    portals: "EXPLORE MT ARENA",
+    footer: "Independent platform. Not affiliated with game publishers.",
+    lang: "العربية",
+    blog: "COMMUNITY BLOG",
+    channels: "OFFICIAL CHANNELS",
+    studio: "MT STUDIO",
+    arcade: "MT ARCADE",
+  },
+  ar: {
+    kicker: "شبكة ألعاب عالمية · الردهة الرئيسية",
+    title: "ادخل إلى الساحة.",
+    intro: "هوية لاعب واحدة وخمسة عوالم ألعاب مستقلة. اختر مجتمعك واستكشف ساحته الخاصة.",
+    register: "إنشاء حساب لاعب",
+    login: "تسجيل الدخول",
+    account: "حسابي",
+    choose: "اختر عالمك",
+    chooseDesc: "لكل مجتمع مساحته المستقلة، وترافقك هويتك أثناء التنقل بين العوالم.",
+    active: "دخول المجتمع",
+    closed: "المجتمع مغلق مؤقتاً",
+    unavailable: "المجتمع غير متاح",
+    portals: "استكشف MT ARENA",
+    footer: "منصة مستقلة وغير تابعة لناشري الألعاب.",
+    lang: "हिन्दी",
+    blog: "مدونة المجتمع",
+    channels: "القنوات الرسمية",
+    studio: "MT STUDIO",
+    arcade: "MT ARCADE",
+  },
+  hi: {
+    kicker: "वैश्विक गेमिंग नेटवर्क · मुख्य लॉबी",
+    title: "एरीना में प्रवेश करें।",
+    intro: "एक खिलाड़ी पहचान और पाँच स्वतंत्र गेमिंग दुनिया। अपना समुदाय चुनें और उसका विशेष एरीना देखें।",
+    register: "खिलाड़ी खाता बनाएँ",
+    login: "लॉग इन",
+    account: "मेरा खाता",
+    choose: "अपनी दुनिया चुनें",
+    chooseDesc: "हर समुदाय की अपनी जगह है। दुनिया बदलते समय आपकी पहचान आपके साथ रहती है।",
+    active: "समुदाय में जाएँ",
+    closed: "समुदाय अस्थायी रूप से बंद है",
+    unavailable: "समुदाय उपलब्ध नहीं है",
+    portals: "MT ARENA देखें",
+    footer: "स्वतंत्र प्लेटफ़ॉर्म। गेम प्रकाशकों से संबद्ध नहीं।",
+    lang: "English",
+    blog: "COMMUNITY BLOG",
+    channels: "OFFICIAL CHANNELS",
+    studio: "MT STUDIO",
+    arcade: "MT ARCADE",
+  },
+} as const;
+
+export default function ArenaHome({
+  displayName,
+  communities,
+}: {
+  displayName: string | null;
+  communities: CommunityCard[];
+}) {
+  const [lang, setLang] = useState<Lang>("en");
+  const t = copy[lang];
+  const bySlug = useMemo(() => new Map(communities.map((item) => [item.slug, item])), [communities]);
+
+  function cycleLanguage() {
+    const next: Lang = lang === "en" ? "ar" : lang === "ar" ? "hi" : "en";
+    setLang(next);
+    document.documentElement.lang = next;
+    document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+  }
+
+  return (
+    <main className={`arena-site lobby-site ${lang === "ar" ? "arena-rtl" : ""}`} dir={lang === "ar" ? "rtl" : "ltr"}>
+      <header className="arena-header">
+        <Link href="/" className="arena-brand" aria-label="MT ARENA home">
+          <span className="arena-logo">M<span>T</span></span>
+          <span><b>MT ARENA</b><small>PLAY · COMPETE · GROW</small></span>
+        </Link>
+        <nav className="arena-nav" aria-label="Main navigation">
+          <a href="#worlds">◈ {t.choose}</a>
+          <a href="#portals">{t.portals}</a>
+        </nav>
+        <div className="arena-account">
+          <button className="language-toggle" onClick={cycleLanguage} aria-label="Switch language">{t.lang}</button>
+          {displayName ? (
+            <>
+              <Link href="/dashboard">{t.account} · {displayName}</Link>
+              <LogoutButton lang={lang === "hi" ? "en" : lang} />
+            </>
+          ) : (
+            <>
+              <Link href="/login">{t.login}</Link>
+              <Link className="arena-join" href="/register">{t.register}</Link>
+            </>
+          )}
+        </div>
+      </header>
+
+      <section className="arena-hero lobby-hero">
+        <div className="arena-gridfx" />
+        <div className="arena-copy">
+          <small className="arena-kicker">✦ {t.kicker}</small>
+          <h1>{t.title}</h1>
+          <p>{t.intro}</p>
+          <div className="arena-actions">
+            {displayName ? <Link className="gold-button" href="/dashboard">{t.account} ↗</Link> : (
+              <>
+                <Link className="gold-button" href="/register">◈ {t.register}</Link>
+                <Link className="purple-button" href="/login">↗ {t.login}</Link>
+              </>
+            )}
+          </div>
+          <div className="arena-proof"><span>01 · ONE PLAYER ID</span><span>05 · GAME WORLDS</span><span>MT · BUILT TO GROW</span></div>
+        </div>
+        <div className="arena-art" aria-hidden="true">
+          <div className="art-orbit orbit1" /><div className="art-orbit orbit2" /><div className="art-reticle" />
+          <strong>MT</strong><small>FIVE WORLDS / ONE ARENA</small><b>WELCOME TO MT ARENA</b>
+        </div>
+      </section>
+
+      <section className="arena-section lobby-worlds" id="worlds">
+        <header className="section-head">
+          <div><small>01 / GAME WORLDS</small><h2>{t.choose}</h2><p>{t.chooseDesc}</p></div>
+          <span>◉ FIVE COMMUNITIES</span>
+        </header>
+        <div className="games-grid">
+          {COMMUNITY_ORDER.map((slug) => {
+            const community = bySlug.get(slug);
+            const visual = COMMUNITY_VISUALS[slug as CommunitySlug];
+            const active = Boolean(community?.isEnabled && community.gameEnabled);
+            const exists = Boolean(community);
+            const name = community?.name ?? t.unavailable;
+            return (
+              <Link
+                key={slug}
+                href={`/communities/${slug}`}
+                draggable={false}
+                aria-label={`${name} community`}
+                aria-disabled={!active}
+                className={`game-card game-card-${visual.tone} ${active ? "game-enabled" : ""}`}
+                data-community-slug={slug}
+                data-community-status={!exists ? "unavailable" : active ? "active" : "closed"}
+              >
+                <small>0{visual.order} / GAME WORLD</small>
+                <strong>{visual.mark}</strong>
+                <div>
+                  <small>MT ARENA COMMUNITY</small>
+                  <h3>{name}</h3>
+                  <span className={active ? "game-enter" : "game-coming"}>{!exists ? t.unavailable : active ? t.active : t.closed} ↗</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="arena-section lobby-portals" id="portals">
+        <header className="section-head"><div><small>02 / PLATFORM PORTALS</small><h2>{t.portals}</h2></div></header>
+        <PortalGrid lang={lang} />
+      </section>
+
+      <footer className="arena-footer">
+        <Link href="/" className="arena-brand"><span className="arena-logo">M<span>T</span></span><span><b>MT ARENA</b><small>PLAY · COMPETE · GROW</small></span></Link>
+        <small>© MT ARENA · {t.footer}</small>
+      </footer>
+    </main>
+  );
 }
-function ChannelRow({channels}:{channels:string[][]}){return <div className="channel-row">{channels.map(([name,mark])=><span key={name}><b>{mark}</b>{name}</span>)}</div>}

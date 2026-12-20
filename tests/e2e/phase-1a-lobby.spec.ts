@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test";
+
+const communities = ["pubg-mobile", "free-fire", "call-of-duty-mobile", "fortnite", "roblox"];
+
+test("public lobby renders five database-backed community cards", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.locator(".games-grid .game-card");
+  await expect(cards).toHaveCount(5);
+  for (const slug of communities) {
+    const card = page.locator(`[data-community-slug="${slug}"]`);
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute("href", `/communities/${slug}`);
+    await expect(card.locator("h3")).not.toHaveText("COMMUNITY UNAVAILABLE");
+  }
+});
+
+test("lobby retains community cards when a community is closed", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".games-grid .game-card")).toHaveCount(5);
+  const closed = page.locator('[data-community-status="closed"]');
+  if (await closed.count()) {
+    await expect(closed.first()).toBeVisible();
+    await expect(closed.first()).toHaveAttribute("aria-disabled", "true");
+  }
+});
+
+test("lobby portals expose only implemented destinations", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#portals")).toBeVisible();
+  await expect(page.locator('#portals a[href="/arcade"]')).toHaveCount(1);
+  await expect(page.locator('#portals a[href="/blog"], #portals a[href="/channels"], #portals a[href="/studio"]')).toHaveCount(0);
+  await page.locator('#portals a[href="/arcade"]').click();
+  await expect(page).toHaveURL("/arcade");
+  await expect(page.getByRole("heading", { name: "PLAY THE ORIGINALS." })).toBeVisible();
+});
+
+test("lobby has no community economy or fabricated tournament listings", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("LUCKY SPIN", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("TOURNAMENT ARENA", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("WALLET", { exact: false })).toHaveCount(0);
+});
+
+test("lobby keeps interface text unselectable and language controls usable", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator(".games-grid .game-card").first();
+  await expect(card).toBeVisible();
+  const style = await card.evaluate((element) => getComputedStyle(element).userSelect);
+  expect(style).toBe("none");
+  await page.getByRole("button", { name: "Switch language" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await page.getByRole("button", { name: "Switch language" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await page.getByRole("button", { name: "Switch language" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
