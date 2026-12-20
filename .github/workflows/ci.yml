@@ -55,6 +55,30 @@ jobs:
       - name: Generate Prisma Client
         run: npm run prisma:generate
 
+      - name: Test legacy PUBG membership backfill on isolated temporary database
+        env:
+          PGPASSWORD: mt_arena_ci_test_only
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          createdb --host=localhost --username=mt_arena_ci mt_arena_backfill_ci
+          TEST_DATABASE_URL="postgresql://mt_arena_ci:mt_arena_ci_test_only@localhost:5432/mt_arena_backfill_ci"
+
+          # Build the pre-backfill schema only on the disposable CI database.
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261219183000_init/migration.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261219210000_add_registration_fields/migration.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261220120000_phase1_game_profiles_sections/migration.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261220150000_phase2_community_memberships/migration.sql
+
+          # Simulate accounts that existed before the corrective backfill.
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/tests/legacy-pubg-membership-fixture.sql
+
+          # Run twice to prove idempotency, then assert new and existing memberships.
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261220170000_backfill_legacy_pubg_memberships/migration.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261220170000_backfill_legacy_pubg_memberships/migration.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/tests/legacy-pubg-membership-assert.sql
+
       - name: Apply migrations to temporary CI database only
         run: npx prisma migrate deploy
 
