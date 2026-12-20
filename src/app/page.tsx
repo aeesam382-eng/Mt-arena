@@ -36,7 +36,12 @@ export default async function HomePage() {
               <Link className="account-preview" href="/dashboard">حسابي · {user.displayName}</Link>
               <LogoutButton />
             </>
-          ) : <Link className="account-preview" href="/register">إنشاء حساب لاعب</Link>}
+          ) : (
+            <>
+              <Link className="account-preview" href="/login">تسجيل الدخول</Link>
+              <Link className="account-preview" href="/register">إنشاء حساب لاعب</Link>
+            </>
+          )}
         </div>
       </header>
 
@@ -51,7 +56,7 @@ export default async function HomePage() {
             <Link className="button button-primary" href="#communities">اكتشف المنصة <span aria-hidden="true">←</span></Link>
             {user
               ? <Link className="button button-secondary" href="/dashboard">حسابي · {user.displayName}</Link>
-              : <Link className="button button-secondary" href="/register">إنشاء حساب لاعب</Link>}
+              : <><Link className="button button-secondary" href="/login">تسجيل الدخول</Link><Link className="button button-secondary" href="/register">إنشاء حساب لاعب</Link></>}
           </div>
         </div>
         <aside className="hero-panel" aria-label="هوية MT ARENA">
