@@ -1,7 +1,10 @@
 name: Diagnose staging database (read-only)
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [staging]
+    paths:
+      - '.github/workflows/diagnose_staging_db.yml'
 
 permissions:
   contents: read
