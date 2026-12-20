@@ -25,7 +25,7 @@ export default function VerifyForm({ initialEmail }: { initialEmail: string }) {
       if (result.status !== "VERIFIED") throw new Error("لم يتم تأكيد الحساب. اطلب رمزاً جديداً.");
       setVerified(true);
       setMessage("تم التحقق من بريدك وتفعيل حسابك بنجاح.");
-      window.location.assign("/dashboard");
+      window.location.assign("/");
     } catch (caught) {
       setError(true);
       setMessage(caught instanceof Error ? caught.message : "حدث خطأ غير متوقع.");
@@ -33,7 +33,7 @@ export default function VerifyForm({ initialEmail }: { initialEmail: string }) {
   }
 
   if (verified) {
-    return <div className="auth-message success" role="status"><strong>{message}</strong><p>جارٍ فتح حسابك...</p><Link href="/dashboard">الانتقال إلى حسابي</Link></div>;
+    return <div className="auth-message success" role="status"><strong>{message}</strong><p>جارٍ فتح الردهة الرئيسية...</p><Link href="/">الانتقال إلى MT ARENA</Link></div>;
   }
 
   return (

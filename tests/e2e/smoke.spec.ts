@@ -48,7 +48,6 @@ test("registration form displays a persistent accessible security error", async 
   await page.getByLabel("البريد الإلكتروني").fill(testEmail);
   await page.getByLabel("رقم الهاتف الدولي").fill("+12025550100");
   await page.getByLabel("رمز الدولة").fill("NL");
-  await page.getByLabel("PUBG Mobile Player ID").fill("123456789");
   await page.getByLabel("تاريخ الميلاد").fill("1995-01-01");
   await page.getByLabel(/أوافق على شروط الاستخدام/).check();
   await page.getByRole("button", { name: "إنشاء الحساب وإرسال الرمز" }).click();

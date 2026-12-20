@@ -58,19 +58,6 @@ export async function POST(request: NextRequest) {
           where: { id: otp.userId! },
           data: { emailVerifiedAt: new Date(), status: "ACTIVE" },
         });
-        const activeCommunity = await tx.community.findFirst({
-          where: {
-            slug: "pubg-mobile",
-            isEnabled: true,
-            game: { slug: "pubg-mobile", isEnabled: true },
-          },
-          select: { id: true },
-        });
-        if (!activeCommunity) throw new Error("The active PUBG Mobile community is not configured.");
-        await tx.communityMember.createMany({
-          data: [{ userId: verifiedUser.id, communityId: activeCommunity.id }],
-          skipDuplicates: true,
-        });
         return verifiedUser;
       }
       return loginUser;
