@@ -171,3 +171,16 @@ body{margin:0;font-family:var(--arena-font-body);background:radial-gradient(elli
 }
 .community-page p { max-width: 620px; line-height: 1.7; }
 .community-page a { color: #f3cf65; text-decoration: none; }
+
+
+/* Arena links inherit the visual system; keyboard focus stays unmistakable. */
+:where(.arena-site) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:where(.arena-site) a:focus-visible {
+  outline: 2px solid var(--ag);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
