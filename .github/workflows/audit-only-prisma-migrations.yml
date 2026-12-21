@@ -1,0 +1,357 @@
+name: Audit-only Prisma migrations
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mt-arena-neon-audit
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Verify audit-only execution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Reject unauthorized ref or event
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
+            echo "::error::Manual execution only."
+            exit 1
+          fi
+
+          if [[ "${GITHUB_REF}" != "refs/heads/audit-only-prisma-migrations" ]]; then
+            echo "::error::Audit branch only."
+            exit 1
+          fi
+
+          echo "PASS: manual audit branch execution."
+
+  audit:
+    name: Audit empty Neon database and migrations
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    environment:
+      name: neon-audit
+
+    steps:
+      - name: Checkout approved immutable commit
+        uses: actions/checkout@v5
+        with:
+          ref: 636646ceccb652edf8847ee9a5342f10fdca9669
+          persist-credentials: false
+
+      - name: Verify checked out commit
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          expected="636646ceccb652edf8847ee9a5342f10fdca9669"
+          actual="$(git rev-parse HEAD)"
+
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::Unexpected source commit."
+            exit 1
+          fi
+
+          echo "PASS: immutable source commit verified."
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Verify database identity and emptiness
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.NEON_AUDIT_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.NEON_AUDIT_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const { PrismaClient } = require("@prisma/client");
+
+          const expectedHost =
+            "ep-summer-salad-bn5koltc.c-10.eu-central-1.aws.neon.tech";
+
+          function verifyUrl(name, value) {
+            if (!value) {
+              throw new Error("Missing database configuration.");
+            }
+
+            const parsed = new URL(value);
+
+            if (
+              !["postgres:", "postgresql:"].includes(parsed.protocol) ||
+              parsed.hostname.toLowerCase() !== expectedHost ||
+              decodeURIComponent(parsed.pathname.replace(/^\/+/, "")) !== "neondb"
+            ) {
+              throw new Error("Database identity verification failed.");
+            }
+
+            return parsed.hostname.toLowerCase();
+          }
+
+          let prisma;
+
+          async function main() {
+            const databaseHost = verifyUrl(
+              "DATABASE_URL",
+              process.env.DATABASE_URL
+            );
+
+            const directHost = verifyUrl(
+              "DIRECT_URL",
+              process.env.DIRECT_URL
+            );
+
+            if (databaseHost !== directHost) {
+              throw new Error("Database endpoints do not match.");
+            }
+
+            prisma = new PrismaClient();
+
+            const rows = await prisma.$queryRawUnsafe(`
+              SELECT
+                current_database() AS database_name,
+
+                (
+                  SELECT COUNT(*)::int
+                  FROM pg_class c
+                  JOIN pg_namespace n ON n.oid = c.relnamespace
+                  WHERE n.nspname NOT IN (
+                    'pg_catalog',
+                    'information_schema',
+                    'pg_toast'
+                  )
+                  AND n.nspname NOT LIKE 'pg_temp_%'
+                  AND n.nspname NOT LIKE 'pg_toast_temp_%'
+                  AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+                ) AS relation_count,
+
+                (
+                  SELECT COUNT(*)::int
+                  FROM pg_namespace
+                  WHERE nspname NOT IN (
+                    'pg_catalog',
+                    'information_schema',
+                    'public',
+                    'pg_toast'
+                  )
+                  AND nspname NOT LIKE 'pg_temp_%'
+                  AND nspname NOT LIKE 'pg_toast_temp_%'
+                ) AS extra_schema_count,
+
+                (
+                  SELECT COUNT(*)::int
+                  FROM pg_proc p
+                  JOIN pg_namespace n ON n.oid = p.pronamespace
+                  WHERE n.nspname NOT IN (
+                    'pg_catalog',
+                    'information_schema'
+                  )
+                ) AS routine_count,
+
+                (
+                  SELECT COUNT(*)::int
+                  FROM pg_type t
+                  JOIN pg_namespace n ON n.oid = t.typnamespace
+                  WHERE n.nspname NOT IN (
+                    'pg_catalog',
+                    'information_schema'
+                  )
+                  AND t.typtype IN ('e', 'd', 'r')
+                ) AS custom_type_count
+            `);
+
+            const db = rows[0];
+
+            if (db.database_name !== "neondb") {
+              throw new Error("Unexpected database name.");
+            }
+
+            if (
+              db.relation_count !== 0 ||
+              db.extra_schema_count !== 0 ||
+              db.routine_count !== 0 ||
+              db.custom_type_count !== 0
+            ) {
+              throw new Error("Database is not empty.");
+            }
+
+            console.log("PASS: approved Neon database identity.");
+            console.log("PASS: database contains no user relations.");
+            console.log("PASS: no additional schemas or custom objects.");
+          }
+
+          main()
+            .catch(() => {
+              console.error(
+                "::error::Database preflight failed. No migrations were executed."
+              );
+              process.exitCode = 1;
+            })
+            .finally(async () => {
+              if (prisma) await prisma.$disconnect();
+            });
+          NODE
+
+      - name: Deploy Prisma migrations
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.NEON_AUDIT_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.NEON_AUDIT_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+
+          if npx prisma migrate deploy \
+            > "$RUNNER_TEMP/prisma-migrate-deploy.log" 2>&1; then
+            echo "PASS: Prisma migrate deploy completed."
+          else
+            echo "::error::Prisma migration deployment failed. Detailed output was withheld to protect connection credentials."
+            exit 1
+          fi
+
+      - name: Verify all eight migrations and defaults
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.NEON_AUDIT_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.NEON_AUDIT_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const { PrismaClient } = require("@prisma/client");
+
+          const expectedMigrations = [
+            "20261219183000_init",
+            "20261219210000_add_registration_fields",
+            "20261220120000_phase1_game_profiles_sections",
+            "20261220150000_phase2_community_memberships",
+            "20261220170000_backfill_legacy_pubg_memberships",
+            "20261220190000_community_registration_open",
+            "20261221100000_lobby_presence_metrics",
+            "20261221120000_player_profile_avatar",
+          ];
+
+          let prisma;
+
+          async function main() {
+            prisma = new PrismaClient();
+
+            const migrations = await prisma.$queryRawUnsafe(`
+              SELECT
+                migration_name,
+                finished_at IS NOT NULL AS is_finished,
+                rolled_back_at IS NULL AS is_not_rolled_back
+              FROM public."_prisma_migrations"
+            `);
+
+            if (migrations.length !== expectedMigrations.length) {
+              throw new Error("Unexpected migration count.");
+            }
+
+            const actualNames = migrations.map(
+              (row) => row.migration_name
+            );
+
+            if (
+              new Set(actualNames).size !== expectedMigrations.length ||
+              expectedMigrations.some(
+                (name) => !actualNames.includes(name)
+              )
+            ) {
+              throw new Error("Migration names do not match.");
+            }
+
+            if (
+              migrations.some(
+                (row) =>
+                  row.is_finished !== true ||
+                  row.is_not_rolled_back !== true
+              )
+            ) {
+              throw new Error("Migration status verification failed.");
+            }
+
+            console.log("PASS: all eight expected migrations are finished.");
+            console.log("PASS: no migration is rolled back.");
+
+            const defaults = await prisma.$queryRawUnsafe(`
+              SELECT
+                table_name,
+                column_name,
+                column_default::boolean AS default_value
+              FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND (
+                  (table_name = 'User' AND column_name = 'hidePresence')
+                  OR
+                  (table_name = 'Community' AND column_name = 'isRegistrationOpen')
+                )
+            `);
+
+            if (defaults.length !== 2) {
+              throw new Error("Expected columns were not found.");
+            }
+
+            const hidePresence = defaults.find(
+              (row) =>
+                row.table_name === "User" &&
+                row.column_name === "hidePresence"
+            );
+
+            const registrationOpen = defaults.find(
+              (row) =>
+                row.table_name === "Community" &&
+                row.column_name === "isRegistrationOpen"
+            );
+
+            if (
+              !hidePresence ||
+              hidePresence.default_value !== false
+            ) {
+              throw new Error("hidePresence default verification failed.");
+            }
+
+            if (
+              !registrationOpen ||
+              registrationOpen.default_value !== true
+            ) {
+              throw new Error(
+                "isRegistrationOpen default verification failed."
+              );
+            }
+
+            console.log("PASS: hidePresence default is false.");
+            console.log("PASS: isRegistrationOpen default is true.");
+          }
+
+          main()
+            .catch(() => {
+              console.error(
+                "::error::Post-migration verification failed."
+              );
+              process.exitCode = 1;
+            })
+            .finally(async () => {
+              if (prisma) await prisma.$disconnect();
+            });
+          NODE
