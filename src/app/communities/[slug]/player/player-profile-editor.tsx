@@ -34,7 +34,11 @@ async function prepareAvatar(file: File): Promise<File> {
     const image = new Image();
     image.decoding = "async";
     image.src = objectUrl;
-    await image.decode();
+    try {
+      await image.decode();
+    } catch {
+      throw new Error("ملف الصورة غير صالح.");
+    }
 
     if (!image.naturalWidth || !image.naturalHeight) {
       throw new Error("ملف الصورة غير صالح.");

@@ -138,9 +138,9 @@ test("active member sees database-backed player identity and the exact profile e
 
   await page.goto("/communities/pubg-mobile/player");
   await expect(page.getByRole("heading", { level: 1, name: "Arena E2E Player" })).toHaveText("Arena E2E Player");
-  await expect(page.locator(".details > div").filter({ hasText: "معرّف اللاعب" }).locator("strong"))
+  await expect(page.getByText("معرّف اللاعب", { exact: true }).locator("xpath=..").locator("strong"))
     .toHaveText(fixture.playerId);
-  await expect(page.locator(".details > div").filter({ hasText: "اسم اللاعب داخل اللعبة" }).locator("strong"))
+  await expect(page.getByText("اسم اللاعب داخل اللعبة", { exact: true }).locator("xpath=..").locator("strong"))
     .toHaveText("ArenaInitial");
   await expect(page.locator("#player-editor-title")).toBeVisible();
   await expect(page.locator("#player-in-game-name")).toHaveValue("ArenaInitial");
@@ -178,7 +178,7 @@ test("updated inGameName persists in PostgreSQL and remains visible after reload
 
   await page.reload();
   await expect(page.locator("#player-in-game-name")).toHaveValue("PersistedChampion");
-  await expect(page.locator(".details > div").filter({ hasText: "اسم اللاعب داخل اللعبة" }).locator("strong"))
+  await expect(page.getByText("اسم اللاعب داخل اللعبة", { exact: true }).locator("xpath=..").locator("strong"))
     .toHaveText("PersistedChampion");
 });
 
