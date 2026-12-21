@@ -89,7 +89,7 @@ export default function ArenaHome({ displayName, communities, metrics }: { displ
         <div className="arena-art" aria-hidden="true"><div className="art-orbit orbit1" /><div className="art-orbit orbit2" /><div className="art-reticle" /><strong>MT</strong><small>FIVE WORLDS / ONE ARENA</small><b>WELCOME TO MT ARENA</b></div>
       </section>
 
-      <section className="arena-section lobby-stats" aria-label="MT ARENA activity statistics">
+      <section className="arena-section arena-stats lobby-stats" aria-label="MT ARENA activity statistics">
 <div className="lobby-stat"><small>PLAYERS</small><strong>{metrics.totalMembers.toLocaleString()}</strong><span>Platform members</span></div>
 {metrics.onlineNow > 0 && <div className="lobby-stat"><small>ONLINE NOW</small><strong>{metrics.onlineNow.toLocaleString()}</strong><span>Visible members</span></div>}
 <div className="lobby-stat"><small>ACTIVE TODAY</small><strong>{metrics.activeToday.toLocaleString()}</strong><span>UTC day</span></div>
@@ -110,7 +110,7 @@ export default function ArenaHome({ displayName, communities, metrics }: { displ
                 data-community-slug={slug} data-community-status={!exists ? "unavailable" : active ? "active" : "closed"}>
                 <small>0{visual.order} / GAME WORLD</small><strong>{visual.mark}</strong>
                 <div><small>MT ARENA COMMUNITY</small><h3>{name}</h3>
-                  <span className="community-member-count">{(metrics.communities[slug]?.members ?? 0).toLocaleString()} MEMBERS</span><span className={active ? "game-enter" : "game-coming"}>{!exists ? t.unavailable : active ? t.active : t.closed} ↗</span>
+                  <span className="community-member-count" style={{ display: "block", marginBottom: "8px" }}>{(metrics.communities[slug]?.members ?? 0).toLocaleString()} MEMBERS</span><span className={active ? "game-enter" : "game-coming"} style={{ display: "block" }}>{!exists ? t.unavailable : active ? t.active : t.closed} ↗</span>
                 </div>
               </Link>
               {displayName && community?.membershipStatus === "ACTIVE" && community.hasPlayerProfile &&
