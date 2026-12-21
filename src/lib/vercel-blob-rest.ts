@@ -76,6 +76,30 @@ function getPrivateBlobConfig(): PrivateBlobConfig | null {
   };
 }
 
+function getBlobHostDiagnostic(value: string) {
+  try {
+    const hostname = new URL(value).hostname;
+    const parts = hostname.split(".");
+
+    return {
+      hostPartCount: parts.length,
+      firstPartLength: parts[0]?.length ?? 0,
+      hasStorePrefix: parts[0]?.startsWith("store_") ?? false,
+      hostSuffix:
+        parts.slice(-4).join(".") === "private.blob.vercel-storage.com"
+          ? "private.blob.vercel-storage.com"
+          : "other",
+    } as const;
+  } catch {
+    return {
+      hostPartCount: null,
+      firstPartLength: null,
+      hasStorePrefix: null,
+      hostSuffix: null,
+    } as const;
+  }
+}
+
 export function isOwnedPrivateBlobUrl(value: string): boolean {
   const config = getPrivateBlobConfig();
   if (!config) return false;
@@ -209,10 +233,22 @@ export async function uploadPrivateBlob(input: {
       });
     }
 
-    if (
-      typeof result.url !== "string" ||
-      !isOwnedPrivateBlobUrl(result.url)
-    ) {
+    if (typeof result.url !== "string") {
+      throw new PrivateBlobUploadError({
+        diagnosticCode: "BLOB_UPLOAD_INVALID_RESPONSE",
+        httpStatus: response.status,
+        requestId,
+        attempt,
+      });
+    }
+
+    if (!isOwnedPrivateBlobUrl(result.url)) {
+      console.warn({
+        stage: "blob_host_diagnostic",
+        diagnosticCode: "BLOB_HOST_MISMATCH_DIAGNOSTIC",
+        ...getBlobHostDiagnostic(result.url),
+      });
+
       throw new PrivateBlobUploadError({
         diagnosticCode: "BLOB_UPLOAD_INVALID_RESPONSE",
         httpStatus: response.status,
