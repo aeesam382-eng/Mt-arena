@@ -209,8 +209,8 @@ test("PENDING, SUSPENDED and LEFT members cannot access or update a player profi
   expect(stored?.inGameName).toBe("ArenaInitial");
 });
 
-// 6. Browser Canvas processing posts only the converted/resized avatar, never the source PNG.
-test("valid large source image is Canvas-resized and converted before avatar POST", async ({ page }) => {
+// 6. A valid source image opens the cropper; only the approved 512x512 JPEG is posted.
+test("valid large source image is cropped to 512x512 before avatar POST", async ({ page }) => {
   const fixture = await createPlayerFixture("ACTIVE");
   await authenticate(page, fixture.token);
 
@@ -252,11 +252,22 @@ test("valid large source image is Canvas-resized and converted before avatar POS
     context.fillRect(0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/png");
   });
+
   await page.locator("#player-avatar").setInputFiles({
     name: "source-1200x900.png",
     mimeType: "image/png",
     buffer: Buffer.from(dataUrl.split(",")[1], "base64"),
   });
+
+  await expect(page.getByRole("region", { name: "قص الصورة الشخصية" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "اعتماد الصورة" })).toBeEnabled();
+
+  // Selecting a source image must not upload it before crop approval.
+  expect(await page.evaluate(() =>
+    (window as Window & { __avatarUploadInspection?: unknown }).__avatarUploadInspection
+  )).toBeNull();
+
+  await page.getByRole("button", { name: "اعتماد الصورة" }).click();
   await expect(page.getByRole("status")).toContainText("تم تحديث الصورة الشخصية.");
 
   const inspection = await page.evaluate(() =>
@@ -265,16 +276,16 @@ test("valid large source image is Canvas-resized and converted before avatar POS
     } }).__avatarUploadInspection
   );
   expect(inspection).toBeTruthy();
-  expect(inspection?.name).toMatch(/^player-avatar\.(webp|jpg)$/);
-  expect(["image/webp", "image/jpeg"]).toContain(inspection?.type);
-  expect(inspection?.type).not.toBe("image/png");
-  expect(inspection?.width).toBeLessThanOrEqual(512);
-  expect(inspection?.height).toBeLessThanOrEqual(512);
+  expect(inspection?.name).toBe("player-avatar.jpg");
+  expect(inspection?.type).toBe("image/jpeg");
+  expect(inspection?.width).toBe(512);
+  expect(inspection?.height).toBe(512);
+  expect(inspection?.size).toBeGreaterThan(0);
   expect(inspection?.size).toBeLessThanOrEqual(maxAvatarBytes);
 });
 
-// 7. A forged image MIME type cannot pass browser decoding and must never be posted.
-test("fake image bytes are rejected by the editor without an avatar POST", async ({ page }) => {
+// 7. A forged image MIME type fails image decoding and must never be posted.
+test("fake image bytes fail in the cropper without an avatar POST", async ({ page }) => {
   const fixture = await createPlayerFixture("ACTIVE");
   await authenticate(page, fixture.token);
   let uploadRequests = 0;
@@ -289,14 +300,40 @@ test("fake image bytes are rejected by the editor without an avatar POST", async
     mimeType: "image/png",
     buffer: Buffer.from("this is not a PNG image"),
   });
-  await expect(page.locator('p[role="alert"]')).toHaveText("ملف الصورة غير صالح.");
+
+  await expect(page.getByRole("region", { name: "قص الصورة الشخصية" })).toBeVisible();
+  await expect(page.locator('p[role="alert"]')).toHaveText("تعذر تحميل الصورة المختارة.");
   expect(uploadRequests).toBe(0);
 });
 
-// 8. The original source file limit is enforced before image decoding or network upload.
-test("editor rejects an original image larger than 1 MiB without sending it", async ({ page }) => {
+// 8. A valid original larger than 1 MiB and smaller than 10 MiB is accepted for cropping.
+test("editor accepts an original image over 1 MiB and uploads only the compressed crop", async ({ page }) => {
   const fixture = await createPlayerFixture("ACTIVE");
   await authenticate(page, fixture.token);
+
+  await page.addInitScript(() => {
+    const originalFetch = window.fetch.bind(window);
+    (window as Window & { __avatarUploadInspection?: unknown }).__avatarUploadInspection = null;
+    window.fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith("/api/communities/pubg-mobile/player/avatar") && init?.body instanceof FormData) {
+        const file = init.body.get("avatar");
+        if (file instanceof File) {
+          const bitmap = await createImageBitmap(file);
+          (window as Window & { __avatarUploadInspection?: unknown }).__avatarUploadInspection = {
+            name: file.name,
+            type: file.type,
+            size: file.size,
+            width: bitmap.width,
+            height: bitmap.height,
+          };
+          bitmap.close();
+        }
+      }
+      return originalFetch(input, init);
+    };
+  });
+
   let uploadRequests = 0;
   await page.route("**/api/communities/pubg-mobile/player/avatar", async (route) => {
     uploadRequests++;
@@ -304,13 +341,64 @@ test("editor rejects an original image larger than 1 MiB without sending it", as
   });
 
   await page.goto("/communities/pubg-mobile/player");
-  await page.locator("#player-avatar").setInputFiles({
-    name: "too-large.png",
-    mimeType: "image/png",
-    buffer: Buffer.alloc(maxAvatarBytes + 1, 7),
+
+  // Generate a valid, detailed PNG whose source size is safely between 1 and 10 MiB.
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000;
+    canvas.height = 800;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas 2D context is required for this test.");
+
+    const imageData = context.createImageData(canvas.width, canvas.height);
+    let seed = 123456789;
+
+    for (let index = 0; index < imageData.data.length; index += 4) {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+
+      imageData.data[index] = seed & 0xff;
+      imageData.data[index + 1] = (seed >>> 8) & 0xff;
+      imageData.data[index + 2] = (seed >>> 16) & 0xff;
+      imageData.data[index + 3] = 255;
+    }
+
+    context.putImageData(imageData, 0, 0);
+    return canvas.toDataURL("image/png");
   });
-  await expect(page.locator('p[role="alert"]')).toContainText("1 ميجابايت");
+
+  const sourceBuffer = Buffer.from(dataUrl.split(",")[1], "base64");
+  expect(sourceBuffer.byteLength).toBeGreaterThan(maxAvatarBytes);
+  expect(sourceBuffer.byteLength).toBeLessThan(10 * 1024 * 1024);
+
+  await page.locator("#player-avatar").setInputFiles({
+    name: "source-over-1mb.png",
+    mimeType: "image/png",
+    buffer: sourceBuffer,
+  });
+
+  await expect(page.getByRole("region", { name: "قص الصورة الشخصية" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "اعتماد الصورة" })).toBeEnabled();
   expect(uploadRequests).toBe(0);
+
+  await page.getByRole("button", { name: "اعتماد الصورة" }).click();
+  await expect(page.getByRole("status")).toContainText("تم تحديث الصورة الشخصية.");
+
+  const inspection = await page.evaluate(() =>
+    (window as Window & { __avatarUploadInspection?: {
+      name: string; type: string; size: number; width: number; height: number;
+    } }).__avatarUploadInspection
+  );
+
+  expect(uploadRequests).toBe(1);
+  expect(inspection).toBeTruthy();
+  expect(inspection?.name).toBe("player-avatar.jpg");
+  expect(inspection?.type).toBe("image/jpeg");
+  expect(inspection?.width).toBe(512);
+  expect(inspection?.height).toBe(512);
+  expect(inspection?.size).toBeGreaterThan(0);
+  expect(inspection?.size).toBeLessThanOrEqual(maxAvatarBytes);
 });
 
 // 9. The API independently rejects a real WebP header declaring dimensions over 512x512.
