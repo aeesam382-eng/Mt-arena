@@ -137,7 +137,7 @@ test("active member sees database-backed player identity and the exact profile e
   await authenticate(page, fixture.token);
 
   await page.goto("/communities/pubg-mobile/player");
-  await expect(page.locator("#player-profile-title")).toHaveText("Arena E2E Player");
+  await expect(page.getByRole("heading", { level: 1, name: "Arena E2E Player" })).toHaveText("Arena E2E Player");
   await expect(page.locator(".details > div").filter({ hasText: "معرّف اللاعب" }).locator("strong"))
     .toHaveText(fixture.playerId);
   await expect(page.locator(".details > div").filter({ hasText: "اسم اللاعب داخل اللعبة" }).locator("strong"))
@@ -170,7 +170,7 @@ test("updated inGameName persists in PostgreSQL and remains visible after reload
   await authenticate(page, fixture.token);
   await page.goto("/communities/pubg-mobile/player");
 
-  const response = await page.request.patch("/api/communities/pubg-mobile/player/profile", {
+  const response = await page.request.patch("/api/communities/pubg-mobile/player", {
     data: { inGameName: "PersistedChampion" },
   });
   expect(response.status()).toBe(200);
@@ -196,7 +196,7 @@ test("PENDING, SUSPENDED and LEFT members cannot access or update a player profi
     const pageResponse = await page.goto("/communities/pubg-mobile/player");
     expect(pageResponse?.status(), "profile page for " + status).toBe(404);
 
-    const patchResponse = await page.request.patch("/api/communities/pubg-mobile/player/profile", {
+    const patchResponse = await page.request.patch("/api/communities/pubg-mobile/player", {
       data: { inGameName: "MustNotBeSaved" },
     });
     expect(patchResponse.status(), "profile PATCH for " + status).toBe(403);
@@ -289,7 +289,7 @@ test("fake image bytes are rejected by the editor without an avatar POST", async
     mimeType: "image/png",
     buffer: Buffer.from("this is not a PNG image"),
   });
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator('p[role="alert"]')).toHaveText("ملف الصورة غير صالح.");
   expect(uploadRequests).toBe(0);
 });
 
@@ -309,7 +309,7 @@ test("editor rejects an original image larger than 1 MiB without sending it", as
     mimeType: "image/png",
     buffer: Buffer.alloc(maxAvatarBytes + 1, 7),
   });
-  await expect(page.getByRole("alert")).toContainText("1 ميجابايت");
+  await expect(page.locator('p[role="alert"]')).toContainText("1 ميجابايت");
   expect(uploadRequests).toBe(0);
 });
 

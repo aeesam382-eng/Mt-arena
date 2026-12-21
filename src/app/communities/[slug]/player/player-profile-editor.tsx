@@ -108,7 +108,7 @@ export default function PlayerProfileEditor({
 
     setSavingName(true);
     try {
-      const response = await fetch(`${basePath}/profile`, {
+      const response = await fetch(basePath, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ inGameName: normalizedName }),

@@ -228,7 +228,7 @@ export async function GET(
   if (!user) {
     return NextResponse.json(
       { error: "يلزم تسجيل الدخول لعرض الصورة." },
-      { status: 401 },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
     );
   }
 
