@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import {
   deletePrivateBlob,
   isOwnedPrivateBlobUrl,
+  PrivateBlobUploadError,
   readPrivateBlob,
   uploadPrivateBlob,
 } from "@/lib/vercel-blob-rest";
@@ -75,13 +76,29 @@ function logAvatarFailure(
   event: "avatar_upload_failed" | "avatar_cleanup_failed",
   stage: UploadStage,
   error: unknown,
+  requestId: string,
+  stageDurationMs: number,
+  completedStageDurationsMs: Partial<Record<UploadStage, number>>,
 ) {
+  const blobError =
+    error instanceof PrivateBlobUploadError ? error : null;
+
   console.error(
     JSON.stringify({
       event,
       stage,
-      diagnosticCode: safeDiagnosticCode(error, stage),
+      diagnosticCode:
+        blobError?.diagnosticCode ?? safeDiagnosticCode(error, stage),
       exceptionType: safeExceptionType(error),
+      requestId: blobError?.requestId ?? requestId,
+      ...(blobError
+        ? {
+            httpStatus: blobError.httpStatus,
+            attempt: blobError.attempt,
+          }
+        : {}),
+      stageDurationMs,
+      completedStageDurationsMs,
     }),
   );
 }
@@ -200,6 +217,16 @@ export async function POST(
   }
 
   let stage: UploadStage = "form_parse";
+  let stageStartedAt = Date.now();
+  const completedStageDurationsMs: Partial<Record<UploadStage, number>> = {};
+  const requestId = randomUUID();
+
+  const beginStage = (nextStage: UploadStage) => {
+    completedStageDurationsMs[stage] = Math.max(0, Date.now() - stageStartedAt);
+    stage = nextStage;
+    stageStartedAt = Date.now();
+  };
+
   try {
     const form = await request.formData();
     const file = form.get("avatar");
@@ -240,7 +267,7 @@ export async function POST(
       );
     }
 
-    stage = "profile_lookup";
+    beginStage("profile_lookup");
     const found = await findActivePlayerProfile(user.id, params.slug);
     if (!found) {
       return NextResponse.json(
@@ -251,14 +278,15 @@ export async function POST(
 
     const extension = image.contentType === "image/webp" ? "webp" : "jpg";
     const pathname = `player-avatars/${user.id}/${randomUUID()}.${extension}`;
-    stage = "blob_upload";
+    beginStage("blob_upload");
     const uploadedUrl = await uploadPrivateBlob({
       bytes: new Uint8Array(bytes),
       contentType: image.contentType,
       pathname,
+      requestId,
     });
 
-    stage = "db_update";
+    beginStage("db_update");
     await prisma.playerGameProfile.update({
       where: { id: found.profile.id },
       data: { avatarUrl: uploadedUrl },
@@ -268,11 +296,18 @@ export async function POST(
       found.profile.avatarUrl &&
       isOwnedPrivateBlobUrl(found.profile.avatarUrl)
     ) {
-      stage = "blob_cleanup";
+      beginStage("blob_cleanup");
       try {
         await deletePrivateBlob(found.profile.avatarUrl);
       } catch (error) {
-        logAvatarFailure("avatar_cleanup_failed", stage, error);
+        logAvatarFailure(
+          "avatar_cleanup_failed",
+          stage,
+          error,
+          requestId,
+          Math.max(0, Date.now() - stageStartedAt),
+          completedStageDurationsMs,
+        );
       }
     }
 
@@ -281,7 +316,14 @@ export async function POST(
       { status: 200, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    logAvatarFailure("avatar_upload_failed", stage, error);
+    logAvatarFailure(
+      "avatar_upload_failed",
+      stage,
+      error,
+      requestId,
+      Math.max(0, Date.now() - stageStartedAt),
+      completedStageDurationsMs,
+    );
     return NextResponse.json(
       {
         error: "تعذر تحديث الصورة الشخصية حالياً. حاول لاحقاً.",
