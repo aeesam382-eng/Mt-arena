@@ -89,7 +89,7 @@ jobs:
           const { PrismaClient } = require("@prisma/client");
 
           const expectedHost =
-            "ep-summer-salad-bn5koltc.c-10.eu-central-1.aws.neon.tech";
+            "ep-summer-salad-bh5koltc.c-10.eu-central-1.aws.neon.tech";
 
           let prisma;
           let failureCode = null;
