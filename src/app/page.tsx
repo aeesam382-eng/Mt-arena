@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 import ArenaHome from "@/components/arena-home";
 import { COMMUNITY_ORDER } from "@/lib/communities/registry";
+import { getLobbyMetrics } from "@/lib/community-metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function HomePage() {
       game: { select: { slug: true, isEnabled: true } },
     },
   });
+  const metrics = await getLobbyMetrics();
   const [memberships, profiles] = user ? await Promise.all([
     prisma.communityMember.findMany({
       where: { userId: user.id },
@@ -29,6 +31,7 @@ export default async function HomePage() {
 
   return (
     <ArenaHome
+      metrics={metrics}
       displayName={user?.displayName ?? null}
       communities={communities.map((community) => ({
         id: community.id,

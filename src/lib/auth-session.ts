@@ -42,9 +42,22 @@ export async function getCurrentUser() {
     },
     select: {
       user: {
-        select: { id: true, email: true, displayName: true, phone: true, countryCode: true, status: true },
+        select: { id: true, email: true, displayName: true, phone: true, countryCode: true, status: true, hidePresence: true },
       },
     },
   });
   return session?.user ?? null;
+}
+
+
+/** Touch only the authenticated session; never creates or extends a session. */
+export async function touchCurrentSession() {
+  const token = cookies().get(SESSION_COOKIE)?.value;
+  if (!token) return false;
+  const now = new Date();
+  const result = await prisma.session.updateMany({
+    where: { tokenHash: hashSessionToken(token), revokedAt: null, expiresAt: { gt: now }, user: { status: "ACTIVE", emailVerifiedAt: { not: null } } },
+    data: { lastSeenAt: now },
+  });
+  return result.count === 1;
 }

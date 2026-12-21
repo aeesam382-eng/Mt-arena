@@ -6,6 +6,7 @@ import LogoutButton from "@/components/logout-button";
 import { MtIdShell } from "@/components/mt-id-shell";
 import styles from "../register/account.module.css";
 import { COMMUNITY_ORDER } from "@/lib/communities/registry";
+import PresenceVisibilityControl from "@/components/presence-visibility-control";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,7 @@ export default async function DashboardPage() {
           <span>{label}</span><strong dir={label === "رقم الهاتف" ? "ltr" : undefined} style={label === "رقم الهاتف" ? { textAlign: "left", unicodeBidi: "isolate", direction: "ltr" } : undefined}>{value || "—"}</strong>
         </div>)}
       </div>
+      <PresenceVisibilityControl initialHidden={user.hidePresence} />
       <section className={styles.communityAccounts}>
         <h2>عوالم الألعاب والعضويات</h2>
         <p>إنشاء حساب MT ARENA لا يضيفك تلقائياً إلى أي مجتمع.</p>

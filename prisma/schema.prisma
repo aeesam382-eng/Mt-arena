@@ -74,6 +74,7 @@ model User {
   countryCode     String?
   dateOfBirth     DateTime?
   status          UserStatus          @default(PENDING)
+  hidePresence    Boolean             @default(false)
   termsVersion    String?
   termsAcceptedAt DateTime?
   createdAt       DateTime            @default(now())
@@ -118,6 +119,7 @@ model Session {
 
   @@index([userId, expiresAt])
   @@index([expiresAt])
+  @@index([lastSeenAt])
 }
 
 model Game {

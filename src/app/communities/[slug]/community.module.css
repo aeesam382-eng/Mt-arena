@@ -35,3 +35,5 @@
 @media (max-width: 900px) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .features { grid-template-columns: 1fr; } .header { align-items: flex-start; flex-direction: column; } .joinPanel { padding: 17px; } }
 @media (prefers-reduced-motion: reduce) { .page * { scroll-behavior: auto; } }
+
+.activity{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0;padding:16px;border:1px solid #ffffff18;border-radius:16px;background:linear-gradient(120deg,#151d2d,#111827)}.activity>div{display:grid;gap:7px;min-width:0}.activity small{color:#d8b95f;font-size:10px;letter-spacing:.08em}.activity strong{color:#f5f7fc;font-size:clamp(20px,4vw,30px);font-weight:800}@media(max-width:520px){.activity{gap:7px;padding:12px}.activity small{font-size:8px}.activity strong{font-size:20px}}
