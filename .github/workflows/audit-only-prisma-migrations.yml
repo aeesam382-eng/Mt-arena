@@ -91,125 +91,203 @@ jobs:
           const expectedHost =
             "ep-summer-salad-bn5koltc.c-10.eu-central-1.aws.neon.tech";
 
-          function verifyUrl(name, value) {
-            if (!value) {
-              throw new Error("Missing database configuration.");
+          let prisma;
+          let failureCode = null;
+
+          function fail(code) {
+            failureCode = code;
+            throw new Error(code);
+          }
+
+          function parseAndVerifyUrl(value) {
+            if (!value || !value.trim()) {
+              fail("MISSING_URL");
             }
 
-            const parsed = new URL(value);
+            let parsed;
+
+            try {
+              parsed = new URL(value);
+            } catch {
+              fail("INVALID_URL");
+            }
 
             if (
               !["postgres:", "postgresql:"].includes(parsed.protocol) ||
-              parsed.hostname.toLowerCase() !== expectedHost ||
-              decodeURIComponent(parsed.pathname.replace(/^\/+/, "")) !== "neondb"
+              !parsed.hostname
             ) {
-              throw new Error("Database identity verification failed.");
+              fail("INVALID_URL");
+            }
+
+            if (
+              parsed.hostname.toLowerCase() !==
+              expectedHost.toLowerCase()
+            ) {
+              fail("HOST_MISMATCH");
+            }
+
+            let databaseName;
+
+            try {
+              databaseName = decodeURIComponent(
+                parsed.pathname.replace(/^\/+/, "")
+              );
+            } catch {
+              fail("INVALID_URL");
+            }
+
+            if (databaseName !== "neondb") {
+              fail("DB_NAME_MISMATCH");
             }
 
             return parsed.hostname.toLowerCase();
           }
 
-          let prisma;
-
           async function main() {
-            const databaseHost = verifyUrl(
-              "DATABASE_URL",
+            const databaseHost = parseAndVerifyUrl(
               process.env.DATABASE_URL
             );
 
-            const directHost = verifyUrl(
-              "DIRECT_URL",
+            const directHost = parseAndVerifyUrl(
               process.env.DIRECT_URL
             );
 
             if (databaseHost !== directHost) {
-              throw new Error("Database endpoints do not match.");
+              fail("HOST_MISMATCH");
             }
 
-            prisma = new PrismaClient();
+            try {
+              prisma = new PrismaClient();
+            } catch {
+              fail("CLIENT_INIT_FAILED");
+            }
 
-            const rows = await prisma.$queryRawUnsafe(`
-              SELECT
-                current_database() AS database_name,
+            try {
+              await prisma.$connect();
+            } catch {
+              fail("CONNECTION_FAILED");
+            }
 
-                (
-                  SELECT COUNT(*)::int
-                  FROM pg_class c
-                  JOIN pg_namespace n ON n.oid = c.relnamespace
-                  WHERE n.nspname NOT IN (
-                    'pg_catalog',
-                    'information_schema',
-                    'pg_toast'
-                  )
-                  AND n.nspname NOT LIKE 'pg_temp_%'
-                  AND n.nspname NOT LIKE 'pg_toast_temp_%'
-                  AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
-                ) AS relation_count,
+            let rows;
 
-                (
-                  SELECT COUNT(*)::int
-                  FROM pg_namespace
-                  WHERE nspname NOT IN (
-                    'pg_catalog',
-                    'information_schema',
-                    'public',
-                    'pg_toast'
-                  )
-                  AND nspname NOT LIKE 'pg_temp_%'
-                  AND nspname NOT LIKE 'pg_toast_temp_%'
-                ) AS extra_schema_count,
+            try {
+              rows = await prisma.$queryRawUnsafe(`
+                SELECT
+                  current_database() AS database_name,
 
-                (
-                  SELECT COUNT(*)::int
-                  FROM pg_proc p
-                  JOIN pg_namespace n ON n.oid = p.pronamespace
-                  WHERE n.nspname NOT IN (
-                    'pg_catalog',
-                    'information_schema'
-                  )
-                ) AS routine_count,
+                  (
+                    SELECT COUNT(*)::int
+                    FROM pg_class c
+                    JOIN pg_namespace n ON n.oid = c.relnamespace
+                    WHERE n.nspname NOT IN (
+                      'pg_catalog',
+                      'information_schema',
+                      'pg_toast'
+                    )
+                    AND n.nspname NOT LIKE 'pg_temp_%'
+                    AND n.nspname NOT LIKE 'pg_toast_temp_%'
+                    AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+                  ) AS relation_count,
 
-                (
-                  SELECT COUNT(*)::int
-                  FROM pg_type t
-                  JOIN pg_namespace n ON n.oid = t.typnamespace
-                  WHERE n.nspname NOT IN (
-                    'pg_catalog',
-                    'information_schema'
-                  )
-                  AND t.typtype IN ('e', 'd', 'r')
-                ) AS custom_type_count
-            `);
+                  (
+                    SELECT COUNT(*)::int
+                    FROM pg_namespace
+                    WHERE nspname NOT IN (
+                      'pg_catalog',
+                      'information_schema',
+                      'public',
+                      'pg_toast'
+                    )
+                    AND nspname NOT LIKE 'pg_temp_%'
+                    AND nspname NOT LIKE 'pg_toast_temp_%'
+                  ) AS extra_schema_count,
+
+                  (
+                    SELECT COUNT(*)::int
+                    FROM pg_proc p
+                    JOIN pg_namespace n ON n.oid = p.pronamespace
+                    WHERE n.nspname NOT IN (
+                      'pg_catalog',
+                      'information_schema'
+                    )
+                  ) AS routine_count,
+
+                  (
+                    SELECT COUNT(*)::int
+                    FROM pg_type t
+                    JOIN pg_namespace n ON n.oid = t.typnamespace
+                    WHERE n.nspname NOT IN (
+                      'pg_catalog',
+                      'information_schema'
+                    )
+                    AND t.typtype IN ('e', 'd', 'r')
+                  ) AS custom_type_count
+              `);
+            } catch {
+              fail("PREFLIGHT_QUERY_FAILED");
+            }
 
             const db = rows[0];
 
-            if (db.database_name !== "neondb") {
-              throw new Error("Unexpected database name.");
+            if (!db || db.database_name !== "neondb") {
+              fail("DB_NAME_MISMATCH");
             }
+
+            const counts = {
+              relations: Number(db.relation_count),
+              extra_schemas: Number(db.extra_schema_count),
+              routines: Number(db.routine_count),
+              custom_types: Number(db.custom_type_count),
+            };
 
             if (
-              db.relation_count !== 0 ||
-              db.extra_schema_count !== 0 ||
-              db.routine_count !== 0 ||
-              db.custom_type_count !== 0
+              Object.values(counts).some(
+                (value) => !Number.isSafeInteger(value) || value < 0
+              )
             ) {
-              throw new Error("Database is not empty.");
+              fail("PREFLIGHT_QUERY_FAILED");
             }
 
-            console.log("PASS: approved Neon database identity.");
-            console.log("PASS: database contains no user relations.");
-            console.log("PASS: no additional schemas or custom objects.");
+            console.log(
+              "COUNTS: " +
+              "relations=" + counts.relations +
+              " extra_schemas=" + counts.extra_schemas +
+              " routines=" + counts.routines +
+              " custom_types=" + counts.custom_types
+            );
+
+            if (Object.values(counts).some((value) => value !== 0)) {
+              fail("NOT_EMPTY");
+            }
+
+            console.log("PASS: DATABASE_IDENTITY_VERIFIED");
+            console.log("PASS: DATABASE_EMPTY");
           }
 
           main()
-            .catch(() => {
+            .catch((error) => {
+              const code =
+                failureCode || "PREFLIGHT_QUERY_FAILED";
+
               console.error(
-                "::error::Database preflight failed. No migrations were executed."
+                "::error::DATABASE_PREFLIGHT_" + code
               );
+
               process.exitCode = 1;
             })
             .finally(async () => {
-              if (prisma) await prisma.$disconnect();
+              if (prisma) {
+                try {
+                  await prisma.$disconnect();
+                } catch {
+                  if (process.exitCode !== 1) {
+                    console.error(
+                      "::error::DATABASE_PREFLIGHT_DISCONNECT_FAILED"
+                    );
+                    process.exitCode = 1;
+                  }
+                }
+              }
             });
           NODE
 
