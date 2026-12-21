@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 type Props = {
@@ -89,6 +90,7 @@ export default function PlayerProfileEditor({
   initialInGameName,
   hasAvatar,
 }: Props) {
+  const router = useRouter();
   const [inGameName, setInGameName] = useState(initialInGameName);
   const [avatarSelected, setAvatarSelected] = useState(false);
   const [savingName, setSavingName] = useState(false);
@@ -122,6 +124,7 @@ export default function PlayerProfileEditor({
         throw new Error(result?.error || "تعذر حفظ اسم اللاعب.");
       }
       setInGameName(normalizedName);
+      router.refresh();
       setMessage("تم حفظ اسم اللاعب داخل اللعبة.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "حدث خطأ غير متوقع.");
@@ -151,7 +154,8 @@ export default function PlayerProfileEditor({
         throw new Error(result?.error || "تعذر رفع الصورة الشخصية.");
       }
       setAvatarSelected(true);
-      setMessage("تم تحديث الصورة الشخصية. أعد تحميل الصفحة لرؤية الصورة الجديدة.");
+      router.refresh();
+      setMessage("تم تحديث الصورة الشخصية.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "حدث خطأ غير متوقع.");
     } finally {

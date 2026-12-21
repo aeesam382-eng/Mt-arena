@@ -22,6 +22,70 @@ type ImageInfo = {
   height: number;
 };
 
+type UploadStage =
+  | "form_parse"
+  | "profile_lookup"
+  | "blob_upload"
+  | "db_update"
+  | "blob_cleanup";
+
+const SAFE_ERROR_NAMES = new Set([
+  "Error",
+  "TypeError",
+  "RangeError",
+  "PrismaClientKnownRequestError",
+  "PrismaClientUnknownRequestError",
+  "PrismaClientInitializationError",
+  "PrismaClientValidationError",
+]);
+
+const SAFE_BLOB_CODES = new Set([
+  "BLOB_NOT_CONFIGURED",
+  "BLOB_INVALID_PATHNAME",
+  "BLOB_UPLOAD_FAILED",
+  "BLOB_UPLOAD_INVALID_RESPONSE",
+  "BLOB_INVALID_PRIVATE_URL",
+  "BLOB_DELETE_FAILED",
+]);
+
+function safeExceptionType(error: unknown): string {
+  if (!(error instanceof Error)) return "UnknownError";
+  return SAFE_ERROR_NAMES.has(error.name) ? error.name : "OtherError";
+}
+
+function safeDiagnosticCode(error: unknown, stage: UploadStage): string {
+  if (error instanceof Error && SAFE_BLOB_CODES.has(error.message)) {
+    return error.message;
+  }
+  switch (stage) {
+    case "form_parse":
+      return "AVATAR_FORM_PARSE_FAILED";
+    case "profile_lookup":
+      return "AVATAR_PROFILE_LOOKUP_FAILED";
+    case "blob_upload":
+      return "AVATAR_BLOB_UPLOAD_FAILED";
+    case "db_update":
+      return "AVATAR_PROFILE_UPDATE_FAILED";
+    case "blob_cleanup":
+      return "AVATAR_BLOB_CLEANUP_FAILED";
+  }
+}
+
+function logAvatarFailure(
+  event: "avatar_upload_failed" | "avatar_cleanup_failed",
+  stage: UploadStage,
+  error: unknown,
+) {
+  console.error(
+    JSON.stringify({
+      event,
+      stage,
+      diagnosticCode: safeDiagnosticCode(error, stage),
+      exceptionType: safeExceptionType(error),
+    }),
+  );
+}
+
 function readUInt24LE(bytes: Buffer, offset: number) {
   return bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16);
 }
@@ -135,6 +199,7 @@ export async function POST(
     );
   }
 
+  let stage: UploadStage = "form_parse";
   try {
     const form = await request.formData();
     const file = form.get("avatar");
@@ -175,6 +240,7 @@ export async function POST(
       );
     }
 
+    stage = "profile_lookup";
     const found = await findActivePlayerProfile(user.id, params.slug);
     if (!found) {
       return NextResponse.json(
@@ -185,36 +251,43 @@ export async function POST(
 
     const extension = image.contentType === "image/webp" ? "webp" : "jpg";
     const pathname = `player-avatars/${user.id}/${randomUUID()}.${extension}`;
+    stage = "blob_upload";
     const uploadedUrl = await uploadPrivateBlob({
       bytes: new Uint8Array(bytes),
       contentType: image.contentType,
       pathname,
     });
 
-    try {
-      await prisma.playerGameProfile.update({
-        where: { id: found.profile.id },
-        data: { avatarUrl: uploadedUrl },
-      });
-    } catch (error) {
-      await deletePrivateBlob(uploadedUrl).catch(() => undefined);
-      throw error;
-    }
+    stage = "db_update";
+    await prisma.playerGameProfile.update({
+      where: { id: found.profile.id },
+      data: { avatarUrl: uploadedUrl },
+    });
 
     if (
       found.profile.avatarUrl &&
       isOwnedPrivateBlobUrl(found.profile.avatarUrl)
     ) {
-      await deletePrivateBlob(found.profile.avatarUrl).catch(() => undefined);
+      stage = "blob_cleanup";
+      try {
+        await deletePrivateBlob(found.profile.avatarUrl);
+      } catch (error) {
+        logAvatarFailure("avatar_cleanup_failed", stage, error);
+      }
     }
 
     return NextResponse.json(
       { success: true },
       { status: 200, headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
+  } catch (error) {
+    const diagnosticCode = safeDiagnosticCode(error, stage);
+    logAvatarFailure("avatar_upload_failed", stage, error);
     return NextResponse.json(
-      { error: "تعذر تحديث الصورة الشخصية حالياً. حاول لاحقاً." },
+      {
+        error: "تعذر تحديث الصورة الشخصية حالياً. حاول لاحقاً.",
+        diagnosticCode: "AVATAR_UPLOAD_FAILED",
+      },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }

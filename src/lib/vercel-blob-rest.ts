@@ -84,9 +84,10 @@ export async function uploadPrivateBlob(input: {
     headers: {
       Authorization: `Bearer ${config.token}`,
       "x-api-version": BLOB_API_VERSION,
-      "x-access": "private",
+      "x-vercel-blob-store-id": config.storeId,
+      "x-vercel-blob-access": "private",
       "x-content-type": input.contentType,
-      "x-add-random-suffix": "false",
+      "x-add-random-suffix": "0",
       "Content-Type": "application/octet-stream",
     },
     body: new Uint8Array(input.bytes),
@@ -116,6 +117,7 @@ export async function readPrivateBlob(url: string): Promise<Response> {
     headers: {
       Authorization: `Bearer ${config.token}`,
       "x-api-version": BLOB_API_VERSION,
+      "x-vercel-blob-store-id": config.storeId,
     },
     cache: "no-store",
     redirect: "error",
@@ -131,6 +133,7 @@ export async function deletePrivateBlob(url: string): Promise<void> {
     headers: {
       Authorization: `Bearer ${config.token}`,
       "x-api-version": BLOB_API_VERSION,
+      "x-vercel-blob-store-id": config.storeId,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ urls: [url] }),
