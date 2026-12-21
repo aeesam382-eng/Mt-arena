@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 
 const BLOB_API_VERSION = "13";
 const BLOB_API_URL = "https://vercel.com/api/blob/";
+const PRIVATE_BLOB_HOST_PATTERN =
+  /^[A-Za-z0-9]{16}\.private\.blob\.vercel-storage\.com$/;
 const DEFAULT_UPLOAD_TIMEOUT_MS = 10_000;
 const MAX_UPLOAD_TIMEOUT_MS = 30_000;
 
@@ -10,7 +12,6 @@ type PrivateImageContentType = "image/webp" | "image/jpeg";
 type PrivateBlobConfig = {
   token: string;
   storeId: string;
-  host: string;
 };
 
 export class PrivateBlobUploadError extends Error {
@@ -72,35 +73,13 @@ function getPrivateBlobConfig(): PrivateBlobConfig | null {
   return {
     token,
     storeId,
-    host: `store_${storeId}.private.blob.vercel-storage.com`,
   };
 }
 
-function getBlobHostDiagnostic(value: string) {
-  try {
-    const hostname = new URL(value).hostname;
-    const parts = hostname.split(".");
-
-    return {
-      hostPartCount: parts.length,
-      firstPartLength: parts[0]?.length ?? 0,
-      hasStorePrefix: parts[0]?.startsWith("store_") ?? false,
-      hostSuffix:
-        parts.slice(-4).join(".") === "private.blob.vercel-storage.com"
-          ? "private.blob.vercel-storage.com"
-          : "other",
-    } as const;
-  } catch {
-    return {
-      hostPartCount: null,
-      firstPartLength: null,
-      hasStorePrefix: null,
-      hostSuffix: null,
-    } as const;
-  }
-}
-
-export function isOwnedPrivateBlobUrl(value: string): boolean {
+export function isOwnedPrivateBlobUrl(
+  value: string,
+  expectedPathname?: string,
+): boolean {
   const config = getPrivateBlobConfig();
   if (!config) return false;
 
@@ -108,13 +87,14 @@ export function isOwnedPrivateBlobUrl(value: string): boolean {
     const url = new URL(value);
     return (
       url.protocol === "https:" &&
-      (url.hostname === config.host ||
-        url.hostname === `${config.storeId}.private.blob.vercel-storage.com`) &&
+      PRIVATE_BLOB_HOST_PATTERN.test(url.hostname) &&
       url.port === "" &&
       url.username === "" &&
       url.password === "" &&
       url.search === "" &&
-      url.hash === ""
+      url.hash === "" &&
+      (expectedPathname === undefined ||
+        url.pathname === expectedPathname)
     );
   } catch {
     return false;
@@ -242,13 +222,9 @@ export async function uploadPrivateBlob(input: {
       });
     }
 
-    if (!isOwnedPrivateBlobUrl(result.url)) {
-      console.warn({
-        stage: "blob_host_diagnostic",
-        diagnosticCode: "BLOB_HOST_MISMATCH_DIAGNOSTIC",
-        ...getBlobHostDiagnostic(result.url),
-      });
-
+    if (
+      !isOwnedPrivateBlobUrl(result.url, `/${input.pathname}`)
+    ) {
       throw new PrivateBlobUploadError({
         diagnosticCode: "BLOB_UPLOAD_INVALID_RESPONSE",
         httpStatus: response.status,
