@@ -28,7 +28,7 @@ const copy = {
     active: "ENTER COMMUNITY", closed: "COMMUNITY TEMPORARILY CLOSED", unavailable: "COMMUNITY UNAVAILABLE",
     portals: "EXPLORE MT ARENA", footer: "Independent platform. Not affiliated with game publishers.",
     lang: "العربية", blog: "COMMUNITY BLOG", channels: "OFFICIAL CHANNELS", studio: "MT STUDIO", arcade: "MT ARCADE",
-    playerProfile: "PLAYER PROFILE", waitlist: "WAITLISTED", member: "MEMBER",
+    waitlist: "WAITLISTED", member: "MEMBER",
   },
   ar: {
     kicker: "شبكة ألعاب عالمية · الردهة الرئيسية", title: "ادخل إلى الساحة.",
@@ -38,7 +38,7 @@ const copy = {
     active: "دخول المجتمع", closed: "المجتمع مغلق مؤقتاً", unavailable: "المجتمع غير متاح",
     portals: "استكشف MT ARENA", footer: "منصة مستقلة وغير تابعة لناشري الألعاب.",
     lang: "हिन्दी", blog: "مدونة المجتمع", channels: "القنوات الرسمية", studio: "MT STUDIO", arcade: "MT ARCADE",
-    playerProfile: "ملف اللاعب", waitlist: "قائمة الانتظار", member: "عضو",
+    waitlist: "قائمة الانتظار", member: "عضو",
   },
   hi: {
     kicker: "वैश्विक गेमिंग नेटवर्क · मुख्य लॉबी", title: "एरीना में प्रवेश करें।",
@@ -48,7 +48,7 @@ const copy = {
     active: "समुदाय में जाएँ", closed: "समुदाय अस्थायी रूप से बंद है", unavailable: "समुदाय उपलब्ध नहीं है",
     portals: "MT ARENA देखें", footer: "स्वतंत्र प्लेटफ़ॉर्म। गेम प्रकाशकों से संबद्ध नहीं।",
     lang: "English", blog: "COMMUNITY BLOG", channels: "OFFICIAL CHANNELS", studio: "MT STUDIO", arcade: "MT ARCADE",
-    playerProfile: "PLAYER PROFILE", waitlist: "WAITLISTED", member: "MEMBER",
+    waitlist: "WAITLISTED", member: "MEMBER",
   },
 } as const;
 
@@ -113,8 +113,6 @@ export default function ArenaHome({ displayName, communities, metrics }: { displ
                   <span className="community-member-count" style={{ display: "block", marginBottom: "8px" }}>{(metrics.communities[slug]?.members ?? 0).toLocaleString()} MEMBERS</span><span className={active ? "game-enter" : "game-coming"} style={{ display: "block" }}>{!exists ? t.unavailable : active ? t.active : t.closed} ↗</span>
                 </div>
               </Link>
-              {displayName && community?.membershipStatus === "ACTIVE" && community.hasPlayerProfile &&
-                <Link className="community-player-link" href={`/communities/${slug}/player`}>{t.playerProfile} ↗</Link>}
               {displayName && community?.membershipStatus === "PENDING" &&
                 <span className="community-waitlist-status">{t.waitlist}</span>}
             </div>;
