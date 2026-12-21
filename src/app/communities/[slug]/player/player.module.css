@@ -14,3 +14,11 @@
 .unverified { color: #f3cf65 !important; }
 .page footer { text-align: center; }
 @media (max-width: 520px) { .header { flex-direction: column; } .details { grid-template-columns: 1fr; } }
+.identity { display: flex; align-items: center; justify-content: center; gap: 20px; text-align: start; }
+.identityText { min-width: 0; }
+.identityText small { color: #bca0ff; font-size: 10px; letter-spacing: .16em; }
+.identityText h1 { margin: 8px 0 6px; color: #f3cf65; font-size: clamp(25px, 5vw, 38px); overflow-wrap: anywhere; }
+.identityText p { margin: 0; color: #aab7ca; }
+.avatar { flex: 0 0 112px; width: 112px; height: 112px; overflow: hidden; display: grid; place-items: center; margin: 0; border: 1px solid #f3cf65; border-radius: 50%; color: #f3cf65; font-size: 36px; font-weight: 800; background: #080f1c; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 520px) { .identity { flex-direction: column; text-align: center; } .avatar { flex-basis: 96px; width: 96px; height: 96px; } }
