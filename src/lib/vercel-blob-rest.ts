@@ -72,7 +72,7 @@ function getPrivateBlobConfig(): PrivateBlobConfig | null {
   return {
     token,
     storeId,
-    host: `${storeId}.private.blob.vercel-storage.com`,
+    host: `store_${storeId}.private.blob.vercel-storage.com`,
   };
 }
 
@@ -84,7 +84,8 @@ export function isOwnedPrivateBlobUrl(value: string): boolean {
     const url = new URL(value);
     return (
       url.protocol === "https:" &&
-      url.hostname === config.host &&
+      (url.hostname === config.host ||
+        url.hostname === `${config.storeId}.private.blob.vercel-storage.com`) &&
       url.port === "" &&
       url.username === "" &&
       url.password === "" &&
