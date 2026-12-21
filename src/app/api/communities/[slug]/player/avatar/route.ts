@@ -281,7 +281,6 @@ export async function POST(
       { status: 200, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    const diagnosticCode = safeDiagnosticCode(error, stage);
     logAvatarFailure("avatar_upload_failed", stage, error);
     return NextResponse.json(
       {
