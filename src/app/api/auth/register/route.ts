@@ -1,51 +1,99 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, makeOtp, normalizeEmail, OtpEmailError, sendOtpEmail, verifyTurnstile } from "@/lib/auth-security";
+import { REGISTRATION_REQUEST_ACCEPTED } from "@/lib/registration-feedback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const TERMS_VERSION = "2026-12-19";
 const MINIMUM_AGE = 16;
 
-function emailFailure(error: OtpEmailError) {
-  const messages = {
-    EMAIL_TEST_MODE_REQUIRED: { status: 503, message: "إعدادات البريد في بيئة الاختبار تمنع الإرسال حالياً." },
-    EMAIL_TEST_RECIPIENT_NOT_ALLOWED: { status: 403, message: "بريد الاختبار غير مصرح له باستلام الرسائل." },
-    EMAIL_CONFIGURATION_MISSING: { status: 503, message: "إعدادات خدمة البريد غير مكتملة." },
-    EMAIL_DELIVERY_FAILED: { status: 502, message: "تعذر تسليم رمز التحقق؛ حاول لاحقاً." },
-  } as const;
-  const failure = messages[error.code];
-  return NextResponse.json({ code: error.code, error: failure.message }, { status: failure.status, headers: { "Cache-Control": "no-store" } });
+function accepted() {
+  return NextResponse.json(REGISTRATION_REQUEST_ACCEPTED, {
+    status: 200,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+function unavailable(reference: string) {
+  return NextResponse.json(
+    { code: "REGISTRATION_UNAVAILABLE", error: "تعذر إكمال التسجيل حالياً. حاول لاحقاً.", reference },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+function logRegistrationFailure(reference: string, phase: string, code: string) {
+  // Never log email, phone, OTP, Turnstile token, request body, or provider details.
+  console.error(JSON.stringify({
+    event: "registration_failure",
+    reference,
+    phase,
+    code,
+  }));
 }
 
 export async function POST(request: NextRequest) {
+  const reference = randomUUID();
+  let phase = "request";
   try {
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = await request.json() as Record<string, unknown>;
+    } catch {
+      return NextResponse.json(
+        { code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." },
+        { status: 400, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     const email = normalizeEmail(String(body.email ?? ""));
     const displayName = String(body.displayName ?? "").trim();
     const phone = String(body.phone ?? "").trim();
     const countryCode = String(body.countryCode ?? "").trim().toUpperCase();
     const dateOfBirth = new Date(String(body.dateOfBirth ?? ""));
     const turnstileToken = String(body.turnstileToken ?? "");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return NextResponse.json({ error: "بيانات التسجيل غير صحيحة." }, { status: 400 });
-    if (displayName.length < 2 || displayName.length > 40 || !/^\+[1-9]\d{7,14}$/.test(phone)) return NextResponse.json({ error: "راجع الاسم ورقم الهاتف بصيغة دولية." }, { status: 400 });
-    if (!/^[A-Z]{2}$/.test(countryCode) || !Number.isFinite(dateOfBirth.getTime())) return NextResponse.json({ error: "راجع الدولة وتاريخ الميلاد." }, { status: 400 });
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." }, { status: 400 });
+    }
+    if (displayName.length < 2 || displayName.length > 40 || !/^\+[1-9]\d{7,14}$/.test(phone)) {
+      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." }, { status: 400 });
+    }
+    if (!/^[A-Z]{2}$/.test(countryCode) || !Number.isFinite(dateOfBirth.getTime())) {
+      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." }, { status: 400 });
+    }
     const ageCutoff = new Date();
     ageCutoff.setFullYear(ageCutoff.getFullYear() - MINIMUM_AGE);
-    if (dateOfBirth > ageCutoff || dateOfBirth < new Date("1900-01-01")) return NextResponse.json({ error: "الحد الأدنى للعمر في هذه النسخة التجريبية 16 سنة." }, { status: 400 });
-    if (body.termsAccepted !== true) return NextResponse.json({ error: "يجب الموافقة على الشروط والسياسات." }, { status: 400 });
-    if (!await verifyTurnstile(turnstileToken, request.headers.get("x-real-ip"))) return NextResponse.json({ error: "تعذر التحقق الأمني. أعد المحاولة." }, { status: 400 });
-    if (!await enforceRateLimit("register-email:" + email, 3, 3600)) return NextResponse.json({ error: "محاولات كثيرة. حاول لاحقاً." }, { status: 429 });
+    if (dateOfBirth > ageCutoff || dateOfBirth < new Date("1900-01-01") || body.termsAccepted !== true) {
+      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." }, { status: 400 });
+    }
 
-    const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, status: true } });
-    if (existing?.status === "ACTIVE") return NextResponse.json({ status: "REQUEST_RECEIVED" });
-    if (existing?.status === "SUSPENDED" || existing?.status === "DELETED") {
+    phase = "turnstile";
+    if (!await verifyTurnstile(turnstileToken, request.headers.get("x-real-ip"))) {
       return NextResponse.json(
-        { error: "لا يمكن إكمال التسجيل لهذا الحساب. تواصل مع الدعم." },
-        { status: 403, headers: { "Cache-Control": "no-store" } },
+        { code: "TURNSTILE_FAILED", error: "تعذر التحقق الأمني. أعد المحاولة." },
+        { status: 400, headers: { "Cache-Control": "no-store" } },
       );
     }
 
+    phase = "rate_limit";
+    if (!await enforceRateLimit("register-email:" + email, 3, 3600)) {
+      return NextResponse.json(
+        { code: "REGISTRATION_RATE_LIMITED", error: "وصلت إلى حد المحاولات مؤقتاً. انتظر قليلاً ثم حاول مجدداً." },
+        { status: 429, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
+    phase = "account_lookup";
+    const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, status: true } });
+
+    // Keep every already-registered state indistinguishable from an accepted request.
+    if (existing?.status === "ACTIVE" || existing?.status === "SUSPENDED" || existing?.status === "DELETED") {
+      return accepted();
+    }
+
+    phase = "otp_prepare";
     const otp = makeOtp(email, "REGISTER");
     const accountReady = await prisma.$transaction(async (tx) => {
       let userId: string;
@@ -74,13 +122,9 @@ export async function POST(request: NextRequest) {
       return true;
     });
 
-    if (!accountReady) {
-      return NextResponse.json(
-        { error: "تعذر بدء التسجيل لهذه الحالة. تواصل مع الدعم." },
-        { status: 409, headers: { "Cache-Control": "no-store" } },
-      );
-    }
+    if (!accountReady) return accepted();
 
+    phase = "email_delivery";
     try {
       await sendOtpEmail(email, otp.code, "REGISTER");
     } catch (error) {
@@ -88,12 +132,16 @@ export async function POST(request: NextRequest) {
         where: { email, purpose: "REGISTER", codeHash: otp.codeHash, consumedAt: null },
         data: { consumedAt: new Date() },
       });
-      if (error instanceof OtpEmailError) return emailFailure(error);
-      return NextResponse.json({ code: "EMAIL_DELIVERY_FAILED", error: "تعذر إرسال رمز التحقق." }, { status: 502 });
+      const code = error instanceof OtpEmailError ? error.code : "EMAIL_DELIVERY_FAILED";
+      logRegistrationFailure(reference, phase, code);
+      // Do not disclose whether this address maps to an account or provider policy.
+      return accepted();
     }
-    return NextResponse.json({ status: "CODE_SENT" }, { status: 200, headers: { "Cache-Control": "no-store" } });
+
+    return accepted();
   } catch (error) {
-    if (error instanceof OtpEmailError) return emailFailure(error);
-    return NextResponse.json({ code: "REGISTRATION_UNAVAILABLE", error: "تعذر إكمال التسجيل حالياً." }, { status: 503 });
+    const code = error instanceof OtpEmailError ? error.code : "REGISTRATION_UNAVAILABLE";
+    logRegistrationFailure(reference, phase, code);
+    return unavailable(reference);
   }
 }
