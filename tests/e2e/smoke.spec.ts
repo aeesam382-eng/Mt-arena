@@ -338,27 +338,26 @@ test("dashboard account header links retain intended colors without underline", 
   }
 });
 
-test("admin overview is labelled as a preview", async ({ page }) => {
+test("admin overview redirects unauthenticated visitors to login", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { level: 1, name: "مركز إدارة MT ARENA" })).toBeVisible();
-  await expect(page.getByText("DEMO · OWNER VIEW")).toBeVisible();
-  await expect(page.getByText("خصوصية الإدارة المالية")).toBeVisible();
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
+  await expect(page.getByRole("heading", { level: 1, name: "مركز إدارة MT ARENA" })).toHaveCount(0);
 });
 
-test("tournament admin preview loads", async ({ page }) => {
+test("tournament admin redirects unauthenticated visitors to login", async ({ page }) => {
   await page.goto("/admin/tournaments");
-  await expect(page.getByRole("heading", { level: 1, name: "إدارة البطولات" })).toBeVisible();
-  await expect(page.getByText("نماذج توضيحية وليست سجلات فعلية")).toBeVisible();
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
+  await expect(page.getByRole("heading", { level: 1, name: "إدارة البطولات" })).toHaveCount(0);
 });
 
-test("business admin preview loads", async ({ page }) => {
+test("business admin redirects unauthenticated visitors to login", async ({ page }) => {
   await page.goto("/admin/business");
-  await expect(page.getByRole("heading", { level: 1, name: "الإعلانات والرعايات وVIP" })).toBeVisible();
-  await expect(page.getByText("OWNER CHANNELS ≠ PAID PROMOTION")).toBeVisible();
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
+  await expect(page.getByRole("heading", { level: 1, name: "الإعلانات والرعايات وVIP" })).toHaveCount(0);
 });
 
-test("team and contracts preview loads", async ({ page }) => {
+test("team admin redirects unauthenticated visitors to login", async ({ page }) => {
   await page.goto("/admin/team");
-  await expect(page.getByRole("heading", { level: 1, name: "الفريق والعقود والصلاحيات" })).toBeVisible();
-  await expect(page.getByText("FINANCIAL PRIVACY")).toBeVisible();
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
+  await expect(page.getByRole("heading", { level: 1, name: "الفريق والعقود والصلاحيات" })).toHaveCount(0);
 });
