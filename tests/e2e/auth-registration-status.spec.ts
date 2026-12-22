@@ -4,22 +4,26 @@ import { expect, test } from "@playwright/test";
 import { makeOtp } from "../../src/lib/auth-security";
 
 const databaseUrl = process.env.DATABASE_URL;
-if (process.env.CI !== "true" || !databaseUrl) {
-  throw new Error("Auth status integration tests require the isolated CI database.");
-}
-const parsedDatabaseUrl = new URL(databaseUrl);
-if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(parsedDatabaseUrl.hostname) ||
-    parsedDatabaseUrl.pathname !== "/mt_arena_ci") {
-  throw new Error("Refusing to run auth status tests outside the isolated mt_arena_ci database.");
-}
+const hasIsolatedCiDatabase = (() => {
+  if (process.env.CI !== "true" || !databaseUrl) return false;
+  try {
+    const parsedDatabaseUrl = new URL(databaseUrl);
+    return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(parsedDatabaseUrl.hostname) &&
+      parsedDatabaseUrl.pathname === "/mt_arena_ci";
+  } catch {
+    return false;
+  }
+})();
 
-const prisma = new PrismaClient();
+test.skip(!hasIsolatedCiDatabase, "Requires the isolated local mt_arena_ci database.");
+const prisma = hasIsolatedCiDatabase ? new PrismaClient() : null;
 
 test.afterAll(async () => {
-  await prisma.$disconnect();
+  await prisma?.$disconnect();
 });
 
 async function createUserWithRegistrationOtp(status: UserStatus) {
+  if (!prisma) throw new Error("The isolated CI database is unavailable.");
   const email = `auth-status-${randomUUID()}@example.test`;
   const user = await prisma.user.create({
     data: {
@@ -80,6 +84,7 @@ for (const status of ["SUSPENDED", "DELETED"] as const) {
 }
 
 test("concurrent verification requests can activate a pending account only once", async ({ request }) => {
+  if (!prisma) throw new Error("The isolated CI database is unavailable.");
   const { user, email, code } = await createUserWithRegistrationOtp("PENDING");
   try {
     const responses = await Promise.all([
