@@ -100,26 +100,71 @@ function rateLimitKeyPrefix(): string {
   throw new Error("RATE_LIMIT_ENVIRONMENT_UNSUPPORTED");
 }
 
-export async function enforceRateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
+export async function enforceRateLimit(
+  key: string,
+  limit: number,
+  windowSeconds: number
+): Promise<boolean> {
   // The in-memory limiter is explicitly opt-in for GitHub Actions E2E only.
-  // Outside this exact CI mode, missing or failing Upstash configuration remains fail-closed.
-  if (process.env.CI === "true" && process.env.AUTH_RATE_LIMIT_MODE === "ci-memory") {
+  if (
+    process.env.CI === "true" &&
+    process.env.AUTH_RATE_LIMIT_MODE === "ci-memory"
+  ) {
     return enforceCiRateLimit(key, limit, windowSeconds);
   }
 
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) throw new Error("RATE_LIMIT_CONFIGURATION_MISSING");
-  const script = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]); end; return n";
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify(["EVAL", script, "1", rateLimitKeyPrefix() + key, String(windowSeconds)]),
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error("RATE_LIMIT_SERVICE_ERROR");
-  const data = await response.json() as { result?: number };
-  if (typeof data.result !== "number") throw new Error("RATE_LIMIT_SERVICE_ERROR");
+
+  if (!url || !token) {
+    throw new Error("RATE_LIMIT_CONFIGURATION_MISSING");
+  }
+
+  // Resolve the environment before entering the network error handler.
+  // This preserves RATE_LIMIT_ENVIRONMENT_UNSUPPORTED.
+  const keyPrefix = rateLimitKeyPrefix();
+
+  const script =
+    "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]); end; return n";
+
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        "EVAL",
+        script,
+        "1",
+        keyPrefix + key,
+        String(windowSeconds),
+      ]),
+      cache: "no-store",
+    });
+  } catch {
+    throw new Error("RATE_LIMIT_NETWORK_ERROR");
+  }
+
+  if (!response.ok) {
+    throw new Error("RATE_LIMIT_SERVICE_ERROR");
+  }
+
+  let data: { result?: number };
+
+  try {
+    data = (await response.json()) as { result?: number };
+  } catch {
+    throw new Error("RATE_LIMIT_INVALID_RESPONSE");
+  }
+
+  if (typeof data.result !== "number") {
+    throw new Error("RATE_LIMIT_INVALID_RESPONSE");
+  }
+
   return data.result <= limit;
 }
 

@@ -116,6 +116,76 @@ test.describe("environment-isolated Redis rate-limit keys", () => {
     });
   });
 
+  test("unsupported environment is not reclassified as a network error", async () => {
+    await withIsolatedEnvironment({
+      VERCEL_ENV: "preview",
+      VERCEL_GIT_COMMIT_REF: "feature/other",
+      NODE_ENV: "production",
+      UPSTASH_REDIS_REST_URL: "https://redis.example.invalid",
+      UPSTASH_REDIS_REST_TOKEN: "test-token",
+    }, async () => {
+      globalThis.fetch = (async () => {
+        throw new Error("fetch must not run for an unsupported environment");
+      }) as typeof fetch;
+      await expect(enforceRateLimit("unsupported-env", 5, 900))
+        .rejects.toThrow("RATE_LIMIT_ENVIRONMENT_UNSUPPORTED");
+    });
+  });
+
+  test("Redis fetch failures use the network error code", async () => {
+    await withIsolatedEnvironment({
+      VERCEL_ENV: "production",
+      NODE_ENV: "production",
+      UPSTASH_REDIS_REST_URL: "https://redis.example.invalid",
+      UPSTASH_REDIS_REST_TOKEN: "test-token",
+    }, async () => {
+      globalThis.fetch = (async () => {
+        throw new Error("simulated network failure");
+      }) as typeof fetch;
+      await expect(enforceRateLimit("network-failure", 5, 900))
+        .rejects.toThrow("RATE_LIMIT_NETWORK_ERROR");
+    });
+  });
+
+  test("Redis HTTP failures use the service error code", async () => {
+    await withIsolatedEnvironment({
+      VERCEL_ENV: "production",
+      NODE_ENV: "production",
+      UPSTASH_REDIS_REST_URL: "https://redis.example.invalid",
+      UPSTASH_REDIS_REST_TOKEN: "test-token",
+    }, async () => {
+      globalThis.fetch = (async () => new Response("unavailable", { status: 503 })) as typeof fetch;
+      await expect(enforceRateLimit("service-failure", 5, 900))
+        .rejects.toThrow("RATE_LIMIT_SERVICE_ERROR");
+    });
+  });
+
+  test("invalid Redis JSON uses the invalid response error code", async () => {
+    await withIsolatedEnvironment({
+      VERCEL_ENV: "production",
+      NODE_ENV: "production",
+      UPSTASH_REDIS_REST_URL: "https://redis.example.invalid",
+      UPSTASH_REDIS_REST_TOKEN: "test-token",
+    }, async () => {
+      globalThis.fetch = (async () => new Response("not-json", { status: 200 })) as typeof fetch;
+      await expect(enforceRateLimit("invalid-response", 5, 900))
+        .rejects.toThrow("RATE_LIMIT_INVALID_RESPONSE");
+    });
+  });
+
+  test("a Redis response without a numeric result is invalid", async () => {
+    await withIsolatedEnvironment({
+      VERCEL_ENV: "production",
+      NODE_ENV: "production",
+      UPSTASH_REDIS_REST_URL: "https://redis.example.invalid",
+      UPSTASH_REDIS_REST_TOKEN: "test-token",
+    }, async () => {
+      globalThis.fetch = (async () => new Response(JSON.stringify({ result: "1" }), { status: 200 })) as typeof fetch;
+      await expect(enforceRateLimit("invalid-result", 5, 900))
+        .rejects.toThrow("RATE_LIMIT_INVALID_RESPONSE");
+    });
+  });
+
   test("CI memory mode remains isolated from external Redis", async () => {
     await withIsolatedEnvironment({
       CI: "true",
