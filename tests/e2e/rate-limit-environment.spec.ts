@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { enforceRateLimit } from "../../src/lib/auth-security";
 
+const mutableEnv = process.env as Record<string, string | undefined>;
+
 const envKeys = [
   "VERCEL_ENV",
   "VERCEL_GIT_COMMIT_REF",
@@ -20,15 +22,15 @@ async function withIsolatedEnvironment(
   try {
     for (const key of envKeys) {
       const value = values[key];
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
+      if (value === undefined) delete mutableEnv[key];
+      else mutableEnv[key] = value;
     }
     await run();
   } finally {
     for (const key of envKeys) {
       const value = previous[key];
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
+      if (value === undefined) delete mutableEnv[key];
+      else mutableEnv[key] = value;
     }
     globalThis.fetch = originalFetch;
   }
