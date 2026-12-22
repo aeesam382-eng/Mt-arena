@@ -70,7 +70,7 @@ jobs:
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261219210000_add_registration_fields/migration.sql
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261220120000_phase1_game_profiles_sections/migration.sql
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261220150000_phase2_community_memberships/migration.sql
-          
+
           # Simulate accounts that existed before the corrective backfill.
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/tests/legacy-pubg-membership-fixture.sql
 
@@ -100,4 +100,5 @@ jobs:
       - name: End-to-end smoke tests
         env:
           AUTH_OTP_SECRET: ci-only-dummy-auth-otp-secret-not-for-production
+          AUTH_RATE_LIMIT_MODE: ci-memory
         run: npm run test:e2e

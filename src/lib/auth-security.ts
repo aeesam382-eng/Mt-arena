@@ -60,7 +60,34 @@ export const authLimits = {
   maxOtpAttempts: MAX_OTP_ATTEMPTS,
 };
 
+type RateLimitBucket = { count: number; resetAt: number };
+const ciRateLimitBuckets = new Map<string, RateLimitBucket>();
+
+function enforceCiRateLimit(key: string, limit: number, windowSeconds: number): boolean {
+  const now = Date.now();
+
+  // Prune expired keys so a long-running CI server does not retain stale entries.
+  for (const [bucketKey, bucket] of ciRateLimitBuckets) {
+    if (bucket.resetAt <= now) ciRateLimitBuckets.delete(bucketKey);
+  }
+
+  const current = ciRateLimitBuckets.get(key);
+  if (!current || current.resetAt <= now) {
+    ciRateLimitBuckets.set(key, { count: 1, resetAt: now + windowSeconds * 1000 });
+    return true;
+  }
+
+  current.count += 1;
+  return current.count <= limit;
+}
+
 export async function enforceRateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
+  // The in-memory limiter is explicitly opt-in for GitHub Actions E2E only.
+  // Outside this exact CI mode, missing or failing Upstash configuration remains fail-closed.
+  if (process.env.CI === "true" && process.env.AUTH_RATE_LIMIT_MODE === "ci-memory") {
+    return enforceCiRateLimit(key, limit, windowSeconds);
+  }
+
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) throw new Error("RATE_LIMIT_CONFIGURATION_MISSING");
