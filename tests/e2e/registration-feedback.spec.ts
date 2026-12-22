@@ -44,9 +44,9 @@ test("registration helper posts the complete payload and returns the generic acc
 });
 
 test("registration helper aborts requests after the configured timeout", async () => {
-  let observedSignal: AbortSignal | null = null;
+  const observedSignal: { current: AbortSignal | null } = { current: null };
   const pendingRequest = postRegistration(payload, (_input, init) => {
-    observedSignal = init?.signal ?? null;
+    observedSignal.current = init?.signal ?? null;
     return new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener("abort", () => {
         reject(new DOMException("Aborted", "AbortError"));
@@ -55,7 +55,7 @@ test("registration helper aborts requests after the configured timeout", async (
   }, 5);
 
   await expect(pendingRequest).rejects.toMatchObject({ name: "AbortError" });
-  expect(observedSignal).not.toBeNull();
-  expect(observedSignal?.aborted).toBe(true);
+  expect(observedSignal.current).not.toBeNull();
+  expect(observedSignal.current?.aborted).toBe(true);
   expect(REGISTRATION_REQUEST_TIMEOUT_MS).toBe(30_000);
 });
