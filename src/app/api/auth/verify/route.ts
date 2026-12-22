@@ -34,14 +34,6 @@ export async function POST(request: NextRequest) {
     }
 
     const user = await prisma.$transaction(async (tx) => {
-      const loginUser = purpose === "LOGIN"
-        ? await tx.user.findFirst({
-            where: { email, status: "ACTIVE", emailVerifiedAt: { not: null } },
-          })
-        : null;
-      if (purpose === "LOGIN" && !loginUser) return null;
-      if (purpose === "REGISTER" && !otp.userId) return null;
-
       const consumed = await tx.emailOtp.updateMany({
         where: {
           id: otp.id,
@@ -54,13 +46,23 @@ export async function POST(request: NextRequest) {
       if (consumed.count !== 1) return null;
 
       if (purpose === "REGISTER") {
-        const verifiedUser = await tx.user.update({
-          where: { id: otp.userId! },
+        if (!otp.userId) return null;
+        const activated = await tx.user.updateMany({
+          where: {
+            id: otp.userId,
+            email,
+            status: "PENDING",
+            emailVerifiedAt: null,
+          },
           data: { emailVerifiedAt: new Date(), status: "ACTIVE" },
         });
-        return verifiedUser;
+        if (activated.count !== 1) return null;
+        return tx.user.findUnique({ where: { id: otp.userId } });
       }
-      return loginUser;
+
+      return tx.user.findFirst({
+        where: { email, status: "ACTIVE", emailVerifiedAt: { not: null } },
+      });
     });
 
     if (!user) {
