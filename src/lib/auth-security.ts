@@ -81,6 +81,25 @@ function enforceCiRateLimit(key: string, limit: number, windowSeconds: number): 
   return current.count <= limit;
 }
 
+function rateLimitKeyPrefix(): string {
+  const vercelEnv = process.env.VERCEL_ENV;
+
+  // Preserve the existing production namespace byte-for-byte.
+  if (vercelEnv === "production") return "mtarena:auth:";
+
+  // Only the dedicated staging Preview deployment may use the staging namespace.
+  if (vercelEnv === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "staging") {
+    return "mtarena:staging:auth:";
+  }
+
+  // Local development is isolated and must never fall back to Production.
+  if (!vercelEnv && process.env.NODE_ENV === "development") {
+    return "mtarena:development:auth:";
+  }
+
+  throw new Error("RATE_LIMIT_ENVIRONMENT_UNSUPPORTED");
+}
+
 export async function enforceRateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
   // The in-memory limiter is explicitly opt-in for GitHub Actions E2E only.
   // Outside this exact CI mode, missing or failing Upstash configuration remains fail-closed.
@@ -95,7 +114,7 @@ export async function enforceRateLimit(key: string, limit: number, windowSeconds
   const response = await fetch(url, {
     method: "POST",
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify(["EVAL", script, "1", "mtarena:auth:" + key, String(windowSeconds)]),
+    body: JSON.stringify(["EVAL", script, "1", rateLimitKeyPrefix() + key, String(windowSeconds)]),
     cache: "no-store",
   });
   if (!response.ok) throw new Error("RATE_LIMIT_SERVICE_ERROR");
