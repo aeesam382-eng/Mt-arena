@@ -44,10 +44,10 @@ jobs:
       name: staging
 
     steps:
-      - name: Checkout staging commit
+      - name: Checkout triggering commit
         uses: actions/checkout@v5
         with:
-          ref: staging
+          ref: ${{ github.sha }}
 
       - name: Verify both database endpoints
         shell: bash
