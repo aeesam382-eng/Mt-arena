@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, makeOtp, normalizeEmail, OtpEmailError, sendOtpEmail, verifyTurnstile } from "@/lib/auth-security";
-import { REGISTRATION_REQUEST_ACCEPTED } from "@/lib/registration-feedback";
+import { REGISTRATION_REQUEST_ACCEPTED, registrationFailureCode } from "@/lib/registration-feedback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -140,7 +140,10 @@ export async function POST(request: NextRequest) {
 
     return accepted();
   } catch (error) {
-    const code = error instanceof OtpEmailError ? error.code : "REGISTRATION_UNAVAILABLE";
+    const code = registrationFailureCode(
+      error,
+      error instanceof OtpEmailError ? error.code : undefined,
+    );
     logRegistrationFailure(reference, phase, code);
     return unavailable(reference);
   }
