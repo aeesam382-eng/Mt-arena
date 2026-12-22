@@ -59,3 +59,28 @@ test("registration helper aborts requests after the configured timeout", async (
   expect(observedSignal.current?.aborted).toBe(true);
   expect(REGISTRATION_REQUEST_TIMEOUT_MS).toBe(30_000);
 });
+
+test("registration failure logging preserves distinct Rate Limit codes", async () => {
+  const { registrationFailureCode } = await import("../../src/lib/registration-feedback");
+
+  for (const code of [
+    "RATE_LIMIT_CONFIGURATION_MISSING",
+    "RATE_LIMIT_ENVIRONMENT_UNSUPPORTED",
+    "RATE_LIMIT_NETWORK_ERROR",
+    "RATE_LIMIT_SERVICE_ERROR",
+    "RATE_LIMIT_INVALID_RESPONSE",
+  ]) {
+    expect(registrationFailureCode(new Error(code))).toBe(code);
+  }
+});
+
+test("registration failure logging keeps unrelated failures generic and OTP codes intact", async () => {
+  const { registrationFailureCode } = await import("../../src/lib/registration-feedback");
+
+  expect(registrationFailureCode(new Error("DATABASE_ERROR"))).toBe("REGISTRATION_UNAVAILABLE");
+  expect(registrationFailureCode(new Error("EMAIL_DELIVERY_FAILED"))).toBe("REGISTRATION_UNAVAILABLE");
+  expect(registrationFailureCode(
+    new Error("EMAIL_CONFIGURATION_MISSING"),
+    "EMAIL_CONFIGURATION_MISSING",
+  )).toBe("EMAIL_CONFIGURATION_MISSING");
+});
