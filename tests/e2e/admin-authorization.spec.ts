@@ -76,4 +76,37 @@ test.describe("server-side admin route authorization", () => {
       await context.clearCookies();
     }
   });
+
+  test("an active team member with the real OWNER role can access admin", async ({ page, context }) => {
+    if (!prisma) throw new Error("The isolated CI database is unavailable.");
+    const user = await createSignedInPlayer(context);
+    const team = await prisma.teamMember.create({ data: { userId: user.id, isActive: true } });
+    let createdOwnerRole = false;
+    let ownerRole = await prisma.role.findUnique({ where: { key: "OWNER" } });
+
+    if (!ownerRole) {
+      ownerRole = await prisma.role.create({
+        data: { key: "OWNER", name: "Owner", description: "Isolated CI authorization fixture", isSystem: true },
+      });
+      createdOwnerRole = true;
+    }
+
+    try {
+      await prisma.teamMemberRole.create({
+        data: { teamMemberId: team.id, roleId: ownerRole.id },
+      });
+
+      const response = await page.goto("/admin");
+      expect(response?.status()).toBe(200);
+    } finally {
+      await prisma.teamMemberRole.deleteMany({ where: { teamMemberId: team.id, roleId: ownerRole.id } });
+      await prisma.teamMember.delete({ where: { id: team.id } });
+      await prisma.session.deleteMany({ where: { userId: user.id } });
+      await prisma.user.delete({ where: { id: user.id } });
+      if (createdOwnerRole) {
+        await prisma.role.delete({ where: { id: ownerRole.id } });
+      }
+      await context.clearCookies();
+    }
+  });
 });
