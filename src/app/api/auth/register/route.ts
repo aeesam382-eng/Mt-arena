@@ -47,13 +47,6 @@ export async function POST(request: NextRequest) {
     }
 
     const otp = makeOtp(email, "REGISTER");
-    try {
-      await sendOtpEmail(email, otp.code, "REGISTER");
-    } catch (error) {
-      if (error instanceof OtpEmailError) return emailFailure(error);
-      return NextResponse.json({ code: "EMAIL_DELIVERY_FAILED", error: "تعذر إرسال رمز التحقق." }, { status: 502 });
-    }
-
     const accountReady = await prisma.$transaction(async (tx) => {
       let userId: string;
       if (existing) {
@@ -86,6 +79,17 @@ export async function POST(request: NextRequest) {
         { error: "تعذر بدء التسجيل لهذه الحالة. تواصل مع الدعم." },
         { status: 409, headers: { "Cache-Control": "no-store" } },
       );
+    }
+
+    try {
+      await sendOtpEmail(email, otp.code, "REGISTER");
+    } catch (error) {
+      await prisma.emailOtp.updateMany({
+        where: { email, purpose: "REGISTER", codeHash: otp.codeHash, consumedAt: null },
+        data: { consumedAt: new Date() },
+      });
+      if (error instanceof OtpEmailError) return emailFailure(error);
+      return NextResponse.json({ code: "EMAIL_DELIVERY_FAILED", error: "تعذر إرسال رمز التحقق." }, { status: 502 });
     }
     return NextResponse.json({ status: "CODE_SENT" }, { status: 200, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
