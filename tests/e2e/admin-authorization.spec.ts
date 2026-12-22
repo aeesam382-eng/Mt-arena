@@ -77,6 +77,100 @@ test.describe("server-side admin route authorization", () => {
     }
   });
 
+
+  test("an active ADMIN role with admin.access can access admin", async ({ page, context }) => {
+    if (!prisma) throw new Error("The isolated CI database is unavailable.");
+    const user = await createSignedInPlayer(context);
+    const team = await prisma.teamMember.create({ data: { userId: user.id, isActive: true } });
+    let createdPermission = false;
+    let createdRole = false;
+    let createdRolePermission = false;
+    let permission = await prisma.permission.findUnique({ where: { key: "admin.access" } });
+    let role = await prisma.role.findUnique({ where: { key: "ADMIN" } });
+
+    if (!permission) {
+      permission = await prisma.permission.create({
+        data: { key: "admin.access", description: "Administrative access for isolated CI authorization tests" },
+      });
+      createdPermission = true;
+    }
+    if (!role) {
+      role = await prisma.role.create({
+        data: { key: "ADMIN", name: "Admin", description: "Isolated CI authorization fixture", isSystem: true },
+      });
+      createdRole = true;
+    }
+
+    const existingGrant = await prisma.rolePermission.findUnique({
+      where: { roleId_permissionId: { roleId: role.id, permissionId: permission.id } },
+    });
+
+    try {
+      if (!existingGrant) {
+        await prisma.rolePermission.create({
+          data: { roleId: role.id, permissionId: permission.id },
+        });
+        createdRolePermission = true;
+      }
+      await prisma.teamMemberRole.create({ data: { teamMemberId: team.id, roleId: role.id } });
+      const response = await page.goto("/admin");
+      expect(response?.status()).toBe(200);
+    } finally {
+      await prisma.teamMemberRole.deleteMany({ where: { teamMemberId: team.id, roleId: role.id } });
+      await prisma.teamMember.delete({ where: { id: team.id } });
+      await prisma.session.deleteMany({ where: { userId: user.id } });
+      await prisma.user.delete({ where: { id: user.id } });
+      if (createdRolePermission) {
+        await prisma.rolePermission.delete({
+          where: { roleId_permissionId: { roleId: role.id, permissionId: permission.id } },
+        });
+      }
+      if (createdRole) await prisma.role.delete({ where: { id: role.id } });
+      if (createdPermission) await prisma.permission.delete({ where: { id: permission.id } });
+      await context.clearCookies();
+    }
+  });
+
+  test("an explicit DENY override blocks admin.access despite a role grant", async ({ page, context }) => {
+    if (!prisma) throw new Error("The isolated CI database is unavailable.");
+    const user = await createSignedInPlayer(context);
+    const team = await prisma.teamMember.create({ data: { userId: user.id, isActive: true } });
+    const suffix = randomUUID();
+    let createdPermission = false;
+    let permission = await prisma.permission.findUnique({ where: { key: "admin.access" } });
+    if (!permission) {
+      permission = await prisma.permission.create({
+        data: { key: "admin.access", description: "Administrative access for isolated CI authorization tests" },
+      });
+      createdPermission = true;
+    }
+    const role = await prisma.role.create({
+      data: { key: `DENY_TEST_${suffix}`, name: "Deny Test", description: "Isolated CI authorization fixture" },
+    });
+
+    try {
+      await prisma.rolePermission.create({
+        data: { roleId: role.id, permissionId: permission.id },
+      });
+      await prisma.teamMemberRole.create({ data: { teamMemberId: team.id, roleId: role.id } });
+      await prisma.teamMemberPermission.create({
+        data: { teamMemberId: team.id, permissionId: permission.id, effect: "DENY", reason: "Isolated CI DENY precedence test" },
+      });
+      const response = await page.goto("/admin");
+      expect(response?.status()).toBe(404);
+    } finally {
+      await prisma.teamMemberPermission.deleteMany({ where: { teamMemberId: team.id } });
+      await prisma.teamMemberRole.deleteMany({ where: { teamMemberId: team.id } });
+      await prisma.teamMember.delete({ where: { id: team.id } });
+      await prisma.session.deleteMany({ where: { userId: user.id } });
+      await prisma.user.delete({ where: { id: user.id } });
+      await prisma.rolePermission.deleteMany({ where: { roleId: role.id } });
+      await prisma.role.delete({ where: { id: role.id } });
+      if (createdPermission) await prisma.permission.delete({ where: { id: permission.id } });
+      await context.clearCookies();
+    }
+  });
+
   test("an active team member with the real OWNER role can access admin", async ({ page, context }) => {
     if (!prisma) throw new Error("The isolated CI database is unavailable.");
     const user = await createSignedInPlayer(context);
