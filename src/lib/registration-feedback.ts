@@ -50,3 +50,18 @@ export async function postRegistration(
     clearTimeout(timeoutId);
   }
 }
+
+/**
+ * Preserve internal Rate Limit failure codes in server logs while keeping
+ * the public registration response generic and anti-enumeration safe.
+ */
+export function registrationFailureCode(
+  error: unknown,
+  otpEmailErrorCode?: string,
+): string {
+  if (otpEmailErrorCode) return otpEmailErrorCode;
+  if (error instanceof Error && error.message.startsWith("RATE_LIMIT_")) {
+    return error.message;
+  }
+  return "REGISTRATION_UNAVAILABLE";
+}
