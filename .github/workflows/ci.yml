@@ -98,4 +98,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: End-to-end smoke tests
+        env:
+          AUTH_OTP_SECRET: ci-only-dummy-auth-otp-secret-not-for-production
+          AUTH_RATE_LIMIT_MODE: ci-memory
         run: npm run test:e2e

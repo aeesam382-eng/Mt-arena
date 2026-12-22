@@ -39,19 +39,58 @@ export async function POST(request: NextRequest) {
 
     const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, status: true } });
     if (existing?.status === "ACTIVE") return NextResponse.json({ status: "REQUEST_RECEIVED" });
+    if (existing?.status === "SUSPENDED" || existing?.status === "DELETED") {
+      return NextResponse.json(
+        { error: "لا يمكن إكمال التسجيل لهذا الحساب. تواصل مع الدعم." },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     const otp = makeOtp(email, "REGISTER");
-    await prisma.emailOtp.updateMany({ where: { email, purpose: "REGISTER", consumedAt: null }, data: { consumedAt: new Date() } });
-    try { await sendOtpEmail(email, otp.code, "REGISTER"); }
-    catch (error) {
+    const accountReady = await prisma.$transaction(async (tx) => {
+      let userId: string;
+      if (existing) {
+        const updated = await tx.user.updateMany({
+          where: { id: existing.id, status: "PENDING" },
+          data: { displayName, phone, countryCode, dateOfBirth, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() },
+        });
+        if (updated.count !== 1) return false;
+        userId = existing.id;
+      } else {
+        const account = await tx.user.create({
+          data: { email, displayName, phone, countryCode, dateOfBirth, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(), status: "PENDING" },
+          select: { id: true },
+        });
+        userId = account.id;
+      }
+
+      await tx.emailOtp.updateMany({
+        where: { email, purpose: "REGISTER", consumedAt: null },
+        data: { consumedAt: new Date() },
+      });
+      await tx.emailOtp.create({
+        data: { userId, email, codeHash: otp.codeHash, purpose: "REGISTER", expiresAt: otp.expiresAt },
+      });
+      return true;
+    });
+
+    if (!accountReady) {
+      return NextResponse.json(
+        { error: "تعذر بدء التسجيل لهذه الحالة. تواصل مع الدعم." },
+        { status: 409, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
+    try {
+      await sendOtpEmail(email, otp.code, "REGISTER");
+    } catch (error) {
+      await prisma.emailOtp.updateMany({
+        where: { email, purpose: "REGISTER", codeHash: otp.codeHash, consumedAt: null },
+        data: { consumedAt: new Date() },
+      });
       if (error instanceof OtpEmailError) return emailFailure(error);
       return NextResponse.json({ code: "EMAIL_DELIVERY_FAILED", error: "تعذر إرسال رمز التحقق." }, { status: 502 });
     }
-    await prisma.$transaction(async (tx) => {
-      const account = existing
-        ? await tx.user.update({ where: { id: existing.id }, data: { displayName, phone, countryCode, dateOfBirth, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(), status: "PENDING", emailVerifiedAt: null } })
-        : await tx.user.create({ data: { email, displayName, phone, countryCode, dateOfBirth, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(), status: "PENDING" } });
-      await tx.emailOtp.create({ data: { userId: account.id, email, codeHash: otp.codeHash, purpose: "REGISTER", expiresAt: otp.expiresAt } });
-    });
     return NextResponse.json({ status: "CODE_SENT" }, { status: 200, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof OtpEmailError) return emailFailure(error);
