@@ -6,6 +6,7 @@ on:
       - staging
     paths:
       - .github/workflows/deploy-staging-migrations.yml
+      - prisma/migrations/**
 
 permissions:
   contents: read
