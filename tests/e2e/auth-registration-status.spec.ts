@@ -49,6 +49,7 @@ async function createUserWithRegistrationOtp(status: UserStatus) {
 test.describe("registration account status guards", () => {
   test.skip(!hasIsolatedCiDatabase, "Requires the isolated local mt_arena_ci database.");
   test("a valid registration OTP activates only a pending account", async ({ request }) => {
+    if (!prisma) throw new Error("The isolated CI database is unavailable.");
     const { user, email, code } = await createUserWithRegistrationOtp("PENDING");
     try {
       const response = await request.post("/api/auth/verify", {
@@ -68,6 +69,7 @@ test.describe("registration account status guards", () => {
   
   for (const status of ["SUSPENDED", "DELETED"] as const) {
     test(`a valid registration OTP cannot activate a ${status.toLowerCase()} account`, async ({ request }) => {
+      if (!prisma) throw new Error("The isolated CI database is unavailable.");
       const { user, email, code } = await createUserWithRegistrationOtp(status);
       try {
         const response = await request.post("/api/auth/verify", {
