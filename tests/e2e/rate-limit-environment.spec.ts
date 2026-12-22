@@ -12,7 +12,7 @@ const envKeys = [
 ] as const;
 
 async function withIsolatedEnvironment(
-  values: Partial<Record<(typeof envKeys)[number], string>>,
+  values: Partial<Record<(typeof envKeys)[number], string | undefined>>,
   run: () => Promise<void>,
 ) {
   const previous = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
