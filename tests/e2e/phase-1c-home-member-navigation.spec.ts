@@ -1,9 +1,15 @@
 import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
 import { createSessionToken } from "../../src/lib/auth-security";
 
 const prisma = new PrismaClient();
+const visualReviewDir = "artifacts/visual-review";
+
+function prepareVisualReviewDirectory() {
+  mkdirSync(visualReviewDir, { recursive: true });
+}
 
 function assertIsolatedCiDatabase() {
   const value = process.env.DATABASE_URL;
@@ -22,6 +28,8 @@ test("home and member navigation remain usable at phone and iPad viewport widths
     await page.goto("/");
     await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
     await expect(page.locator("#worlds")).toBeVisible();
+    prepareVisualReviewDirectory();
+    await page.screenshot({ path: `${visualReviewDir}/mt-home-${viewport.width}x${viewport.height}.png`, fullPage: true });
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
       document: document.documentElement.scrollWidth,
@@ -80,6 +88,8 @@ test("authenticated member sees only their database-backed profile and member na
         document: document.documentElement.scrollWidth,
       }));
       expect(dimensions.document, `dashboard horizontal overflow at ${viewport.width}px`).toBeLessThanOrEqual(dimensions.viewport);
+      prepareVisualReviewDirectory();
+      await page.screenshot({ path: `${visualReviewDir}/member-profile-${viewport.width}x${viewport.height}.png`, fullPage: true });
     }
   } finally {
     await prisma.user.delete({ where: { id: user.id } });
