@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { uiCopy } from "@/lib/ui-copy";
@@ -42,7 +42,7 @@ function requestFailureMessage(error: unknown, t: (key: Parameters<typeof uiCopy
 
 export default function RegisterForm() {
   const { language } = useLanguage();
-  const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
+  const t = useCallback((key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key), [language]);
   const slotRef = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
@@ -72,7 +72,7 @@ export default function RegisterForm() {
       if (widgetRef.current && window.turnstile) window.turnstile.remove(widgetRef.current);
       widgetRef.current = null;
     };
-  }, [scriptReady]);
+  }, [scriptReady, t]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -37,7 +37,7 @@ export default function VerifyForm({ initialEmail }: { initialEmail: string }) {
   }
 
   if (verified) {
-    return <div className="auth-message success" role="status"><strong>{message}</strong><p>جارٍ فتح الردهة الرئيسية...</p><Link href="/">الانتقال إلى MT ARENA</Link></div>;
+    return <div className="auth-message success" role="status"><strong>{message}</strong><p>{t("openingLobby")}</p><Link href="/">{t("home")}</Link></div>;
   }
 
   return (

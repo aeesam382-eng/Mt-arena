@@ -1,7 +1,9 @@
+import { uiCopy } from "@/lib/ui-copy";
+import type { Language } from "@/lib/i18n";
+
 export const REGISTRATION_REQUEST_ACCEPTED = {
   status: "REQUEST_RECEIVED",
-  message:
-    "إذا كان البريد مؤهلاً لإكمال التسجيل، فستصلك رسالة تحتوي على رمز التحقق. إذا كان لديك حساب بالفعل، استخدم تسجيل الدخول.",
+  message: "If the email is eligible to complete registration, a verification code will be sent. If you already have an account, use sign-in.",
 } as const;
 
 export type RegistrationPayload = {
@@ -16,19 +18,18 @@ export type RegistrationPayload = {
 
 export const REGISTRATION_REQUEST_TIMEOUT_MS = 30_000;
 
-const REGISTRATION_ERROR_MESSAGES: Record<string, string> = {
-  INVALID_REGISTRATION_DATA: "راجع البيانات المدخلة وحاول مجدداً.",
-  TURNSTILE_FAILED: "تعذر التحقق الأمني. أعد المحاولة.",
-  REGISTRATION_RATE_LIMITED: "وصلت إلى حد المحاولات مؤقتاً. انتظر قليلاً ثم حاول مجدداً.",
-  EMAIL_DELIVERY_FAILED: "تعذر إرسال رسالة التحقق حالياً. حاول لاحقاً.",
-  REGISTRATION_UNAVAILABLE: "تعذر إكمال التسجيل حالياً. حاول لاحقاً.",
-};
-
-export function registrationErrorMessage(code: string, status?: number): string {
-  if (REGISTRATION_ERROR_MESSAGES[code]) return REGISTRATION_ERROR_MESSAGES[code];
-  if (status === 429) return REGISTRATION_ERROR_MESSAGES.REGISTRATION_RATE_LIMITED;
-  if (status === 400) return REGISTRATION_ERROR_MESSAGES.INVALID_REGISTRATION_DATA;
-  return "تعذر إكمال الطلب حالياً. حاول لاحقاً.";
+export function registrationErrorMessage(code: string, status?: number, language: Language = "en"): string {
+  const localized: Record<string, string> = {
+    INVALID_REGISTRATION_DATA: uiCopy(language, "invalidRegistration"),
+    TURNSTILE_FAILED: uiCopy(language, "turnstileFailed"),
+    REGISTRATION_RATE_LIMITED: uiCopy(language, "rateLimited"),
+    EMAIL_DELIVERY_FAILED: uiCopy(language, "emailDeliveryFailed"),
+    REGISTRATION_UNAVAILABLE: uiCopy(language, "registrationUnavailable"),
+  };
+  if (localized[code]) return localized[code];
+  if (status === 429) return localized.REGISTRATION_RATE_LIMITED;
+  if (status === 400) return localized.INVALID_REGISTRATION_DATA;
+  return localized.REGISTRATION_UNAVAILABLE;
 }
 
 export async function postRegistration(
@@ -38,7 +39,6 @@ export async function postRegistration(
 ): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
   try {
     return await fetcher("/api/auth/register", {
       method: "POST",
@@ -51,17 +51,9 @@ export async function postRegistration(
   }
 }
 
-/**
- * Preserve internal Rate Limit failure codes in server logs while keeping
- * the public registration response generic and anti-enumeration safe.
- */
-export function registrationFailureCode(
-  error: unknown,
-  otpEmailErrorCode?: string,
-): string {
+/** Preserve internal Rate Limit failure codes in server logs while keeping public responses anti-enumeration safe. */
+export function registrationFailureCode(error: unknown, otpEmailErrorCode?: string): string {
   if (otpEmailErrorCode) return otpEmailErrorCode;
-  if (error instanceof Error && error.message.startsWith("RATE_LIMIT_")) {
-    return error.message;
-  }
+  if (error instanceof Error && error.message.startsWith("RATE_LIMIT_")) return error.message;
   return "REGISTRATION_UNAVAILABLE";
 }

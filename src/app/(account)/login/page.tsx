@@ -1,28 +1,23 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { getCurrentUser } from "@/lib/auth-session";
 import { MtIdShell } from "@/components/mt-id-shell";
 import LoginForm from "@/components/login-form";
 import styles from "../register/account.module.css";
+import { isLanguage } from "@/lib/i18n";
+import { uiCopy } from "@/lib/ui-copy";
 
-export const metadata = { title: "تسجيل الدخول | MT ARENA" };
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
   const user = await getCurrentUser();
   if (user) redirect("/");
-
+  const raw = cookies().get("mtarena_language")?.value;
+  const language = isLanguage(raw) ? raw : "en";
   return (
-    <MtIdShell
-      eyebrow="WELCOME BACK"
-      title="مرحباً بعودتك"
-      description="ادخل إلى حسابك باستخدام بريدك الإلكتروني ورمز تحقق مؤقت، دون كلمة مرور."
-    >
+    <MtIdShell eyebrow={uiCopy(language, "loginEyebrow")} title={uiCopy(language, "loginTitle")} description={uiCopy(language, "loginDescription")}>
       <LoginForm />
-      <LinkRegister />
+      <a className={styles.link} href="/register">{uiCopy(language, "registerPrompt")}</a>
     </MtIdShell>
   );
-}
-
-function LinkRegister() {
-  return <a className={styles.link} href="/register">ليس لديك MT ID؟ أنشئ حساب لاعب</a>;
 }
