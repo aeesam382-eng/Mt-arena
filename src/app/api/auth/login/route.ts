@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     email = normalizeEmail(String(body.email ?? ""));
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return NextResponse.json({ code: "INVALID_EMAIL", error: apiMessage(request, "INVALID_EMAIL") }, { status: 400 });
     }
 
