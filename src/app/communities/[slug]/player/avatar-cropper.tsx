@@ -11,8 +11,11 @@ import {
   cropAvatarImage,
   type AvatarCropRect,
 } from "@/lib/avatar-crop";
+import type { Language } from "@/lib/i18n";
+import { uiCopy, type UiCopyKey } from "@/lib/ui-copy";
 
 type AvatarCropperProps = {
+  language: Language;
   onCropped: (blob: Blob) => void | Promise<void>;
   onCancel?: () => void;
   initialFile?: File | null;
@@ -83,10 +86,12 @@ function getImagePosition(
 }
 
 export default function AvatarCropper({
+  language,
   onCropped,
   onCancel,
   initialFile = null,
 }: AvatarCropperProps) {
+  const t = (key: UiCopyKey) => uiCopy(language, key);
   const imageRef = useRef<HTMLImageElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -140,7 +145,7 @@ export default function AvatarCropper({
       if (!selectedFile) return;
 
       if (!selectedFile.type.startsWith("image/")) {
-        setError("يرجى اختيار ملف صورة صالح.");
+        setError(t("avatarInvalidFile"));
         return;
       }
 
@@ -148,7 +153,7 @@ export default function AvatarCropper({
         selectedFile.size < MIN_FILE_SIZE ||
         selectedFile.size > MAX_FILE_SIZE
       ) {
-        setError("حجم الصورة يجب ألا يتجاوز 10 ميجابايت.");
+        setError(t("avatarSourceTooLarge"));
         return;
       }
 
@@ -167,7 +172,7 @@ export default function AvatarCropper({
     const height = image.naturalHeight;
 
     if (width <= 0 || height <= 0) {
-      setError("تعذر قراءة أبعاد الصورة.");
+      setError(t("avatarDimensionsError"));
       return;
     }
 
@@ -331,7 +336,7 @@ export default function AvatarCropper({
       console.error("Avatar crop failed:", err);
 
       setError(
-        "تعذر تجهيز الصورة الشخصية حاليًا. يرجى المحاولة مرة أخرى.",
+        t("avatarCropFailed"),
       );
     } finally {
       setIsProcessing(false);
@@ -347,16 +352,18 @@ export default function AvatarCropper({
 
   return (
     <section
+      lang={language}
+      dir={language === "ar" ? "rtl" : "ltr"}
       className="w-full max-w-md mx-auto rounded-2xl border border-white/10 bg-[#111111] p-5 text-white"
-      aria-label="قص الصورة الشخصية"
+      aria-label={t("avatarCropTitle")}
     >
       <div className="mb-5 text-center">
         <h2 className="text-xl font-bold">
-          تعديل الصورة الشخصية
+          {t("avatarCropTitle")}
         </h2>
 
         <p className="mt-2 text-sm text-gray-400">
-          حرّك الصورة وكبّرها حتى تحصل على الشكل المناسب.
+          {t("avatarCropDescription")}
         </p>
       </div>
 
@@ -366,7 +373,7 @@ export default function AvatarCropper({
         accept="image/*"
         onChange={handleFileChange}
         className="hidden"
-        aria-label="اختيار صورة"
+        aria-label={t("avatarChoose")}
       />
 
       {!file && (
@@ -380,11 +387,11 @@ export default function AvatarCropper({
           </span>
 
           <span className="font-semibold">
-            اختر صورة شخصية
+            {t("avatarChooseProfile")}
           </span>
 
           <span className="text-xs text-gray-400">
-            JPG أو PNG أو WebP — حتى 10 MB
+            {t("avatarFormatsLimit")}
           </span>
         </button>
       )}
@@ -405,16 +412,16 @@ export default function AvatarCropper({
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
               role="group"
-              aria-label="منطقة تحريك الصورة"
+              aria-label={t("avatarMoveArea")}
             >
               <img
                 ref={imageRef}
                 src={imageUrl}
-                alt="معاينة الصورة الشخصية"
+                alt={t("avatarPreviewAlt")}
                 draggable={false}
                 onLoad={handleImageLoad}
                 onError={() => {
-                  setError("تعذر تحميل الصورة المختارة.");
+                  setError(t("avatarDimensionsError"));
                   setDimensions(null);
                 }}
                 className="pointer-events-none absolute max-w-none select-none"
@@ -434,14 +441,14 @@ export default function AvatarCropper({
 
               {!dimensions && (
                 <div className="absolute inset-0 flex items-center justify-center text-sm text-gray-400">
-                  جارٍ تحميل الصورة...
+                  {t("avatarLoading")}
                 </div>
               )}
             </div>
           </div>
 
           <p className="mt-3 text-center text-xs text-gray-400">
-            اسحب الصورة لتحريكها داخل الإطار الدائري.
+            {t("avatarDragHelp")}
           </p>
 
           <div className="mt-6">
@@ -450,7 +457,7 @@ export default function AvatarCropper({
                 htmlFor="avatar-zoom"
                 className="text-sm font-medium"
               >
-                مستوى التكبير
+                {t("avatarZoom")}
               </label>
 
               <span className="text-sm text-yellow-400">
@@ -468,7 +475,7 @@ export default function AvatarCropper({
               onChange={handleZoomChange}
               disabled={!dimensions || isProcessing}
               className="w-full cursor-pointer accent-yellow-500"
-              aria-label="تكبير الصورة"
+              aria-label={t("avatarZoomControl")}
             />
 
             <div className="mt-1 flex justify-between text-xs text-gray-500">
@@ -484,7 +491,7 @@ export default function AvatarCropper({
               disabled={!dimensions || isProcessing}
               className="flex-1 rounded-xl border border-white/15 px-4 py-3 text-sm transition hover:bg-white/10 disabled:opacity-40"
             >
-              إعادة ضبط
+              {t("avatarReset")}
             </button>
 
             <button
@@ -493,7 +500,7 @@ export default function AvatarCropper({
               disabled={isProcessing}
               className="flex-1 rounded-xl border border-white/15 px-4 py-3 text-sm transition hover:bg-white/10 disabled:opacity-40"
             >
-              تغيير الصورة
+              {t("avatarChange")}
             </button>
           </div>
 
@@ -504,7 +511,7 @@ export default function AvatarCropper({
               disabled={isProcessing}
               className="flex-1 rounded-xl bg-white/10 px-4 py-3 font-semibold transition hover:bg-white/15 disabled:opacity-40"
             >
-              إلغاء
+              {t("cancel")}
             </button>
 
             <button
@@ -514,8 +521,8 @@ export default function AvatarCropper({
               className="flex-1 rounded-xl bg-yellow-500 px-4 py-3 font-bold text-black transition hover:bg-yellow-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isProcessing
-                ? "جارٍ تجهيز الصورة..."
-                : "اعتماد الصورة"}
+                ? t("avatarProcessing")
+                : t("avatarApply")}
             </button>
           </div>
         </>
@@ -531,7 +538,7 @@ export default function AvatarCropper({
       )}
 
       <p className="mt-5 text-center text-xs text-gray-500">
-        الصورة النهائية: 512 × 512 بكسل
+        {t("avatarFinalSize")}
       </p>
     </section>
   );
