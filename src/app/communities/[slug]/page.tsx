@@ -6,17 +6,11 @@ import { COMMUNITY_ORDER, COMMUNITY_VISUALS, type CommunitySlug } from "@/lib/co
 import JoinForm from "./join-form";
 import styles from "./community.module.css";
 import { getCommunityMetrics } from "@/lib/community-metrics";
+import { cookies } from "next/headers";
+import { isLanguage } from "@/lib/i18n";
+import { uiCopy } from "@/lib/ui-copy";
 
-const worldFeatures = [
-  ["TASKS", "Daily and weekly community activities."],
-  ["TOURNAMENTS", "Community competitions and event schedules."],
-  ["TEAMS", "Squads, teams and player connections."],
-  ["LEADERBOARDS", "Community-specific rankings."],
-  ["PLAYER STORE", "Community cosmetics and identity items."],
-  ["MT COACH", "Guidance and player learning tools."],
-  ["SUPPORT", "Help and community assistance."],
-  ["REFERRALS", "Invite friends into this world."],
-] as const;
+const worldFeatures = ["Tasks", "Tournaments", "Teams", "Leaderboards", "Store", "Coach", "Support", "Referrals"] as const;
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +28,9 @@ export default async function CommunityPage({ params }: { params: { slug: string
     }),
   ]);
   if (!community) notFound();
+  const cookieLanguage = cookies().get("mtarena_language")?.value;
+  const language = isLanguage(user?.preferredLanguage) ? user.preferredLanguage : isLanguage(cookieLanguage) ? cookieLanguage : "en";
+  const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
 
   const [membership, profile] = user ? await Promise.all([
     prisma.communityMember.findUnique({
@@ -51,9 +48,9 @@ export default async function CommunityPage({ params }: { params: { slug: string
   const visual = COMMUNITY_VISUALS[community.slug as CommunitySlug];
 
   return (
-    <main className={styles.page} data-community-id={community.id} data-community-status={active ? "active" : "closed"}>
+    <main className={styles.page} lang={language} dir={language === "ar" ? "rtl" : "ltr"} data-community-id={community.id} data-community-status={active ? "active" : "closed"}>
       <header className={styles.header}>
-        <Link href="/" className={styles.back}>← Back to lobby</Link>
+        <Link href="/" className={styles.back}>{t("communityBack")}</Link>
         <span className={styles.brand}>MT ARENA / GAME WORLD {visual.mark}</span>
       </header>
       <section className={styles.hero}>
@@ -61,43 +58,43 @@ export default async function CommunityPage({ params }: { params: { slug: string
         <h1>{community.name}</h1>
         {active ? (
           <>
-            <p>Your dedicated {community.name} world. Community features are introduced gradually and remain separated by game community.</p>
-            <span className={styles.status}>COMMUNITY ACTIVE</span>
+            <p>{t("communityIntro")}</p>
+            <span className={styles.status}>{t("communityActive")}</span>
             <span className={community.isRegistrationOpen ? styles.registrationOpen : styles.registrationClosed}>
-              {community.isRegistrationOpen ? "REGISTRATION OPEN" : "REGISTRATION CLOSED"}
+              {community.isRegistrationOpen ? t("registrationOpen") : t("registrationClosed")}
             </span>
           </>
         ) : (
           <>
-            <p>This community is temporarily closed. Its page remains available while access is paused.</p>
-            <span className={styles.closed}>COMMUNITY TEMPORARILY CLOSED</span>
+            <p>{t("communityClosedText")}</p>
+            <span className={styles.closed}>{t("communityClosedText")}</span>
           </>
         )}
       </section>
       {active && <section className={styles.activity} aria-label="Community activity">
-<div><small>COMMUNITY MEMBERS</small><strong>{metrics.members.toLocaleString()}</strong></div>
-<div><small>ACTIVE TODAY</small><strong>{metrics.activeToday.toLocaleString()}</strong></div>
-<div><small>ACTIVE 7 DAYS</small><strong>{metrics.activeWeek.toLocaleString()}</strong></div>
+<div><small>{t("communityMembers")}</small><strong>{metrics.members.toLocaleString()}</strong></div>
+<div><small>{t("activeToday")}</small><strong>{metrics.activeToday.toLocaleString()}</strong></div>
+<div><small>{t("activeWeek")}</small><strong>{metrics.activeWeek.toLocaleString()}</strong></div>
 </section>}
       {active && (
         <>
-          <JoinForm slug={community.slug} isRegistrationOpen={community.isRegistrationOpen} isLoggedIn={Boolean(user)} membershipStatus={membership?.status ?? null} />
+          <JoinForm slug={community.slug} isRegistrationOpen={community.isRegistrationOpen} isLoggedIn={Boolean(user)} membershipStatus={membership?.status ?? null} language={language} />
           {membership?.status === "ACTIVE" && profile && (
-            <p className={styles.profileLink}><Link href={`/communities/${community.slug}/player`}>Open your player profile ↗</Link></p>
+            <p className={styles.profileLink}><Link href={`/communities/${community.slug}/player`}>{t("communityProfile")} ↗</Link></p>
           )}
           <section className={styles.features} aria-label="Community features preview">
-            {worldFeatures.map(([title, description], index) => (
-              <article className={styles.feature} key={title}>
-                <small>0{index + 1} / WORLD FEATURE</small>
-                <h2>{title}</h2>
-                <p>{description}</p>
-                <span>COMING SOON</span>
+            {worldFeatures.map((feature, index) => (
+              <article className={styles.feature} key={feature}>
+                <small>0{index + 1} / {t("worldFeature")}</small>
+                <h2>{t(`feature${feature}` as Parameters<typeof uiCopy>[1])}</h2>
+                
+                <span>{t("comingSoon")}</span>
               </article>
             ))}
           </section>
         </>
       )}
-      <footer className={styles.footer}><Link href="/">Return to MT ARENA lobby</Link></footer>
+      <footer className={styles.footer}><Link href="/">{t("communityProfileReturn")}</Link></footer>
     </main>
   );
 }

@@ -78,7 +78,7 @@ export default function PlayerProfileEditor({
       setError(
         caught instanceof Error
           ? caught.message
-          : "حدث خطأ غير متوقع.",
+          : t("unexpected"),
       );
     } finally {
       setSavingName(false);

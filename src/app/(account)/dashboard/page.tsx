@@ -7,12 +7,17 @@ import { MtIdShell } from "@/components/mt-id-shell";
 import styles from "../register/account.module.css";
 import { COMMUNITY_ORDER } from "@/lib/communities/registry";
 import PresenceVisibilityControl from "@/components/presence-visibility-control";
+import { uiCopy } from "@/lib/ui-copy";
+import { isLanguage } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+
+  const language = isLanguage(user.preferredLanguage) ? user.preferredLanguage : "en";
+  const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
 
   const [memberships, communities] = await Promise.all([
     prisma.communityMember.findMany({
@@ -37,17 +42,17 @@ export default async function DashboardPage() {
   const membershipBySlug = new Map(memberships.map((item) => [item.community.slug, item.status]));
 
   const profileItems = [
-    ["البريد الإلكتروني", user.email],
-    ["رقم الهاتف", user.phone],
-    ["الدولة", user.countryCode],
-    ["حالة الحساب", "نشط ومفعّل"],
+    [t("emailLabel"), user.email],
+    [t("phoneLabel"), user.phone],
+    [t("countryLabel"), user.countryCode],
+    [t("accountStatusLabel"), t("activeAccount")],
   ];
 
   return (
-    <MtIdShell eyebrow="YOUR PLAYER IDENTITY" title="حسابي في MT ARENA" description="ملفك الشخصي المرتبط بجلسة دخول آمنة.">
+    <MtIdShell eyebrow={t("dashboardEyebrow")} title={t("dashboardTitle")} description={t("dashboardDescription")}>
       <div className={styles.profileHead}>
         <div className={styles.avatar} aria-hidden="true">{user.displayName.trim().charAt(0).toUpperCase()}</div>
-        <div><strong>{user.displayName}</strong><span>عضو MT ARENA · حساب مفعّل</span></div>
+        <div><strong>{user.displayName}</strong><span>{t("memberTag")}</span></div>
       </div>
       <div className={styles.profileGrid}>
         {profileItems.map(([label, value]) => <div className={styles.profileItem} key={label}>
@@ -56,23 +61,23 @@ export default async function DashboardPage() {
       </div>
       <PresenceVisibilityControl initialHidden={user.hidePresence} />
       <section className={styles.communityAccounts}>
-        <h2>عوالم الألعاب والعضويات</h2>
-        <p>إنشاء حساب MT ARENA لا يضيفك تلقائياً إلى أي مجتمع.</p>
+        <h2>{t("gameWorlds")}</h2>
+        <p>{t("noAutoJoin")}</p>
         <div className={styles.communityAccountList}>
           {communities.map((community) => {
             const status = membershipBySlug.get(community.slug) ?? null;
             const active = community.isEnabled && community.game.isEnabled;
             return <article className={styles.communityAccount} key={community.id}>
-              <div><strong>{community.name}</strong><span>{status === "ACTIVE" ? "عضو نشط" : status === "PENDING" ? "قائمة انتظار" : active ? "لم تنضم بعد" : "المجتمع غير متاح"}</span></div>
+              <div><strong>{community.name}</strong><span>{status === "ACTIVE" ? t("activeMember") : status === "PENDING" ? t("waitlisted") : active ? t("notJoined") : t("communityUnavailable")}</span></div>
               <Link href={status === "ACTIVE" && profileIds.has(community.id) ? `/communities/${community.slug}/player` : `/communities/${community.slug}`}>
-                {status === "ACTIVE" && profileIds.has(community.id) ? "ملف اللاعب" : "فتح المجتمع"} ↗
+                {status === "ACTIVE" && profileIds.has(community.id) ? t("playerProfile") : t("openCommunity")} ↗
               </Link>
             </article>;
           })}
         </div>
       </section>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 22 }}>
-        <Link className={styles.link} href="/">العودة إلى الردهة</Link><LogoutButton />
+        <Link className={styles.link} href="/">{t("backLobby")}</Link><LogoutButton />
       </div>
     </MtIdShell>
   );
