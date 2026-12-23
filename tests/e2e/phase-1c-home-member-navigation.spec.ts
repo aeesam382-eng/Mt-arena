@@ -70,6 +70,17 @@ test("authenticated member sees only their database-backed profile and member na
     await expect(navigation.getByRole("link", { name: "ملفي الشخصي" })).toHaveAttribute("aria-current", "page");
     await expect(navigation.getByRole("link", { name: "عوالم الألعاب" })).toHaveAttribute("href", "/#worlds");
     await expect(navigation.getByRole("link", { name: "أقسام المنصة" })).toHaveAttribute("href", "/#portals");
+
+    for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 1366 }]) {
+      await page.setViewportSize(viewport);
+      await page.reload();
+      await expect(page.getByRole("navigation", { name: "تنقل حساب العضو" })).toBeVisible();
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+      }));
+      expect(dimensions.document, `dashboard horizontal overflow at ${viewport.width}px`).toBeLessThanOrEqual(dimensions.viewport);
+    }
   } finally {
     await prisma.user.delete({ where: { id: user.id } });
   }
