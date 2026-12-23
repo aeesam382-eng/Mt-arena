@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, makeOtp, normalizeEmail, sendOtpEmail } from "@/lib/auth-security";
+import { apiMessage } from "@/lib/api-localized-messages";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function received() {
+function received(request: NextRequest) {
   return NextResponse.json(
-    { status: "REQUEST_RECEIVED", message: "إذا كان البريد مرتبطاً بحساب مفعّل، فسيصلك رمز الدخول خلال قليل." },
+    { status: "REQUEST_RECEIVED", message: apiMessage(request, "LOGIN_REQUEST_RECEIVED") },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     email = normalizeEmail(String(body.email ?? ""));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-      return NextResponse.json({ error: "أدخل بريداً إلكترونياً صحيحاً." }, { status: 400 });
+      return NextResponse.json({ code: "INVALID_EMAIL", error: apiMessage(request, "INVALID_EMAIL") }, { status: 400 });
     }
 
     const ip = request.headers.get("x-real-ip") ?? "unknown";
@@ -27,14 +28,14 @@ export async function POST(request: NextRequest) {
       enforceRateLimit(`login-ip:${ip}`, 20, 15 * 60),
     ]);
     if (!emailAllowed || !ipAllowed) {
-      return NextResponse.json({ error: "محاولات كثيرة. حاول بعد قليل." }, { status: 429, headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ code: "TOO_MANY_ATTEMPTS", error: apiMessage(request, "TOO_MANY_ATTEMPTS") }, { status: 429, headers: { "Cache-Control": "no-store" } });
     }
 
     const user = await prisma.user.findFirst({
       where: { email, status: "ACTIVE", emailVerifiedAt: { not: null } },
       select: { id: true },
     });
-    if (!user) return received();
+    if (!user) return received(request);
 
     const otp = makeOtp(email, "LOGIN");
     await prisma.$transaction(async (tx) => {

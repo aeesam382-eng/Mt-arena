@@ -3,22 +3,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, makeOtp, normalizeEmail, OtpEmailError, sendOtpEmail, verifyTurnstile } from "@/lib/auth-security";
 import { REGISTRATION_REQUEST_ACCEPTED, registrationFailureCode } from "@/lib/registration-feedback";
+import { apiMessage } from "@/lib/api-localized-messages";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const TERMS_VERSION = "2026-12-19";
 const MINIMUM_AGE = 16;
 
-function accepted() {
-  return NextResponse.json(REGISTRATION_REQUEST_ACCEPTED, {
+function accepted(request: NextRequest) {
+  return NextResponse.json({ ...REGISTRATION_REQUEST_ACCEPTED, message: apiMessage(request, "LOGIN_REQUEST_RECEIVED") }, {
     status: 200,
     headers: { "Cache-Control": "no-store" },
   });
 }
 
-function unavailable(reference: string) {
+function unavailable(request: NextRequest, reference: string) {
   return NextResponse.json(
-    { code: "REGISTRATION_UNAVAILABLE", error: "تعذر إكمال التسجيل حالياً. حاول لاحقاً.", reference },
+    { code: "REGISTRATION_UNAVAILABLE", error: apiMessage(request, "REGISTRATION_UNAVAILABLE"), reference },
     { status: 503, headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
       body = await request.json() as Record<string, unknown>;
     } catch {
       return NextResponse.json(
-        { code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." },
+        { code: "INVALID_REGISTRATION_DATA", error: apiMessage(request, "INVALID_REGISTRATION_DATA") },
         { status: 400, headers: { "Cache-Control": "no-store" } },
       );
     }
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
     phase = "turnstile";
     if (!await verifyTurnstile(turnstileToken, request.headers.get("x-real-ip"))) {
       return NextResponse.json(
-        { code: "TURNSTILE_FAILED", error: "تعذر التحقق الأمني. أعد المحاولة." },
+        { code: "TURNSTILE_FAILED", error: apiMessage(request, "TURNSTILE_FAILED") },
         { status: 400, headers: { "Cache-Control": "no-store" } },
       );
     }
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
     phase = "rate_limit";
     if (!await enforceRateLimit("register-email:" + email, 3, 3600)) {
       return NextResponse.json(
-        { code: "REGISTRATION_RATE_LIMITED", error: "وصلت إلى حد المحاولات مؤقتاً. انتظر قليلاً ثم حاول مجدداً." },
+        { code: "REGISTRATION_RATE_LIMITED", error: apiMessage(request, "REGISTRATION_RATE_LIMITED") },
         { status: 429, headers: { "Cache-Control": "no-store" } },
       );
     }
@@ -90,7 +91,7 @@ export async function POST(request: NextRequest) {
 
     // Keep every already-registered state indistinguishable from an accepted request.
     if (existing?.status === "ACTIVE" || existing?.status === "SUSPENDED" || existing?.status === "DELETED") {
-      return accepted();
+      return accepted(request);
     }
 
     phase = "otp_prepare";
@@ -145,6 +146,6 @@ export async function POST(request: NextRequest) {
       error instanceof OtpEmailError ? error.code : undefined,
     );
     logRegistrationFailure(reference, phase, code);
-    return unavailable(reference);
+    return unavailable(request, reference);
   }
 }

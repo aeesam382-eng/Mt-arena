@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authLimits, enforceRateLimit, normalizeEmail, verifyOtpHash } from "@/lib/auth-security";
 import { startSession } from "@/lib/auth-session";
+import { apiMessage } from "@/lib/api-localized-messages";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,24 +14,24 @@ export async function POST(request: NextRequest) {
     const code = String(body.code ?? "").trim();
     const purpose = body.purpose === "LOGIN" ? "LOGIN" : "REGISTER";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(code)) {
-      return NextResponse.json({ error: "البريد أو الرمز غير صحيح." }, { status: 400 });
+      return NextResponse.json({ code: "VERIFY_INVALID", error: apiMessage(request, "VERIFY_INVALID") }, { status: 400 });
     }
     if (!await enforceRateLimit(`verify:${email}`, 10, 15 * 60)) {
-      return NextResponse.json({ error: "محاولات كثيرة. حاول بعد قليل." }, { status: 429 });
+      return NextResponse.json({ code: "TOO_MANY_ATTEMPTS", error: apiMessage(request, "TOO_MANY_ATTEMPTS") }, { status: 429 });
     }
     const otp = await prisma.emailOtp.findFirst({
       where: { email, purpose, consumedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: "desc" },
     });
     if (!otp || otp.attempts >= authLimits.maxOtpAttempts) {
-      return NextResponse.json({ error: "الرمز غير صالح أو انتهت صلاحيته. اطلب رمزاً جديداً." }, { status: 400 });
+      return NextResponse.json({ code: "VERIFY_EXPIRED", error: apiMessage(request, "VERIFY_EXPIRED") }, { status: 400 });
     }
     if (!verifyOtpHash(email, purpose, code, otp.codeHash)) {
       await prisma.emailOtp.updateMany({
         where: { id: otp.id, consumedAt: null, attempts: { lt: authLimits.maxOtpAttempts } },
         data: { attempts: { increment: 1 } },
       });
-      return NextResponse.json({ error: "الرمز غير صحيح." }, { status: 400 });
+      return NextResponse.json({ code: "VERIFY_INCORRECT", error: apiMessage(request, "VERIFY_INCORRECT") }, { status: 400 });
     }
 
     const user = await prisma.$transaction(async (tx) => {
@@ -66,11 +67,11 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "الرمز غير صالح أو استُخدم مسبقاً. اطلب رمزاً جديداً." }, { status: 400 });
+      return NextResponse.json({ code: "VERIFY_USED", error: apiMessage(request, "VERIFY_USED") }, { status: 400 });
     }
     await startSession(user.id);
     return NextResponse.json({ status: "VERIFIED" }, { status: 200, headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json({ error: "تعذر التحقق حالياً. حاول لاحقاً." }, { status: 503 });
+    return NextResponse.json({ code: "VERIFY_UNAVAILABLE", error: apiMessage(request, "VERIFY_UNAVAILABLE") }, { status: 503 });
   }
 }
