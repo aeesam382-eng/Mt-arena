@@ -8,6 +8,14 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+enum UserLanguage {
+  en
+  ar
+  hi
+  pt
+  de
+}
+
 enum UserStatus {
   PENDING
   ACTIVE
@@ -75,6 +83,7 @@ model User {
   dateOfBirth     DateTime?
   status          UserStatus          @default(PENDING)
   hidePresence    Boolean             @default(false)
+  preferredLanguage UserLanguage      @default(en)
   termsVersion    String?
   termsAcceptedAt DateTime?
   createdAt       DateTime            @default(now())

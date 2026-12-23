@@ -1,12 +1,23 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import "./globals.css";
 import PresenceHeartbeat from "@/components/presence-heartbeat";
+import LanguageProvider from "@/components/i18n/language-provider";
+import LanguageSwitcher from "@/components/i18n/language-switcher";
 import { getCurrentUser } from "@/lib/auth-session";
+import { isLanguage, type Language } from "@/lib/i18n";
+
 export const metadata: Metadata = {
  title: "MT ARENA | PLAY • COMPETE • EARN",
  description: "MT ARENA — Global Gaming Community & Creator Economy.",
 };
+export const dynamic = "force-dynamic";
+
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
  const user = await getCurrentUser();
- return <html lang="en" dir="ltr"><head><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/></head><body>{user ? <PresenceHeartbeat /> : null}{children}</body></html>;
+ const cookieLanguage = cookies().get("mtarena_language")?.value;
+ const language: Language = user?.preferredLanguage && isLanguage(user.preferredLanguage)
+   ? user.preferredLanguage
+   : isLanguage(cookieLanguage) ? cookieLanguage : "en";
+ return <html lang={language} dir={language === "ar" ? "rtl" : "ltr"}><head><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/></head><body><LanguageProvider initialLanguage={language}><LanguageSwitcher />{user ? <PresenceHeartbeat /> : null}{children}</LanguageProvider></body></html>;
 }
