@@ -7,9 +7,13 @@ import {
   type FormEvent,
 } from "react";
 
+import type { Language } from "@/lib/i18n";
+import { uiCopy, type UiCopyKey } from "@/lib/ui-copy";
+
 import AvatarCropper from "./avatar-cropper";
 
 type Props = {
+  language: Language;
   communitySlug: string;
   initialInGameName: string;
   hasAvatar: boolean;
@@ -25,10 +29,12 @@ const ACCEPTED_IMAGE_TYPES = [
 ] as const;
 
 export default function PlayerProfileEditor({
+  language,
   communitySlug,
   initialInGameName,
   hasAvatar,
 }: Props) {
+  const t = (key: UiCopyKey) => uiCopy(language, key);
   const router = useRouter();
 
   const [inGameName, setInGameName] = useState(initialInGameName);
@@ -52,7 +58,7 @@ export default function PlayerProfileEditor({
     const normalizedName = inGameName.trim();
 
     if (!normalizedName || normalizedName.length > 40) {
-      setError("أدخل اسمًا داخل اللعبة من 1 إلى 40 حرفًا.");
+      setError(t("nameValidation"));
       return;
     }
 
@@ -68,12 +74,12 @@ export default function PlayerProfileEditor({
       const result = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(result?.error || "تعذر حفظ اسم اللاعب.");
+        throw new Error(result?.error || t("nameSaveError"));
       }
 
       setInGameName(normalizedName);
       router.refresh();
-      setMessage("تم حفظ اسم اللاعب داخل اللعبة.");
+      setMessage(t("nameSaved"));
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -101,7 +107,7 @@ export default function PlayerProfileEditor({
         file.type as (typeof ACCEPTED_IMAGE_TYPES)[number],
       )
     ) {
-      setError("الصيغ المدعومة هي JPEG وPNG وWebP فقط.");
+      setError(t("imageTypes"));
       return;
     }
 
@@ -109,7 +115,7 @@ export default function PlayerProfileEditor({
       file.size < 1 ||
       file.size > MAX_SOURCE_AVATAR_BYTES
     ) {
-      setError("يجب ألا يتجاوز حجم الصورة الأصلية 10 ميجابايت.");
+      setError(t("imageSize"));
       return;
     }
 
@@ -122,12 +128,12 @@ export default function PlayerProfileEditor({
     setError("");
 
     if (blob.size < 1 || blob.size > MAX_AVATAR_BYTES) {
-      setError("يجب ألا يتجاوز حجم الصورة بعد القص 1 ميجابايت.");
+      setError(t("croppedSize"));
       return;
     }
 
     if (blob.type !== "image/jpeg") {
-      setError("صيغة الصورة الناتجة غير مدعومة. يرجى إعادة القص.");
+      setError(t("imageFormat"));
       return;
     }
 
@@ -155,7 +161,7 @@ export default function PlayerProfileEditor({
 
       if (!response.ok) {
         throw new Error(
-          result?.error || "تعذر رفع الصورة الشخصية.",
+          result?.error || t("avatarUploadError"),
         );
       }
 
@@ -164,12 +170,12 @@ export default function PlayerProfileEditor({
       setCropFile(null);
 
       router.refresh();
-      setMessage("تم تحديث الصورة الشخصية.");
+      setMessage(t("avatarUpdated"));
     } catch (caught) {
       setError(
         caught instanceof Error
           ? caught.message
-          : "حدث خطأ غير متوقع.",
+          : t("unexpected"),
       );
     } finally {
       setUploadingAvatar(false);
@@ -186,14 +192,16 @@ export default function PlayerProfileEditor({
 
   return (
     <section
+      lang={language}
+      dir={language === "ar" ? "rtl" : "ltr"}
       aria-labelledby="player-editor-title"
       className="player-profile-editor"
     >
-      <h2 id="player-editor-title">تعديل ملف اللاعب</h2>
+      <h2 id="player-editor-title">{t("editPlayerProfile")}</h2>
 
       <form onSubmit={saveProfile}>
         <label htmlFor="player-in-game-name">
-          اسم اللاعب داخل اللعبة
+          {t("inGameName")}
         </label>
 
         <input
@@ -211,21 +219,17 @@ export default function PlayerProfileEditor({
           type="submit"
           disabled={savingName || uploadingAvatar}
         >
-          {savingName ? "جارٍ الحفظ…" : "حفظ الاسم"}
+          {savingName ? t("saving") : t("saveName")}
         </button>
       </form>
 
       <div>
         <label htmlFor="player-avatar">
-          الصورة الشخصية
+          {t("avatar")}
         </label>
 
         <p>
-          اختر صورة بصيغة JPEG أو PNG أو WebP، ثم حرّكها
-          وكبّرها داخل الإطار الدائري قبل اعتمادها.
-          الحد الأقصى لحجم الصورة الأصلية 10 ميجابايت،
-          والصورة النهائية 512×512 بكسل وبحجم لا يتجاوز
-          1 ميجابايت.
+          {t("avatarHelp")}
         </p>
 
         <input
@@ -240,6 +244,7 @@ export default function PlayerProfileEditor({
         {showAvatarCropper && cropFile && (
           <div className="mt-4">
             <AvatarCropper
+              language={language}
               initialFile={cropFile}
               onCropped={uploadCroppedAvatar}
               onCancel={cancelAvatarCrop}
@@ -249,13 +254,13 @@ export default function PlayerProfileEditor({
 
         {uploadingAvatar && (
           <p role="status">
-            جارٍ رفع الصورة الشخصية…
+            {t("uploadingAvatar")}
           </p>
         )}
 
         {(hasAvatar || avatarSelected) && (
           <p>
-            توجد صورة شخصية مرتبطة بهذا الملف.
+            {t("avatarLinked")}
           </p>
         )}
       </div>
