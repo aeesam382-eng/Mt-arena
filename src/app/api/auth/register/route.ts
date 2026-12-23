@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const TERMS_VERSION = "2026-12-19";
 const MINIMUM_AGE = 16;
 
-async function accepted(request: NextRequest) {
+async function accepted() {
   return NextResponse.json({ ...REGISTRATION_REQUEST_ACCEPTED, message: await apiMessage("REGISTRATION_REQUEST_ACCEPTED") }, {
     status: 200,
     headers: { "Cache-Control": "no-store" },
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
 
     // Keep every already-registered state indistinguishable from an accepted request.
     if (existing?.status === "ACTIVE" || existing?.status === "SUSPENDED" || existing?.status === "DELETED") {
-      return accepted(request);
+      return accepted();
     }
 
     phase = "otp_prepare";
