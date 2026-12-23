@@ -1,5 +1,5 @@
-import type { NextRequest } from "next/server";
-import { isLanguage, type Language } from "@/lib/i18n";
+import { getRequestLanguage } from "@/lib/request-language";
+import type { Language } from "@/lib/i18n";
 
 const messages: Record<Language, Record<string,string>> = {
  en: {
@@ -34,8 +34,7 @@ const messages: Record<Language, Record<string,string>> = {
  }
 };
 
-export function apiMessage(request: NextRequest, code: string): string {
- const raw=request.cookies.get("mtarena_language")?.value;
- const language:Language=isLanguage(raw)?raw:"en";
+export async function apiMessage(code: string): Promise<string> {
+ const language = await getRequestLanguage();
  return messages[language][code] ?? messages.en[code] ?? messages.en.REGISTRATION_UNAVAILABLE;
 }
