@@ -1,0 +1,160 @@
+name: Deploy staging database migrations
+
+on:
+  push:
+    branches:
+      - staging
+    paths:
+      - .github/workflows/deploy-staging-migrations.yml
+      - prisma/migrations/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mt-arena-staging-migrations
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Verify staging-only target
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Reject any ref other than staging
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_REF}" != "refs/heads/staging" ]]; then
+            echo "::error::This workflow is restricted to the staging branch."
+            exit 1
+          fi
+
+          echo "PASS: workflow ref is refs/heads/staging."
+          echo "PASS: deployment job may proceed to the staging environment review gate."
+
+  deploy:
+    name: Deploy migrations to Neon staging
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    environment:
+      name: staging
+
+    steps:
+      - name: Checkout triggering commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify both database endpoints
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          set -euo pipefail
+
+          node <<'NODE'
+          const expected =
+            "ep-weathered-credit-bhnuahes.c-10.eu-central-1.aws.neon.tech";
+
+          function normalizedHostname(name, value) {
+            if (!value) {
+              throw new Error(`${name} is missing.`);
+            }
+
+            let hostname;
+
+            try {
+              hostname = new URL(value).hostname.toLowerCase();
+            } catch {
+              throw new Error(`${name} is not a valid URL.`);
+            }
+
+            return hostname.replace(
+              /^([^.]+)-pooler(?=\.)/,
+              "$1"
+            );
+          }
+
+          try {
+            const databaseHost = normalizedHostname(
+              "DATABASE_URL",
+              process.env.DATABASE_URL
+            );
+
+            const directHost = normalizedHostname(
+              "DIRECT_URL",
+              process.env.DIRECT_URL
+            );
+
+            if (
+              databaseHost !== expected ||
+              directHost !== expected ||
+              databaseHost !== directHost
+            ) {
+              throw new Error("Database endpoint verification failed.");
+            }
+
+            console.log("Both approved staging endpoints verified.");
+          } catch (error) {
+            console.error(error.message);
+            process.exit(1);
+          }
+          NODE
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check migration status before deployment
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          set -euo pipefail
+
+          set +e
+          status_output="$(npx prisma migrate status 2>&1)"
+          status_code=$?
+          set -e
+
+          printf '%s\n' "$status_output"
+
+          if [[ "$status_code" -eq 0 ]]; then
+            echo "PASS: pre-deployment migration status check succeeded."
+          elif [[ "$status_code" -eq 1 ]] \
+            && grep -Fq "Following migrations have not yet been applied" <<< "$status_output" \
+            && ! grep -Eiq '(^|[^[:alpha:]])error([^[:alpha:]]|$)|failed|modified since|diverg|not found in prisma/migrations|P[0-9]{4}' <<< "$status_output"; then
+            echo "EXPECTED: pending migrations detected before deployment; continuing to the gated migration step."
+          else
+            echo "::error::Pre-deployment migration status failed for a reason other than expected pending migrations (exit code: $status_code)."
+            exit 1
+          fi
+
+      - name: Deploy migrations exactly once
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          set -euo pipefail
+          npx prisma migrate deploy
+
+      - name: Verify migration status after deployment
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          set -euo pipefail
+          npx prisma migrate status

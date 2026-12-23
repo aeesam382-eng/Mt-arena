@@ -1,24 +1,26 @@
 import Link from "next/link";
-import { MtIdShell } from "@/components/mt-id-shell";
-import styles from "../register/account.module.css";
+import VerifyForm from "../../verify/verify-form";
 
-export default function VerifyPage() {
+export const metadata = { title: "تأكيد البريد | MT ARENA" };
+
+export default function VerifyPage({ searchParams }: { searchParams?: { email?: string } }) {
+  const email = typeof searchParams?.email === "string" ? searchParams.email : "";
   return (
-    <MtIdShell
-      eyebrow="SECURE VERIFICATION"
-      title="تحقق من بريدك الإلكتروني"
-      description="ستظهر هنا خطوة إدخال رمز التحقق بعد ربط خدمة البريد والحماية."
-    >
-      <div className={styles.notice} role="status">
-        <strong>خدمة التحقق قيد البناء</strong>
-        <p>لا يوجد رمز صالح حالياً، ولا يتم إرسال أي بريد من هذه الصفحة. لن نعرض أو نسجل رموز التحقق في المتصفح.</p>
-      </div>
-      <div className={styles.steps}>
-        <span>الرمز: 6 أرقام</span>
-        <span>الصلاحية المستهدفة: 10 دقائق</span>
-        <span>محاولات محدودة مع حماية من التخمين</span>
-      </div>
-      <Link className={styles.link} href="/register">العودة إلى صفحة إنشاء الحساب</Link>
-    </MtIdShell>
+    <main className="auth-shell">
+      <header className="auth-top">
+        <Link className="brand" href="/">
+          <span className="brand-symbol" aria-hidden="true">M</span>
+          <span className="brand-copy"><strong>MT ARENA</strong><small>PLAY • COMPETE • EARN</small></span>
+        </Link>
+        <Link className="account-preview" href="/">الرئيسية</Link>
+      </header>
+      <section className="auth-card">
+        <div className="auth-steps"><span className="auth-step active" /><span className="auth-step active" /></div>
+        <p className="auth-kicker">EMAIL VERIFICATION</p>
+        <h1 className="auth-title">أكد بريدك الإلكتروني</h1>
+        <p className="auth-intro">أدخل الرمز الذي وصلك من MT ARENA. بعد نجاح التحقق سنفعّل حسابك وننشئ جلسة دخول آمنة.</p>
+        <VerifyForm initialEmail={email} />
+      </section>
+    </main>
   );
 }

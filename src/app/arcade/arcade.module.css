@@ -1,0 +1,16 @@
+.page { min-height: 100svh; padding: clamp(22px, 5vw, 64px); color: #f5f7fc; background: radial-gradient(ellipse at 75% 22%, #7441a533, transparent 38%), #080d18; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.header span, .hero > small, .game > small { color: #aab7ca; font-size: 10px; letter-spacing: .14em; }
+.back, .footer a { color: #f3cf65; text-decoration: none; }
+.hero { max-width: 850px; padding: clamp(60px, 11vw, 125px) 0 55px; }
+.hero > small { color: #bca0ff; }
+.hero h1 { margin: 16px 0; color: #f3cf65; font: 800 clamp(34px, 7vw, 76px)/1.1 Orbitron, Rajdhani, sans-serif; }
+.hero p { max-width: 650px; color: #b8c3d4; font-size: 17px; line-height: 1.8; }
+.notice { display: inline-block; margin-top: 18px; padding: 10px 13px; border: 1px solid #a27aff66; border-radius: 7px; color: #d0b4ff; font-size: 10px; letter-spacing: .1em; }
+.games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.game { min-height: 190px; padding: 22px; border: 1px solid #ffffff1b; border-radius: 13px; background: linear-gradient(145deg, #171d31, #0d1422); }
+.game h2 { margin: 25px 0 10px; color: #f3cf65; font-size: 19px; }
+.game p { color: #aab7ca; font-size: 13px; line-height: 1.6; }
+.game b { display: inline-block; margin-top: 10px; color: #bca0ff; font-size: 10px; letter-spacing: .12em; }
+.footer { margin-top: 55px; padding-top: 20px; border-top: 1px solid #ffffff18; }
+@media (max-width: 760px) { .games { grid-template-columns: 1fr; } .header { align-items: flex-start; flex-direction: column; } }

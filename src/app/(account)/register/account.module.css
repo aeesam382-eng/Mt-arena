@@ -15,7 +15,6 @@
   font-size: 12px;
 }
 .link { display: inline-block; margin-top: 5px; color: #facc15; font-size: 12px; }
-.link:hover { text-decoration: underline; }
 .profileHead { display: flex; align-items: center; gap: 13px; margin-bottom: 20px; }
 .avatar {
   width: 54px; height: 54px; display: grid; place-items: center;
