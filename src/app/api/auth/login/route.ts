@@ -6,9 +6,9 @@ import { apiMessage } from "@/lib/api-localized-messages";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function received(request: NextRequest) {
+async function received(request: NextRequest) {
   return NextResponse.json(
-    { status: "REQUEST_RECEIVED", message: apiMessage(request, "LOGIN_REQUEST_RECEIVED") },
+    { status: "REQUEST_RECEIVED", message: await apiMessage("LOGIN_REQUEST_RECEIVED") },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     email = normalizeEmail(String(body.email ?? ""));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-      return NextResponse.json({ code: "INVALID_EMAIL", error: apiMessage(request, "INVALID_EMAIL") }, { status: 400 });
+      return NextResponse.json({ code: "INVALID_EMAIL", error: await apiMessage("INVALID_EMAIL") }, { status: 400 });
     }
 
     const ip = request.headers.get("x-real-ip") ?? "unknown";
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       enforceRateLimit(`login-ip:${ip}`, 20, 15 * 60),
     ]);
     if (!emailAllowed || !ipAllowed) {
-      return NextResponse.json({ code: "TOO_MANY_ATTEMPTS", error: apiMessage(request, "TOO_MANY_ATTEMPTS") }, { status: 429, headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ code: "TOO_MANY_ATTEMPTS", error: await apiMessage("TOO_MANY_ATTEMPTS") }, { status: 429, headers: { "Cache-Control": "no-store" } });
     }
 
     const user = await prisma.user.findFirst({
