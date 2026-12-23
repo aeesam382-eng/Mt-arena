@@ -2,8 +2,12 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useLanguage } from "@/components/i18n/language-provider";
+import { uiCopy } from "@/lib/ui-copy";
 
 export default function VerifyForm({ initialEmail }: { initialEmail: string }) {
+  const { language } = useLanguage();
+  const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,14 +25,14 @@ export default function VerifyForm({ initialEmail }: { initialEmail: string }) {
         body: JSON.stringify({ email, code, purpose: "REGISTER" }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "تعذر التحقق من الرمز.");
-      if (result.status !== "VERIFIED") throw new Error("لم يتم تأكيد الحساب. اطلب رمزاً جديداً.");
+      if (!response.ok) throw new Error(result.error || t("verifyError"));
+      if (result.status !== "VERIFIED") throw new Error(t("verifyError"));
       setVerified(true);
-      setMessage("تم التحقق من بريدك وتفعيل حسابك بنجاح.");
+      setMessage(t("verifySuccess"));
       window.location.assign("/");
     } catch (caught) {
       setError(true);
-      setMessage(caught instanceof Error ? caught.message : "حدث خطأ غير متوقع.");
+      setMessage(caught instanceof Error ? caught.message : t("unexpected"));
     } finally { setBusy(false); }
   }
 
@@ -39,17 +43,17 @@ export default function VerifyForm({ initialEmail }: { initialEmail: string }) {
   return (
     <form onSubmit={submit}>
       <div className="auth-field auth-field-full">
-        <label htmlFor="verify-email">البريد الإلكتروني</label>
+        <label htmlFor="verify-email">{t("email")}</label>
         <input id="verify-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={254} dir="ltr" autoComplete="email" />
       </div>
       <div className="auth-field auth-field-full" style={{ marginTop: 18 }}>
-        <label htmlFor="verify-code">رمز التحقق المكوّن من 6 أرقام</label>
+        <label htmlFor="verify-code">{t("code")}</label>
         <input id="verify-code" className="verify-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required placeholder="000000" />
-        <span className="auth-hint">صلاحية الرمز 10 دقائق. لا تشاركه مع أي شخص.</span>
+        <span className="auth-hint">{t("codePrivacy")}</span>
       </div>
-      <button className="auth-submit" style={{ marginTop: 22 }} type="submit" disabled={busy || code.length !== 6}>{busy ? "جارٍ التحقق..." : "تأكيد البريد وتفعيل الحساب"}</button>
+      <button className="auth-submit" style={{ marginTop: 22 }} type="submit" disabled={busy || code.length !== 6}>{busy ? t("verifying") : t("verifySubmit")}</button>
       {message && <p className={`auth-message ${error ? "error" : "success"}`} role="alert">{message}</p>}
-      <div className="auth-foot"><Link href="/register">العودة إلى التسجيل</Link><Link href="/">الرئيسية</Link></div>
+      <div className="auth-foot"><Link href="/register">{t("goRegister")}</Link><Link href="/">{t("home")}</Link></div>
     </form>
   );
 }

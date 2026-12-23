@@ -1,8 +1,12 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useLanguage } from "@/components/i18n/language-provider";
+import { uiCopy } from "@/lib/ui-copy";
 
 export default function LoginForm() {
+  const { language } = useLanguage();
+  const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"EMAIL" | "CODE">("EMAIL");
@@ -20,12 +24,12 @@ export default function LoginForm() {
         body: JSON.stringify({ email }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "تعذر معالجة الطلب. حاول لاحقاً.");
+      if (!response.ok) throw new Error(result.error || t("loginError"));
       setStep("CODE");
-      setMessage(result.message || "إذا كان البريد مرتبطاً بحساب مفعّل، فسيصلك رمز الدخول خلال قليل.");
+      setMessage(result.message || t("codeHint"));
     } catch (caught) {
       setError(true);
-      setMessage(caught instanceof Error ? caught.message : "تعذر معالجة الطلب.");
+      setMessage(caught instanceof Error ? caught.message : t("loginError"));
     } finally { setBusy(false); }
   }
 
@@ -39,13 +43,11 @@ export default function LoginForm() {
         body: JSON.stringify({ email, code, purpose: "LOGIN" }),
       });
       const result = await response.json();
-      if (!response.ok || result.status !== "VERIFIED") {
-        throw new Error("تعذر التحقق من الرمز. تأكد منه أو اطلب رمزاً جديداً.");
-      }
+      if (!response.ok || result.status !== "VERIFIED") throw new Error(t("verifyError"));
       window.location.assign("/");
     } catch (caught) {
       setError(true);
-      setMessage(caught instanceof Error ? caught.message : "تعذر التحقق من الرمز.");
+      setMessage(caught instanceof Error ? caught.message : t("verifyError"));
       setBusy(false);
     }
   }
@@ -53,22 +55,22 @@ export default function LoginForm() {
   return (
     <form onSubmit={step === "EMAIL" ? requestCode : verifyCode}>
       <div className="auth-field auth-field-full">
-        <label htmlFor="login-email">البريد الإلكتروني</label>
+        <label htmlFor="login-email">{t("email")}</label>
         <input id="login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={254} dir="ltr" autoComplete="email" disabled={step === "CODE"} />
       </div>
       {step === "CODE" && (
         <div className="auth-field auth-field-full" style={{ marginTop: 18 }}>
-          <label htmlFor="login-code">رمز الدخول المكوّن من 6 أرقام</label>
+          <label htmlFor="login-code">{t("code")}</label>
           <input id="login-code" className="verify-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required placeholder="000000" />
-          <span className="auth-hint">إذا كان البريد لحساب مفعّل، أدخل الرمز الذي وصلك. صلاحية الرمز 10 دقائق.</span>
+          <span className="auth-hint">{t("codeHint")}</span>
         </div>
       )}
       <button className="auth-submit" style={{ marginTop: 22 }} type="submit" disabled={busy || (step === "CODE" && code.length !== 6)}>
-        {busy ? "يرجى الانتظار..." : step === "EMAIL" ? "إرسال رمز الدخول" : "تأكيد الرمز وتسجيل الدخول"}
+        {busy ? t("wait") : step === "EMAIL" ? t("sendCode") : t("verifyLogin")}
       </button>
       {step === "CODE" && (
         <button className="auth-submit" style={{ marginTop: 10, background: "transparent", border: "1px solid rgb(250 204 21 / 35%)", color: "#facc15" }} type="button" disabled={busy} onClick={() => { setStep("EMAIL"); setCode(""); setMessage(""); }}>
-          تغيير البريد الإلكتروني
+          {t("changeEmail")}
         </button>
       )}
       {message && <p className={`auth-message ${error ? "error" : "success"}`} role="status">{message}</p>}
