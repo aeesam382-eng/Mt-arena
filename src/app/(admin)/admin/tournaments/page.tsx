@@ -3,8 +3,8 @@ import styles from "../admin.module.css";
 import { getRequestLanguage } from "@/lib/request-language";
 import { uiCopy } from "@/lib/ui-copy";
 
-export default function TournamentAdminPage() {
-  const language = getRequestLanguage();
+export default async function TournamentAdminPage() {
+  const language = await getRequestLanguage();
   const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
   const rows = [
     { name: "tournamentName", state: "tournamentDraft", stateClass: "draft" },
