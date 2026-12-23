@@ -42,7 +42,7 @@ export async function getCurrentUser() {
     },
     select: {
       user: {
-        select: { id: true, email: true, displayName: true, phone: true, countryCode: true, status: true, hidePresence: true },
+        select: { id: true, email: true, displayName: true, phone: true, countryCode: true, status: true, hidePresence: true, preferredLanguage: true },
       },
     },
   });
