@@ -10,16 +10,16 @@ export const dynamic = "force-dynamic";
 const TERMS_VERSION = "2026-12-19";
 const MINIMUM_AGE = 16;
 
-function accepted(request: NextRequest) {
-  return NextResponse.json({ ...REGISTRATION_REQUEST_ACCEPTED, message: apiMessage(request, "LOGIN_REQUEST_RECEIVED") }, {
+async function accepted(request: NextRequest) {
+  return NextResponse.json({ ...REGISTRATION_REQUEST_ACCEPTED, message: await apiMessage("LOGIN_REQUEST_RECEIVED") }, {
     status: 200,
     headers: { "Cache-Control": "no-store" },
   });
 }
 
-function unavailable(request: NextRequest, reference: string) {
+async function unavailable(request: NextRequest, reference: string) {
   return NextResponse.json(
-    { code: "REGISTRATION_UNAVAILABLE", error: apiMessage(request, "REGISTRATION_UNAVAILABLE"), reference },
+    { code: "REGISTRATION_UNAVAILABLE", error: await apiMessage("REGISTRATION_UNAVAILABLE"), reference },
     { status: 503, headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
       body = await request.json() as Record<string, unknown>;
     } catch {
       return NextResponse.json(
-        { code: "INVALID_REGISTRATION_DATA", error: apiMessage(request, "INVALID_REGISTRATION_DATA") },
+        { code: "INVALID_REGISTRATION_DATA", error: await apiMessage("INVALID_REGISTRATION_DATA") },
         { status: 400, headers: { "Cache-Control": "no-store" } },
       );
     }
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     phase = "turnstile";
     if (!await verifyTurnstile(turnstileToken, request.headers.get("x-real-ip"))) {
       return NextResponse.json(
-        { code: "TURNSTILE_FAILED", error: apiMessage(request, "TURNSTILE_FAILED") },
+        { code: "TURNSTILE_FAILED", error: await apiMessage("TURNSTILE_FAILED") },
         { status: 400, headers: { "Cache-Control": "no-store" } },
       );
     }
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     phase = "rate_limit";
     if (!await enforceRateLimit("register-email:" + email, 3, 3600)) {
       return NextResponse.json(
-        { code: "REGISTRATION_RATE_LIMITED", error: apiMessage(request, "REGISTRATION_RATE_LIMITED") },
+        { code: "REGISTRATION_RATE_LIMITED", error: await apiMessage("REGISTRATION_RATE_LIMITED") },
         { status: 429, headers: { "Cache-Control": "no-store" } },
       );
     }
