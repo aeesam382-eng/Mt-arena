@@ -11,7 +11,7 @@ const TERMS_VERSION = "2026-12-19";
 const MINIMUM_AGE = 16;
 
 async function accepted(request: NextRequest) {
-  return NextResponse.json({ ...REGISTRATION_REQUEST_ACCEPTED, message: await apiMessage("LOGIN_REQUEST_RECEIVED") }, {
+  return NextResponse.json({ ...REGISTRATION_REQUEST_ACCEPTED, message: await apiMessage("REGISTRATION_REQUEST_ACCEPTED") }, {
     status: 200,
     headers: { "Cache-Control": "no-store" },
   });
@@ -56,18 +56,18 @@ export async function POST(request: NextRequest) {
     const turnstileToken = String(body.turnstileToken ?? "");
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." }, { status: 400 });
+      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: await apiMessage("INVALID_REGISTRATION_DATA") }, { status: 400 });
     }
     if (displayName.length < 2 || displayName.length > 40 || !/^\+[1-9]\d{7,14}$/.test(phone)) {
-      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." }, { status: 400 });
+      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: await apiMessage("INVALID_REGISTRATION_DATA") }, { status: 400 });
     }
     if (!/^[A-Z]{2}$/.test(countryCode) || !Number.isFinite(dateOfBirth.getTime())) {
-      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." }, { status: 400 });
+      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: await apiMessage("INVALID_REGISTRATION_DATA") }, { status: 400 });
     }
     const ageCutoff = new Date();
     ageCutoff.setFullYear(ageCutoff.getFullYear() - MINIMUM_AGE);
     if (dateOfBirth > ageCutoff || dateOfBirth < new Date("1900-01-01") || body.termsAccepted !== true) {
-      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: "راجع البيانات المدخلة وحاول مجدداً." }, { status: 400 });
+      return NextResponse.json({ code: "INVALID_REGISTRATION_DATA", error: await apiMessage("INVALID_REGISTRATION_DATA") }, { status: 400 });
     }
 
     phase = "turnstile";
