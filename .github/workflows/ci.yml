@@ -102,3 +102,12 @@ jobs:
           AUTH_OTP_SECRET: ci-only-dummy-auth-otp-secret-not-for-production
           AUTH_RATE_LIMIT_MODE: ci-memory
         run: npm run test:e2e
+
+      - name: Upload MT ARENA visual review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mt-arena-visual-review
+          path: artifacts/visual-review/*.png
+          if-no-files-found: error
+          retention-days: 7
