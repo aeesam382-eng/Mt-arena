@@ -1,36 +1,22 @@
 import Link from "next/link";
 import styles from "./arcade.module.css";
-
-const games = [
-  ["01", "NEON STRIKE", "A short-form reflex challenge."],
-  ["02", "SORT ARENA", "A quick pattern and sorting challenge."],
-  ["03", "NEON RUN", "An original arcade running experience."],
-] as const;
+import { getRequestLanguage } from "@/lib/request-language";
+import { uiCopy } from "@/lib/ui-copy";
 
 export default function ArcadePage() {
+  const language = getRequestLanguage();
+  const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
+  const games = [
+    ["01", "NEON STRIKE", "arcadeGame1"],
+    ["02", "SORT ARENA", "arcadeGame2"],
+    ["03", "NEON RUN", "arcadeGame3"],
+  ] as const;
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <Link href="/" className={styles.back}>← Back to MT ARENA</Link>
-        <span>MT ARENA / ORIGINAL EXPERIENCES</span>
-      </header>
-      <section className={styles.hero}>
-        <small>MT ARCADE · PREVIEW</small>
-        <h1>PLAY THE ORIGINALS.</h1>
-        <p>MT Arcade is the home of original mini-game experiences created for the MT ARENA community.</p>
-        <span className={styles.notice}>ARCADE PREVIEW · GAMES NOT YET AVAILABLE</span>
-      </section>
-      <section className={styles.games} aria-label="Planned arcade games">
-        {games.map(([number, name, description]) => (
-          <article className={styles.game} key={name}>
-            <small>{number} / ORIGINAL MT GAME</small>
-            <h2>{name}</h2>
-            <p>{description}</p>
-            <b>COMING SOON</b>
-          </article>
-        ))}
-      </section>
-      <footer className={styles.footer}><Link href="/">Return to lobby</Link></footer>
+    <main className={styles.page} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
+      <header className={styles.header}><Link href="/" className={styles.back}>← {t("arcadeBack")}</Link><span>MT ARENA / ORIGINAL EXPERIENCES</span></header>
+      <section className={styles.hero}><small>{t("arcadeEyebrow")}</small><h1>{t("arcadeTitle")}</h1><p>{t("arcadeDesc")}</p><span className={styles.notice}>{t("arcadeNotice")}</span></section>
+      <section className={styles.games} aria-label={t("arcadeEyebrow")}>{games.map(([number,name,description])=><article className={styles.game} key={name}><small>{number} / ORIGINAL MT GAME</small><h2>{name}</h2><p>{t(description)}</p><b>{t("arcadeComing")}</b></article>)}</section>
+      <footer className={styles.footer}><Link href="/">{t("arcadeFooter")}</Link></footer>
     </main>
   );
 }

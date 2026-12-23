@@ -1,78 +1,46 @@
 import Link from "next/link";
 import styles from "./studio.module.css";
-
-const workflow = [
-  { number: "01", title: "مسودة", detail: "ابدأ فكرة أو احفظ محتوى قيد الكتابة.", status: "واجهة معاينة" },
-  { number: "02", title: "مراجعة المحتوى", detail: "فحص النص والصور والمقاطع قبل النشر.", status: "غير مفعّل" },
-  { number: "03", title: "النشر", detail: "لا يظهر المحتوى للأعضاء قبل الموافقة.", status: "غير مفعّل" },
-];
-
-const checklist = [
-  "عنوان واضح ووصف مناسب",
-  "حقوق استخدام الصور والمقاطع",
-  "الالتزام بإرشادات المجتمع",
-  "عدم تضمين روابط أو عروض مضللة",
-];
+import { getRequestLanguage } from "@/lib/request-language";
+import { uiCopy } from "@/lib/ui-copy";
 
 export default function StudioPage() {
+  const language = getRequestLanguage();
+  const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
+  const workflow = [
+    { number: "01", title: "studioDraft", detail: "studioDraftDesc", status: "studioPreview" },
+    { number: "02", title: "studioReview", detail: "studioReviewDesc", status: "studioNotConnected" },
+    { number: "03", title: "studioPublish", detail: "studioPublishDesc", status: "studioNotConnected" },
+  ] as const;
+  const checklist = ["studioRule1", "studioRule2", "studioRule3", "studioRule4"] as const;
   return (
-    <main className={styles.page}>
+    <main className={styles.page} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
       <header className={styles.header}>
         <Link href="/" className={styles.brand}><span className={styles.mark}>M</span><span><strong>MT ARENA</strong><small>CREATOR STUDIO</small></span></Link>
-        <nav className={styles.nav} aria-label="تنقل الاستوديو">
-          <Link href="/blog">استكشاف المحتوى</Link>
-          <Link href="/">الرئيسية</Link>
-        </nav>
+        <nav className={styles.nav} aria-label={t("studioEyebrow")}><Link href="/blog">{t("studioExplore")}</Link><Link href="/">{t("home")}</Link></nav>
       </header>
-
       <section className={styles.hero}>
-        <div>
-          <p className={styles.eyebrow}>MT STUDIO / CREATOR WORKSPACE</p>
-          <h1>حوّل أفكارك إلى محتوى يستحق المشاهدة.</h1>
-          <p className={styles.lead}>مساحة موحدة لتجهيز المقالات والصور والمقاطع، ثم إرسالها للمراجعة قبل ظهورها في مجتمع MT ARENA.</p>
-          <div className={styles.actions}>
-            <span className={styles.primaryAction}>إنشاء محتوى — معاينة فقط</span>
-            <Link className={styles.secondaryAction} href="/blog">عرض المدونة <span aria-hidden="true">←</span></Link>
-          </div>
+        <div><p className={styles.eyebrow}>{t("studioEyebrow")}</p><h1>{t("studioTitle")}</h1><p className={styles.lead}>{t("studioDesc")}</p>
+          <div className={styles.actions}><span className={styles.primaryAction}>{t("studioEditor")} — {t("studioPreview")}</span><Link className={styles.secondaryAction} href="/blog">{t("studioExplore")} <span aria-hidden="true">←</span></Link></div>
         </div>
-        <aside className={styles.heroCard}>
-          <span className={styles.cardLabel}>CREATOR STATUS</span>
-          <strong>مساحة تجريبية</strong>
-          <p>لا يتم حفظ المسودات أو رفع الملفات أو إرسالها للنشر في هذه المرحلة.</p>
-          <div className={styles.progress}><span /></div>
-          <small>جاهزية واجهة الاستوديو · معاينة</small>
-        </aside>
+        <aside className={styles.heroCard}><span className={styles.cardLabel}>CREATOR STATUS</span><strong>{t("studioPreview")}</strong><p>{t("studioNoSave")}</p><div className={styles.progress}><span /></div><small>{t("studioPreview")}</small></aside>
       </section>
-
       <section className={styles.section}>
-        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>CONTENT PIPELINE</p><h2>رحلة المحتوى</h2></div><p>خطوات واضحة تحافظ على جودة المحتوى وحقوق أصحابه.</p></div>
-        <div className={styles.workflow}>
-          {workflow.map((item) => <article className={styles.workflowCard} key={item.number}>
-            <span className={styles.number}>{item.number}</span><span className={styles.status}>{item.status}</span>
-            <h3>{item.title}</h3><p>{item.detail}</p>
-          </article>)}
-        </div>
+        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{t("studioPipeline")}</p><h2>{t("studioJourney")}</h2></div><p>{t("studioJourneyDesc")}</p></div>
+        <div className={styles.workflow}>{workflow.map(item=><article className={styles.workflowCard} key={item.number}><span className={styles.number}>{item.number}</span><span className={styles.status}>{t(item.status)}</span><h3>{t(item.title)}</h3><p>{t(item.detail)}</p></article>)}</div>
       </section>
-
       <section className={styles.workspace}>
         <div className={styles.editor}>
-          <div className={styles.editorTop}><div><p className={styles.eyebrow}>NEW CONTENT</p><h2>محرر المحتوى</h2></div><span className={styles.previewTag}>واجهة غير متصلة</span></div>
-          <label>عنوان المحتوى<input disabled placeholder="مثال: أفضل إعدادات الحساسية للمبتدئين" /></label>
-          <label>نوع المحتوى<select disabled defaultValue=""><option value="" disabled>اختر نوع المحتوى</option><option>مقال</option><option>صورة</option><option>فيديو قصير</option><option>دليل وإعدادات</option></select></label>
-          <label>وصف أو نص المحتوى<textarea disabled rows={5} placeholder="اكتب الفكرة أو ملخص المحتوى هنا..." /></label>
-          <div className={styles.uploadBox}><span aria-hidden="true">＋</span><strong>إضافة صورة أو مقطع</strong><small>رفع الملفات غير متاح في المعاينة الحالية</small></div>
-          <button className={styles.submit} type="button" disabled>حفظ المسودة وإرسالها للمراجعة</button>
-          <p className={styles.notice}>هذه عناصر تصميم فقط؛ لا تدخل بيانات حقيقية ولا ترفع ملفات في هذه المرحلة.</p>
+          <div className={styles.editorTop}><div><p className={styles.eyebrow}>{t("studioNewContent")}</p><h2>{t("studioEditor")}</h2></div><span className={styles.previewTag}>{t("studioNotConnected")}</span></div>
+          <label>{t("studioContentTitle")}<input disabled placeholder={t("studioContentTitle")} /></label>
+          <label>{t("studioContentType")}<select disabled defaultValue=""><option value="" disabled>{t("studioChooseType")}</option><option>{t("studioArticle")}</option><option>{t("studioImage")}</option><option>{t("studioVideo")}</option><option>{t("studioGuide")}</option></select></label>
+          <label>{t("studioContentBody")}<textarea disabled rows={5} placeholder={t("studioContentBody")} /></label>
+          <div className={styles.uploadBox}><span aria-hidden="true">＋</span><strong>{t("studioUpload")}</strong><small>{t("studioUploadDisabled")}</small></div>
+          <button className={styles.submit} type="button" disabled>{t("studioSaveDisabled")}</button>
+          <p className={styles.notice}>{t("studioNoRealData")}</p>
         </div>
-        <aside className={styles.guidelines}>
-          <p className={styles.eyebrow}>QUALITY CHECK</p><h2>قبل إرسال المحتوى</h2>
-          <p>تساعد هذه القائمة على تجهيز محتوى مفيد وآمن للمجتمع.</p>
-          <ul>{checklist.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul>
-          <Link href="/blog">شاهد أمثلة المحتوى <span aria-hidden="true">←</span></Link>
-        </aside>
+        <aside className={styles.guidelines}><p className={styles.eyebrow}>{t("studioQuality")}</p><h2>{t("studioBeforeSubmit")}</h2><p>{t("studioQualityDesc")}</p><ul>{checklist.map(key=><li key={key}><span aria-hidden="true">✓</span>{t(key)}</li>)}</ul><Link href="/blog">{t("studioSeeBlog")} <span aria-hidden="true">←</span></Link></aside>
       </section>
-
-      <footer className={styles.footer}><strong>MT ARENA</strong><span>CREATE WITH PURPOSE. PLAY WITH PASSION.</span><small>الاستوديو قيد التطوير — لا يوجد نشر فعلي حالياً.</small></footer>
+      <footer className={styles.footer}><strong>MT ARENA</strong><span>CREATE WITH PURPOSE. PLAY WITH PASSION.</span><small>{t("studioFooter")}</small></footer>
     </main>
   );
 }
