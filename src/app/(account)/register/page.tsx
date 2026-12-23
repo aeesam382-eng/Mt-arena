@@ -19,7 +19,7 @@ export default async function RegisterPage() {
       <header className="auth-top">
         <Link className="brand" href="/" aria-label="MT ARENA">
           <span className="brand-symbol" aria-hidden="true">M</span>
-          <span className="brand-copy"><strong>MT ARENA</strong><small>PLAY • COMPETE • EARN</small></span>
+          <span className="brand-copy"><strong>MT ARENA</strong><small>{uiCopy(language, "brandTagline")}</small></span>
         </Link>
         <LanguageSwitcher />
         <Link className="account-preview" href="/">{uiCopy(language, "backHome")}</Link>
