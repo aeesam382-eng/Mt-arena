@@ -6,7 +6,7 @@ import { apiMessage } from "@/lib/api-localized-messages";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function received(request: NextRequest) {
+async function received() {
   return NextResponse.json(
     { status: "REQUEST_RECEIVED", message: await apiMessage("LOGIN_REQUEST_RECEIVED") },
     { status: 200, headers: { "Cache-Control": "no-store" } },
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       where: { email, status: "ACTIVE", emailVerifiedAt: { not: null } },
       select: { id: true },
     });
-    if (!user) return received(request);
+    if (!user) return received();
 
     const otp = makeOtp(email, "LOGIN");
     await prisma.$transaction(async (tx) => {
@@ -56,9 +56,9 @@ export async function POST(request: NextRequest) {
         data: { consumedAt: new Date() },
       });
     }
-    return received(request);
+    return received();
   } catch {
     // Keep the response indistinguishable for registered and unregistered addresses.
-    return received(request);
+    return received();
   }
 }
