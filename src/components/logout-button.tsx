@@ -12,6 +12,6 @@ const messages:Record<Language,{logout:string;busy:string;error:string}> = {
 export default function LogoutButton() {
  const {language}=useLanguage();const t=messages[language];
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
- async function logout(){setBusy(true);setError("");try{const response=await fetch("/api/auth/logout",{method:"POST"});const result=await response.json();if(!response.ok||result.status!=="SIGNED_OUT")throw new Error(result.error||t.error);window.location.assign("/");}catch(caught){setError(caught instanceof Error?caught.message:t.error);setBusy(false);}}
+ async function logout(){setBusy(true);setError("");try{const response=await fetch("/api/auth/logout",{method:"POST"});const result=await response.json();if(!response.ok||result.status!=="SIGNED_OUT")throw new Error(t.error);window.location.assign("/");}catch{setError(t.error);setBusy(false);}}
  return <span className="logout-wrap"><button className="logout-button" type="button" onClick={logout} disabled={busy}>{busy?t.busy:t.logout}</button>{error&&<span className="logout-error" role="alert">{error}</span>}</span>;
 }
