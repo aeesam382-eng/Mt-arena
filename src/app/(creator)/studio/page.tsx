@@ -15,14 +15,14 @@ export default function StudioPage() {
   return (
     <main className={styles.page} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand}><span className={styles.mark}>M</span><span><strong>MT ARENA</strong><small>CREATOR STUDIO</small></span></Link>
+        <Link href="/" className={styles.brand}><span className={styles.mark}>M</span><span><strong>MT ARENA</strong><small>{t("studioBrandLabel")}</small></span></Link>
         <nav className={styles.nav} aria-label={t("studioEyebrow")}><Link href="/blog">{t("studioExplore")}</Link><Link href="/">{t("home")}</Link></nav>
       </header>
       <section className={styles.hero}>
         <div><p className={styles.eyebrow}>{t("studioEyebrow")}</p><h1>{t("studioTitle")}</h1><p className={styles.lead}>{t("studioDesc")}</p>
           <div className={styles.actions}><span className={styles.primaryAction}>{t("studioEditor")} — {t("studioPreview")}</span><Link className={styles.secondaryAction} href="/blog">{t("studioExplore")} <span aria-hidden="true">←</span></Link></div>
         </div>
-        <aside className={styles.heroCard}><span className={styles.cardLabel}>CREATOR STATUS</span><strong>{t("studioPreview")}</strong><p>{t("studioNoSave")}</p><div className={styles.progress}><span /></div><small>{t("studioPreview")}</small></aside>
+        <aside className={styles.heroCard}><span className={styles.cardLabel}>{t("studioStatusLabel")}</span><strong>{t("studioPreview")}</strong><p>{t("studioNoSave")}</p><div className={styles.progress}><span /></div><small>{t("studioPreview")}</small></aside>
       </section>
       <section className={styles.section}>
         <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{t("studioPipeline")}</p><h2>{t("studioJourney")}</h2></div><p>{t("studioJourneyDesc")}</p></div>
@@ -40,7 +40,7 @@ export default function StudioPage() {
         </div>
         <aside className={styles.guidelines}><p className={styles.eyebrow}>{t("studioQuality")}</p><h2>{t("studioBeforeSubmit")}</h2><p>{t("studioQualityDesc")}</p><ul>{checklist.map(key=><li key={key}><span aria-hidden="true">✓</span>{t(key)}</li>)}</ul><Link href="/blog">{t("studioSeeBlog")} <span aria-hidden="true">←</span></Link></aside>
       </section>
-      <footer className={styles.footer}><strong>MT ARENA</strong><span>CREATE WITH PURPOSE. PLAY WITH PASSION.</span><small>{t("studioFooter")}</small></footer>
+      <footer className={styles.footer}><strong>MT ARENA</strong><span>{t("studioTagline")}</span><small>{t("studioFooter")}</small></footer>
     </main>
   );
 }
