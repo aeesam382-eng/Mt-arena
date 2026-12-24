@@ -144,7 +144,7 @@ export default function AvatarCropper({
 
       if (!selectedFile) return;
 
-      if (!selectedFile.type.startsWith("image/")) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(selectedFile.type)) {
         setError(t("avatarInvalidFile"));
         return;
       }
@@ -160,7 +160,7 @@ export default function AvatarCropper({
       setError(null);
       setFile(selectedFile);
     },
-    [],
+    [language],
   );
 
   const handleImageLoad = useCallback(() => {
@@ -188,7 +188,7 @@ export default function AvatarCropper({
     });
 
     setError(null);
-  }, []);
+  }, [language]);
 
   const getCurrentScale = useCallback(() => {
     if (!dimensions) return 0;
@@ -348,6 +348,7 @@ export default function AvatarCropper({
     isProcessing,
     onCropped,
     position,
+    language,
   ]);
 
   return (
@@ -370,7 +371,7 @@ export default function AvatarCropper({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         onChange={handleFileChange}
         className="hidden"
         aria-label={t("avatarChoose")}
