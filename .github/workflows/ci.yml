@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, staging]
+    branches: [main, staging, feat/platform-i18n-foundation]
 
 permissions:
   contents: read
