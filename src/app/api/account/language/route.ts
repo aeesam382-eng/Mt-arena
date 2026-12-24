@@ -32,6 +32,23 @@ function jsonResponse(
 }
 
 export async function PATCH(request: NextRequest) {
+  const origin = request.headers.get("origin");
+
+  if (origin !== null) {
+    let originMatches = false;
+
+    try {
+      originMatches =
+        new URL(origin).origin === new URL(request.url).origin;
+    } catch {
+      originMatches = false;
+    }
+
+    if (!originMatches) {
+      return jsonResponse({ code: "INVALID_ORIGIN" }, 403);
+    }
+  }
+
   try {
     let body: unknown;
 
