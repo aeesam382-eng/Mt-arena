@@ -27,7 +27,7 @@ export default function JoinForm({
         body: JSON.stringify(isRegistrationOpen ? { playerId } : {}),
       });
       const result = await response.json() as { status?: string; error?: string };
-      if (!response.ok) throw new Error(result.error || t("joinError"));
+      if (!response.ok) throw new Error(t("joinError"));
       if (result.status === "WAITLISTED") setMessage(t("joinWaitlisted"));
       else if (result.status === "JOINED") setMessage(t("joinSuccess"));
       else setMessage(t("joinExists"));
