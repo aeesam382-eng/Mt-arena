@@ -54,7 +54,7 @@ export default async function PlayerProfilePage({ params }: { params: { slug: st
     <main className={styles.page} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
       <header className={styles.header}>
         <Link href={`/communities/${community.slug}`}>{t("playerReturnCommunity")}</Link>
-        <span>MT ARENA / PLAYER ID</span>
+        <span>MT ARENA / {t("playerId")}</span>
       </header>
 
       <section className={styles.card}>
@@ -86,7 +86,7 @@ export default async function PlayerProfilePage({ params }: { params: { slug: st
           </div>
           <div>
             <span>{t("joinedAt")}</span>
-            <strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(membership.joinedAt)}</strong>
+            <strong>{new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(membership.joinedAt)}</strong>
           </div>
         </div>
 
