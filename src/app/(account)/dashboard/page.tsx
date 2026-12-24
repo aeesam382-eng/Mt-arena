@@ -42,10 +42,10 @@ export default async function DashboardPage() {
   const membershipBySlug = new Map(memberships.map((item) => [item.community.slug, item.status]));
 
   const profileItems = [
-    [t("emailLabel"), user.email],
-    [t("phoneLabel"), user.phone],
-    [t("countryLabel"), user.countryCode],
-    [t("accountStatusLabel"), t("activeAccount")],
+    { id: "email", label: t("emailLabel"), value: user.email },
+    { id: "phone", label: t("phoneLabel"), value: user.phone },
+    { id: "country", label: t("countryLabel"), value: user.countryCode },
+    { id: "accountStatus", label: t("accountStatusLabel"), value: t("activeAccount") },
   ];
 
   return (
@@ -55,8 +55,8 @@ export default async function DashboardPage() {
         <div><strong>{user.displayName}</strong><span>{t("memberTag")}</span></div>
       </div>
       <div className={styles.profileGrid}>
-        {profileItems.map(([label, value]) => <div className={styles.profileItem} key={label}>
-          <span>{label}</span><strong dir={label === "رقم الهاتف" ? "ltr" : undefined} style={label === "رقم الهاتف" ? { textAlign: "left", unicodeBidi: "isolate", direction: "ltr" } : undefined}>{value || "—"}</strong>
+        {profileItems.map(({ id, label, value }) => <div className={styles.profileItem} key={id}>
+          <span>{label}</span><strong dir={id === "phone" ? "ltr" : undefined} style={id === "phone" ? { textAlign: "left", unicodeBidi: "isolate", direction: "ltr" } : undefined}>{value || "—"}</strong>
         </div>)}
       </div>
       <PresenceVisibilityControl initialHidden={user.hidePresence} />
