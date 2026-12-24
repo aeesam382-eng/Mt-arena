@@ -71,21 +71,15 @@ export default function PlayerProfileEditor({
         body: JSON.stringify({ inGameName: normalizedName }),
       });
 
-      const result = await response.json().catch(() => null);
-
       if (!response.ok) {
-        throw new Error(result?.error || t("nameSaveError"));
+        throw new Error(t("unexpected"));
       }
 
       setInGameName(normalizedName);
       router.refresh();
       setMessage(t("nameSaved"));
-    } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : t("unexpected"),
-      );
+    } catch {
+      setError(t("unexpected"));
     } finally {
       setSavingName(false);
     }
@@ -157,12 +151,8 @@ export default function PlayerProfileEditor({
         body,
       });
 
-      const result = await response.json().catch(() => null);
-
       if (!response.ok) {
-        throw new Error(
-          result?.error || t("avatarUploadError"),
-        );
+        throw new Error(t("unexpected"));
       }
 
       setAvatarSelected(true);
@@ -171,12 +161,8 @@ export default function PlayerProfileEditor({
 
       router.refresh();
       setMessage(t("avatarUpdated"));
-    } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : t("unexpected"),
-      );
+    } catch {
+      setError(t("unexpected"));
     } finally {
       setUploadingAvatar(false);
     }
