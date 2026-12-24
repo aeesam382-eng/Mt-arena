@@ -113,21 +113,21 @@ export async function cropAvatarImage(
   canvas.width = outputSize;
   canvas.height = outputSize;
 
-  const context = canvas.getContext("2d");
-
-  if (!context) {
-    throw new Error("AVATAR_CANVAS_UNAVAILABLE");
-  }
-
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
-
-  if (mimeType === "image/jpeg") {
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, outputSize, outputSize);
-  }
-
   try {
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      throw new Error("AVATAR_CANVAS_UNAVAILABLE");
+    }
+
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+
+    if (mimeType === "image/jpeg") {
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, outputSize, outputSize);
+    }
+
     context.drawImage(
       image,
       crop.x,
