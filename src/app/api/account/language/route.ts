@@ -1,22 +1,93 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth-session";
-import { isLanguage } from "@/lib/i18n";
+import { isLanguage, type Language } from "@/lib/i18n";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const LANGUAGE_COOKIE = "mtarena_language";
+const LANGUAGE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+function jsonResponse(
+  body: Record<string, string>,
+  status: number,
+  language?: Language,
+) {
+  const response = NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+
+  if (language) {
+    response.cookies.set(LANGUAGE_COOKIE, language, {
+      path: "/",
+      maxAge: LANGUAGE_COOKIE_MAX_AGE,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    });
+  }
+
+  return response;
+}
+
 export async function PATCH(request: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ status: "GUEST_PREFERENCE_SAVED" }, { status: 200, headers: { "Cache-Control": "no-store" } });
   try {
-    const body = await request.json() as { language?: unknown };
-    if (!isLanguage(body.language)) {
-      return NextResponse.json({ code: "INVALID_LANGUAGE" }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ code: "INVALID_LANGUAGE" }, 400);
     }
-    await prisma.$executeRaw`UPDATE "User" SET "preferredLanguage" = ${body.language}::"UserLanguage" WHERE "id" = ${user.id}`;
-    return NextResponse.json({ status: "LANGUAGE_SAVED" }, { status: 200, headers: { "Cache-Control": "no-store" } });
+
+    if (
+      body === null ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      return jsonResponse({ code: "INVALID_LANGUAGE" }, 400);
+    }
+
+    const languageValue = (body as { language?: unknown }).language;
+
+    if (!isLanguage(languageValue)) {
+      return jsonResponse({ code: "INVALID_LANGUAGE" }, 400);
+    }
+
+    const language = languageValue;
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return jsonResponse(
+        { status: "GUEST_PREFERENCE_SAVED" },
+        200,
+        language,
+      );
+    }
+
+    const updatedCount = await prisma.$executeRaw`
+      UPDATE "User"
+      SET "preferredLanguage" = ${language}::"UserLanguage"
+      WHERE "id" = ${user.id}
+    `;
+
+    if (updatedCount !== 1) {
+      return jsonResponse(
+        { code: "LANGUAGE_SAVE_FAILED" },
+        503,
+      );
+    }
+
+    return jsonResponse(
+      { status: "LANGUAGE_SAVED" },
+      200,
+      language,
+    );
   } catch {
-    return NextResponse.json({ code: "LANGUAGE_SAVE_FAILED" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    return jsonResponse(
+      { code: "LANGUAGE_SAVE_FAILED" },
+      503,
+    );
   }
 }
