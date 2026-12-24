@@ -26,7 +26,9 @@ export function registrationErrorMessage(code: string, status?: number, language
     EMAIL_DELIVERY_FAILED: uiCopy(language, "emailDeliveryFailed"),
     REGISTRATION_UNAVAILABLE: uiCopy(language, "registrationUnavailable"),
   };
-  if (localized[code]) return localized[code];
+  if (Object.prototype.hasOwnProperty.call(localized, code)) {
+    return localized[code];
+  }
   if (status === 429) return localized.REGISTRATION_RATE_LIMITED;
   if (status === 400) return localized.INVALID_REGISTRATION_DATA;
   return localized.REGISTRATION_UNAVAILABLE;
