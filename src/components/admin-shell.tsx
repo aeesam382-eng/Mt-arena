@@ -12,7 +12,9 @@ const navigation: { href: string; label: string; key: AdminSection }[] = [
   { href: "/admin/business", label: "adminBusiness", key: "business" },
   { href: "/admin/team", label: "adminTeam", key: "team" },
 ];
-export async function AdminShell({ active, eyebrow, title, description, children }: Props) {\n  const language = await getRequestLanguage();\n  const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
+export async function AdminShell({ active, eyebrow, title, description, children }: Props) {
+  const language = await getRequestLanguage();
+  const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
   return <main className={styles.page}>
     <aside className={styles.sidebar}>
       <Link href="/" className={styles.brand} aria-label={t("adminBackToArena")}><span className={styles.mark}>M</span><span><strong>MT ARENA</strong><small>{t("adminFooterLabel")}</small></span></Link>
