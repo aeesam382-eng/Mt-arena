@@ -93,7 +93,7 @@ test("registration helper clears its timeout after a successful request", async 
   const originalClearTimeout = globalThis.clearTimeout;
   let scheduledHandle: ReturnType<typeof setTimeout> | undefined;
   const clearedHandles: ReturnType<typeof setTimeout>[] = [];
-  let observedSignal: AbortSignal | null = null;
+  const observedSignal: { current: AbortSignal | null } = { current: null };
   let response: Response | undefined;
 
   globalThis.setTimeout = ((...args: Parameters<typeof setTimeout>) => {
@@ -111,7 +111,7 @@ test("registration helper clears its timeout after a successful request", async 
 
   try {
     response = await postRegistration(payload, async (_input, init) => {
-      observedSignal = init?.signal ?? null;
+      observedSignal.current = init?.signal ?? null;
       return new Response(JSON.stringify(REGISTRATION_REQUEST_ACCEPTED), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -127,8 +127,8 @@ test("registration helper clears its timeout after a successful request", async 
   expect(response?.status).toBe(200);
   expect(scheduledHandle).toBeDefined();
   expect(clearedHandles).toContain(scheduledHandle);
-  expect(observedSignal).not.toBeNull();
-  expect(observedSignal?.aborted).toBe(false);
+  expect(observedSignal.current).not.toBeNull();
+  expect(observedSignal.current?.aborted).toBe(false);
 });
 
 test("registration helper clears its timeout after a failed request", async () => {
@@ -136,7 +136,7 @@ test("registration helper clears its timeout after a failed request", async () =
   const originalClearTimeout = globalThis.clearTimeout;
   let scheduledHandle: ReturnType<typeof setTimeout> | undefined;
   const clearedHandles: ReturnType<typeof setTimeout>[] = [];
-  let observedSignal: AbortSignal | null = null;
+  const observedSignal: { current: AbortSignal | null } = { current: null };
   let rejection: unknown;
 
   globalThis.setTimeout = ((...args: Parameters<typeof setTimeout>) => {
@@ -154,7 +154,7 @@ test("registration helper clears its timeout after a failed request", async () =
 
   try {
     await postRegistration(payload, async (_input, init) => {
-      observedSignal = init?.signal ?? null;
+      observedSignal.current = init?.signal ?? null;
       throw new Error("simulated request failure");
     }, 5);
   } catch (error) {
@@ -169,8 +169,8 @@ test("registration helper clears its timeout after a failed request", async () =
   expect(rejection).toBeInstanceOf(Error);
   expect(scheduledHandle).toBeDefined();
   expect(clearedHandles).toContain(scheduledHandle);
-  expect(observedSignal).not.toBeNull();
-  expect(observedSignal?.aborted).toBe(false);
+  expect(observedSignal.current).not.toBeNull();
+  expect(observedSignal.current?.aborted).toBe(false);
 });
 
 test("registration helper aborts requests after the configured timeout", async () => {
