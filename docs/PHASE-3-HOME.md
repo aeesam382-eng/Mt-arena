@@ -2,7 +2,15 @@
 
 ## Scope
 - Responsive MT ARENA home experience for Next.js App Router.
-- Arabic RTL document layout and metadata.
+- Five-language platform support: English (default),
+  Arabic, Hindi, Portuguese, and German.
+- English, Hindi, Portuguese, and German use LTR;
+  Arabic uses RTL.
+- Account language preference takes priority during
+  initialization, and language changes from the interface
+  are persisted to the member account.
+- MT ARENA, MT ID, and MT Studio remain untranslated
+  product names in every supported language.
 - Header, anchor navigation, language indicator, and non-functional MT ID preview.
 - Hero section using the black/gold palette with restrained purple accents.
 - Product-area cards for multi-game communities, creators, and tournaments.
@@ -10,7 +18,13 @@
 - Responsive layout and reduced-motion preference support.
 
 ## Existing-path correction
-The repository currently contains `src/layout.tsx`, `src/page.tsx`, and `src/globals.css`. These are not the App Router route locations. This phase adds the correctly located files under `src/app/`. The old files are intentionally retained in this archive; do not delete them without a later cleanup review.
+The repository previously contained `src/layout.tsx`,
+`src/page.tsx`, and `src/globals.css` outside the App Router
+route locations. This phase uses the correctly located
+files under `src/app/`. The legacy `src/page.tsx` is a
+candidate for the final cleanup review and must not be
+treated as a required App Router route. Any deletion remains
+deferred until that cleanup review.
 
 ## Security and privacy
 - No user input, authentication endpoint, database query, or external tracking is introduced.
