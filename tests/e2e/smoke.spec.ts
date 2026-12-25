@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
 import { createSessionToken } from "../../src/lib/auth-security";
@@ -11,10 +11,11 @@ test("homepage defaults to English and can switch to Arabic RTL", async ({ page 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-  await page.locator("button.language-toggle").click();
+  await expect(page.getByRole("combobox")).toHaveCount(1);
+  await page.getByRole("combobox").selectOption("ar");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("button.language-toggle")).toBeVisible();
+  await expect(page.getByRole("combobox")).toBeVisible();
 });
 
 test("homepage shows all five game communities", async ({ page }) => {
@@ -43,12 +44,16 @@ test("homepage shows all five game communities", async ({ page }) => {
 test("registration form displays a persistent accessible security error", async ({ page }) => {
   await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js**", (route) => route.abort());
   await page.goto("/register");
-  await page.getByLabel("اسم اللاعب").fill("Test Player");
+  await page.getByLabel("اسم اللاعب").fill("QA Sample");
   const testEmail = uniqueTestEmail();
+  const testPhone = `+120255501${randomInt(0, 100).toString().padStart(2, "0")}`;
+  const testDateOfBirth = new Date();
+  testDateOfBirth.setFullYear(testDateOfBirth.getFullYear() - 20);
+  const testDateOfBirthValue = testDateOfBirth.toISOString().slice(0, 10);
   await page.getByLabel("البريد الإلكتروني").fill(testEmail);
-  await page.getByLabel("رقم الهاتف الدولي").fill("+12025550100");
-  await page.getByLabel("رمز الدولة").fill("NL");
-  await page.getByLabel("تاريخ الميلاد").fill("1995-01-01");
+  await page.getByLabel("رقم الهاتف الدولي").fill(testPhone);
+  await page.getByLabel("رمز الدولة").fill("US");
+  await page.getByLabel("تاريخ الميلاد").fill(testDateOfBirthValue);
   await page.getByLabel(/أوافق على شروط الاستخدام/).check();
   await page.getByRole("button", { name: "إنشاء الحساب وإرسال الرمز" }).click();
   const feedback = page.getByTestId("register-feedback");
@@ -122,7 +127,8 @@ test("login OTP verification returns the player to the homepage", async ({ page 
   const testEmail = uniqueTestEmail();
   await page.locator("#login-email").fill(testEmail);
   await page.getByRole("button", { name: "إرسال رمز الدخول" }).click();
-  await page.locator("#login-code").fill("123456");
+  const testOtp = randomInt(0, 1_000_000).toString().padStart(6, "0");
+  await page.locator("#login-code").fill(testOtp);
   await page.getByRole("button", { name: "تأكيد الرمز وتسجيل الدخول" }).click();
   await expect(page).toHaveURL("/");
 });
@@ -286,7 +292,7 @@ test("dashboard account header links retain intended colors without underline", 
       data: {
         email: `playwright-${randomUUID()}@example.test`,
         emailVerifiedAt: new Date(),
-        displayName: "CI Visual Test",
+        displayName: "QA Sample",
         status: "ACTIVE",
       },
     });
