@@ -267,7 +267,7 @@ test("PUBG community content and text prevent text selection", async ({ page }) 
   const heading = hero.getByRole("heading", { level: 1, name: "PUBG MOBILE" });
   const paragraph = hero.locator("p").first();
   await expect(heading).toBeVisible();
-  await expect(paragraph).toContainText("Your dedicated PUBG Mobile world.");
+  await expect(paragraph).toContainText("Your dedicated game world.");
   await expect(paragraph).toContainText("Community features are introduced gradually");
 
   const features = page.getByRole("region", { name: "Community features preview" });
