@@ -48,10 +48,12 @@ async function activityCounts(
   return {
     activeToday: unique(
       sessions
-        .filter((session) => session.lastSeenAt >= today)
+        .filter((session) => session.lastSeenAt !== null && session.lastSeenAt >= today)
         .map((session) => session.userId)
     ),
-    activeWeek: unique(sessions.map((session) => session.userId)),
+    activeWeek: unique(
+      sessions.filter((session) => session.lastSeenAt !== null).map((session) => session.userId)
+    ),
   };
 }
 
@@ -152,6 +154,10 @@ export async function getLobbyMetrics(): Promise<LobbyMetrics> {
   >();
 
   for (const session of communitySessions) {
+    if (session.lastSeenAt === null) {
+      continue;
+    }
+
     const activity = activityByUser.get(session.userId) ?? {
       activeToday: false,
       activeWeek: false,
@@ -187,10 +193,12 @@ export async function getLobbyMetrics(): Promise<LobbyMetrics> {
     onlineNow: unique(online.map((session) => session.userId)),
     activeToday: unique(
       weekSessions
-        .filter((session) => session.lastSeenAt >= today)
+        .filter((session) => session.lastSeenAt !== null && session.lastSeenAt >= today)
         .map((session) => session.userId)
     ),
-    activeWeek: unique(weekSessions.map((session) => session.userId)),
+    activeWeek: unique(
+      weekSessions.filter((session) => session.lastSeenAt !== null).map((session) => session.userId)
+    ),
     communities: result,
   };
 }
