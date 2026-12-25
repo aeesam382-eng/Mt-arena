@@ -260,7 +260,7 @@ test("valid large source image is cropped to 512x512 before avatar POST", async 
     buffer: Buffer.from(dataUrl.split(",")[1], "base64"),
   });
 
-  await expect(page.getByRole("region", { name: "قص الصورة الشخصية" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "تعديل الصورة الشخصية" })).toBeVisible();
   await expect(page.getByRole("button", { name: "اعتماد الصورة" })).toBeEnabled();
 
   // Selecting a source image must not upload it before crop approval.
@@ -302,7 +302,7 @@ test("fake image bytes fail in the cropper without an avatar POST", async ({ pag
     buffer: Buffer.from("this is not a PNG image"),
   });
 
-  await expect(page.getByRole("region", { name: "قص الصورة الشخصية" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "تعديل الصورة الشخصية" })).toBeVisible();
   await expect(page.locator('p[role="alert"]')).toHaveText("تعذر تحميل الصورة المختارة.");
   expect(uploadRequests).toBe(0);
 });
@@ -379,7 +379,7 @@ test("editor accepts an original image over 1 MiB and uploads only the compresse
     buffer: sourceBuffer,
   });
 
-  await expect(page.getByRole("region", { name: "قص الصورة الشخصية" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "تعديل الصورة الشخصية" })).toBeVisible();
   await expect(page.getByRole("button", { name: "اعتماد الصورة" })).toBeEnabled();
   expect(uploadRequests).toBe(0);
 
