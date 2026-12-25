@@ -72,6 +72,12 @@ export default function LanguageProvider({
       const controller = new AbortController();
       activeRequest.current = controller;
 
+      setLanguageState(selected);
+      window.localStorage.setItem("mtarena_language", selected);
+      document.documentElement.lang = selected;
+      document.documentElement.dir =
+        selected === "ar" ? "rtl" : "ltr";
+
       try {
         const response = await fetch("/api/account/language", {
           method: "PATCH",
@@ -84,15 +90,9 @@ export default function LanguageProvider({
           return;
         }
 
-        setLanguageState(selected);
-        window.localStorage.setItem("mtarena_language", selected);
-        document.documentElement.lang = selected;
-        document.documentElement.dir =
-          selected === "ar" ? "rtl" : "ltr";
-
         router.refresh();
       } catch {
-        // Keep the previous language when the request fails or is aborted.
+        // Keep the selected language locally if persistence fails.
       } finally {
         if (sequence === requestSequence.current) {
           activeRequest.current = null;
