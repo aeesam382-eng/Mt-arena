@@ -303,7 +303,7 @@ test("fake image bytes fail in the cropper without an avatar POST", async ({ pag
   });
 
   await expect(page.getByRole("region", { name: "تعديل الصورة الشخصية" })).toBeVisible();
-  await expect(page.locator('p[role="alert"]')).toHaveText("تعذر تحميل الصورة المختارة.");
+  await expect(page.locator('p[role="alert"]')).toHaveText("تعذر قراءة أبعاد الصورة.");
   expect(uploadRequests).toBe(0);
 });
 
