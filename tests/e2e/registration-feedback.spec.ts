@@ -28,7 +28,7 @@ test("registration error messages are mapped to safe Arabic feedback", () => {
   expect(registrationErrorMessage("REGISTRATION_UNAVAILABLE", 503, "ar"))
     .toContain("حالياً");
   expect(registrationErrorMessage("UNKNOWN_INTERNAL_CODE", 500, "ar"))
-    .toBe("تعذر إكمال الطلب حالياً. حاول لاحقاً.");
+    .toBe("تعذر إكمال التسجيل حالياً. حاول لاحقاً.");
 });
 
 test("registration error messages return localized safe feedback in all supported languages", () => {
