@@ -107,7 +107,7 @@ export default function RegisterForm() {
 
       if (!response.ok) {
         setError(true);
-        setMessage(registrationErrorMessage(result.code ?? "", response.status));
+        setMessage(registrationErrorMessage(result.code ?? "", response.status, language));
         setTurnstileToken("");
         if (widgetRef.current && window.turnstile) window.turnstile.reset(widgetRef.current);
         return;
@@ -115,7 +115,7 @@ export default function RegisterForm() {
 
       if (result.status !== REGISTRATION_REQUEST_ACCEPTED.status) {
         setError(true);
-        setMessage(registrationErrorMessage(result.code ?? ""));
+        setMessage(registrationErrorMessage(result.code ?? "", undefined, language));
         setTurnstileToken("");
         if (widgetRef.current && window.turnstile) window.turnstile.reset(widgetRef.current);
         return;
