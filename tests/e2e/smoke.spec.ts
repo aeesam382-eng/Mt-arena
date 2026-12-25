@@ -47,7 +47,6 @@ test("registration form displays a persistent accessible security error", async 
     name: "mtarena_language",
     value: "ar",
     url: "http://127.0.0.1:3000",
-    path: "/",
     sameSite: "Lax",
   }]);
   await page.addInitScript(() => {
@@ -137,7 +136,6 @@ test("login OTP verification returns the player to the homepage", async ({ page 
     name: "mtarena_language",
     value: "ar",
     url: "http://127.0.0.1:3000",
-    path: "/",
     sameSite: "Lax",
   }]);
   await page.addInitScript(() => {
