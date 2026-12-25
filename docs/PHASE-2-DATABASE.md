@@ -1,8 +1,15 @@
 # Phase 2 — Technical and database foundation
 
+> Historical phase document. This file records the original
+> foundation scope and its validation status at the time it was
+> written. It is not a current database verification report,
+> production-readiness approval, or authorization to deploy.
+
 ## Included
 
-- Next.js App Router scaffold with a minimal Arabic RTL landing page.
+- Next.js App Router scaffold. The original phase description
+  referred to a minimal Arabic RTL landing page; it does not
+  define the current platform localization contract.
 - TypeScript, ESLint, and Next.js configuration.
 - Prisma client singleton for development hot reload.
 - Initial PostgreSQL schema for users, email OTP records, sessions, games, communities, player game profiles, staff access, attendance, tasks, and audit events.
@@ -41,9 +48,33 @@ Attendance and task records are operational evidence for review. They must not t
 - `User.email` is unique; normalize it in application code before writes.
 - `EmailOtp.codeHash` must never contain a raw OTP.
 - `Session.tokenHash` must never contain a raw session token.
-- `PlayerGameProfile` enforces one profile per user/game and unique game player IDs within a game. Confirm each game's identifier rules before enabling it.
+- `PlayerGameProfile` is intended to associate a user with a
+  game profile. Do not treat this description as proof that all
+  current community/game consistency rules are enforced.
+- The approved Player ID format is numeric and 5–20 digits.
+  Verify both application validation and permanent database
+  enforcement before treating this requirement as complete.
 - `Community` is linked to a game. Enforce community membership and content scoping in server queries as modules are added.
+- Verify that `communityId` and `gameSlug` remain consistent
+  wherever both are stored or used. Do not assume that this
+  invariant is enforced until the database or application
+  enforcement has been inspected and demonstrated.
+- Review the legacy PUBG membership backfill scope and its
+  resulting memberships before final database sign-off. Do not
+  assume that a migration is safe merely because it exists.
 - `AuditLog.metadata` must be allowlisted and scrubbed before storage.
+
+### Current database sign-off items
+
+The following items require explicit verification before the
+database foundation can be declared complete:
+
+- Legacy PUBG membership backfill scope and resulting records.
+- Consistency between `communityId` and `gameSlug`.
+- Permanent enforcement of the numeric 5–20 digit Player ID rule.
+
+Listing these items does not claim that they are implemented,
+tested, or resolved.
 
 ## Environment setup
 
@@ -63,13 +94,27 @@ Do not run a production schema push. Once the schema is reviewed and a database 
 npx prisma migrate dev --name foundation
 ```
 
-Deploy reviewed migrations using `prisma migrate deploy` in the deployment pipeline.
+`prisma migrate deploy` applies migrations and can change the
+target database schema. Its mention here is documentation only:
+it is not authorization to deploy to Production.
 
-## Validation status
+Run it only through an explicitly approved deployment process,
+after the migration has been reviewed and the target environment
+has been verified. Do not use it as a substitute for reviewing
+the migration or validating the target database.
+
+## Original validation status
+
+The statements below record the status reported when this
+phase document was written. They are historical and must not
+be interpreted as the current status of the repository,
+database, CI, or deployment environment.
 
 - JSON configuration files: syntax checked during package creation.
 - Prisma schema: not validated by Prisma CLI in this environment.
 - npm install, Next.js build, TypeScript, ESLint, and Playwright: not run.
 - Neon, Resend, Turnstile, Upstash, and Vercel: not connected.
 
-This is a starter foundation, not production-ready authentication or a security certification.
+This document describes a starter foundation. It is not proof
+of production readiness, authentication completeness, database
+integrity, or a security certification.
