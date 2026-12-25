@@ -14,7 +14,7 @@ Build one extensible platform for multiple game communities. The initial focus i
 
 - One account and identity: **MT ID**, with a separate game profile and game identifier for each supported game.
 - Separate game/community data where appropriate: profiles, points, tasks, tournaments, and content.
-- Arabic and English first; architecture ready for additional languages and regions.
+- Five supported languages: English (default at launch, LTR), Arabic (RTL), Hindi (LTR), Portuguese (LTR), and German (LTR).
 - Mobile first for Android, iPhone, and iPad, with desktop support.
 - Useful, voluntary engagement; no forced ad views or artificial engagement.
 - Fair competition: cosmetic purchases and platform XP must not create gameplay advantages.
@@ -31,7 +31,7 @@ Build one extensible platform for multiple game communities. The initial focus i
 - Off-white: `#F8FAFC`
 - Logo direction: an original geometric **M** integrated with a gaming-controller silhouette. Avoid imitating another company's controller or trade dress.
 - Premium, uncluttered interface; gold is primary and purple is a limited accent.
-- Arabic RTL and English LTR are first-class requirements.
+- English is the default launch language (LTR); Arabic uses RTL; Hindi, Portuguese, and German use LTR.
 
 ## Main product areas
 
@@ -125,7 +125,7 @@ The intended initial account flow is passwordless email verification:
 
 ## Global readiness
 
-Support Arabic and English initially, with additional locales later; member locale and time zone; region-aware content, currency display, pricing, and feature availability; and region-specific privacy, payment, advertising, and tournament rules. Global architecture does not mean launching every country or feature at once.
+Support five languages: English (the default at launch, LTR), Arabic (RTL), Hindi (LTR), Portuguese (LTR), and German (LTR). Support member locale and time zone; region-aware content, currency display, pricing, and feature availability; and region-specific privacy, payment, advertising, and tournament rules. Global architecture does not mean launching every country or feature at once.
 
 ## Phased delivery roadmap
 
@@ -172,16 +172,32 @@ Every phase requires acceptance criteria, code review, automated checks, and doc
 
 Update this table only when repository evidence and test results support the change.
 
-## Local development (after the application scaffold is added)
+## Local development
 
-Requirements: Node.js `>=20.9.0` and npm.
+Requirements: Node.js `>=20.9.0` and npm `>=10.0.0`.
+
+Install the exact dependency versions recorded in the lockfile:
 
 ```bash
-npm install
-npm run dev
+npm ci
 ```
 
-The application scaffold, environment variables, database setup, and required configuration files will be added and verified in later steps.
+Available development and verification commands:
+
+```bash
+npm run dev
+npm run lint
+npm run typecheck
+npm run test:e2e
+npm run prisma:generate
+npm run prisma:validate
+npm run build
+npm run start
+```
+
+The presence of configuration files and a dependency lockfile does not mean the application is complete, that every command has been verified, or that external services are configured or connected. Follow the repository's verified setup instructions before running commands that require local services.
+
+Keep environment values and secrets out of this README and other general documentation. For setup guidance, refer only to approved, redacted project documentation. Never include secret values or credentials in documentation.
 
 ## License and third-party assets
 
