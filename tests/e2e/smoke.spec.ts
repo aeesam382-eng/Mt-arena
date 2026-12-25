@@ -43,6 +43,16 @@ test("homepage shows all five game communities", async ({ page }) => {
 
 test("registration form displays a persistent accessible security error", async ({ page }) => {
   await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js**", (route) => route.abort());
+  await page.context().addCookies([{
+    name: "mtarena_language",
+    value: "ar",
+    url: "http://127.0.0.1:3000",
+    path: "/",
+    sameSite: "Lax",
+  }]);
+  await page.addInitScript(() => {
+    window.localStorage.setItem("mtarena_language", "ar");
+  });
   await page.goto("/register");
   await page.getByLabel("اسم اللاعب").fill("QA Sample");
   const testEmail = uniqueTestEmail();
@@ -123,6 +133,16 @@ test("login OTP verification returns the player to the homepage", async ({ page 
     contentType: "application/json",
     body: JSON.stringify({ status: "VERIFIED" }),
   }));
+  await page.context().addCookies([{
+    name: "mtarena_language",
+    value: "ar",
+    url: "http://127.0.0.1:3000",
+    path: "/",
+    sameSite: "Lax",
+  }]);
+  await page.addInitScript(() => {
+    window.localStorage.setItem("mtarena_language", "ar");
+  });
   await page.goto("/login");
   const testEmail = uniqueTestEmail();
   await page.locator("#login-email").fill(testEmail);
@@ -293,6 +313,7 @@ test("dashboard account header links retain intended colors without underline", 
         email: `playwright-${randomUUID()}@example.test`,
         emailVerifiedAt: new Date(),
         displayName: "QA Sample",
+        preferredLanguage: "ar",
         status: "ACTIVE",
       },
     });
