@@ -3,8 +3,8 @@ import styles from "./blog.module.css";
 import { getRequestLanguage } from "@/lib/request-language";
 import { uiCopy } from "@/lib/ui-copy";
 
-export default function BlogPage() {
-  const language = getRequestLanguage();
+export default async function BlogPage() {
+  const language = await getRequestLanguage();
   const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
   const arrow = language === "ar" ? "→" : "←";
 
