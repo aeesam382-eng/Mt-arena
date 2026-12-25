@@ -39,7 +39,7 @@ test("disabled community remains a page and shows the closed state", async ({ pa
     await prisma.community.update({ where: { id: community.id }, data: { isEnabled: false } });
     await page.goto("/communities/pubg-mobile");
     await expect(page.locator("main[data-community-status='closed']")).toBeVisible();
-    await expect(page.getByText("COMMUNITY TEMPORARILY CLOSED")).toBeVisible();
+    await expect(page.getByText("This community is temporarily closed. Its page remains available while access is paused.")).toBeVisible();
   } finally {
     await prisma.community.update({ where: { id: community.id }, data: { isEnabled: community.isEnabled } });
     await prisma.$disconnect();
