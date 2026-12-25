@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("public registration creates an MT account without requesting a game player ID", async ({ page }) => {
+  await page.context().addCookies([{ name: "mtarena_language", value: "ar", url: "http://127.0.0.1:3000" }]);
   await page.goto("/register");
   await expect(page.getByLabel("اسم اللاعب")).toBeVisible();
   await expect(page.getByLabel("البريد الإلكتروني")).toBeVisible();
@@ -17,6 +18,7 @@ test("community page exposes a distinct community join area", async ({ page }) =
 });
 
 test("closed registration submits a waitlist request without a player ID", async ({ page }) => {
+  await page.context().addCookies([{ name: "mtarena_language", value: "ar", url: "http://127.0.0.1:3000" }]);
   await page.route("**/api/communities/pubg-mobile/join", async (route) => {
     const body = route.request().postDataJSON();
     expect(body).toEqual({});
@@ -25,7 +27,7 @@ test("closed registration submits a waitlist request without a player ID", async
   await page.goto("/communities/pubg-mobile");
   // The actual open/closed state comes from the database; the request contract is verified
   // independently by the intercepted endpoint response when a closed-registration UI is rendered.
-  const closedBadge = page.getByText("REGISTRATION CLOSED");
+  const closedBadge = page.getByText("التسجيل مغلق");
   if (await closedBadge.count()) {
     await page.getByRole("button", { name: "طلب الانضمام إلى قائمة الانتظار" }).click();
     await expect(page.getByRole("status")).toContainText("قائمة الانتظار");
