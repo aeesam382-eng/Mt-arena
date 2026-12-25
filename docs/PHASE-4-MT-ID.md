@@ -7,6 +7,23 @@
 - Keeps all pages as React Server Components.
 - Shows explicit non-active states so no visitor mistakes previews for working authentication.
 
+## Player data requirements
+- These are approved platform requirements, not evidence that this phase implements or verifies them.
+- Player ID must contain 5 to 20 digits.
+- Player name must contain 1 to 40 characters.
+- Player profile images must be no larger than 1 MB.
+- Accepted player image formats are WebP and JPEG only.
+- Player profile images must not exceed 512×512 pixels.
+
+## Localization requirements
+- The platform supports English, Arabic, Hindi, Portuguese, and German.
+- English is the default language.
+- Arabic uses RTL; English, Hindi, Portuguese, and German use LTR.
+- The member account language preference takes priority during initialization.
+- Language changes made through the interface are persisted to the member account.
+- MT ARENA, MT ID, and MT Studio remain untranslated product names in every supported language.
+- These requirements do not claim that the UI foundation in this phase implements or verifies the complete localization system.
+
 ## Security boundary
 - No form collects personal information in this phase.
 - No OTP is generated, sent, stored, or verified.
