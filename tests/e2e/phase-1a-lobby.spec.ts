@@ -47,11 +47,13 @@ test("lobby keeps interface text unselectable and language controls usable", asy
   await expect(card).toBeVisible();
   const style = await card.evaluate((element) => getComputedStyle(element).userSelect);
   expect(style).toBe("none");
-  await page.getByRole("button", { name: "Switch language" }).click();
+  const languageSelect = page.getByRole("combobox");
+  await expect(languageSelect).toHaveCount(1);
+  await languageSelect.selectOption("ar");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-  await page.getByRole("button", { name: "Switch language" }).click();
+  await languageSelect.selectOption("hi");
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
-  await page.getByRole("button", { name: "Switch language" }).click();
+  await languageSelect.selectOption("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
@@ -60,7 +62,8 @@ test("lobby supports all five languages with the correct text direction", async 
 
   const expectedLanguages = ["en", "ar", "hi", "pt", "de"];
   const observedLanguages = new Set<string>();
-  const languageButton = page.getByRole("button", { name: "Switch language" });
+  const languageSelect = page.getByRole("combobox");
+  await expect(languageSelect).toHaveCount(1);
 
   for (let index = 0; index < expectedLanguages.length; index += 1) {
     const html = page.locator("html");
@@ -72,7 +75,7 @@ test("lobby supports all five languages with the correct text direction", async 
     expect(direction).toBe(language === "ar" ? "rtl" : "ltr");
 
     if (index < expectedLanguages.length - 1) {
-      await languageButton.click();
+      await languageSelect.selectOption(expectedLanguages[index + 1]);
     }
   }
 
