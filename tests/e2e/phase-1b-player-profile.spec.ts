@@ -44,6 +44,7 @@ async function createPlayerFixture(status: CommunityMemberStatus = "ACTIVE"): Pr
     data: {
       email: "e2e-player-" + randomUUID() + "@example.test",
       displayName: "Arena E2E Player",
+      preferredLanguage: "ar",
       status: "ACTIVE",
       emailVerifiedAt: now,
       termsAcceptedAt: now,
