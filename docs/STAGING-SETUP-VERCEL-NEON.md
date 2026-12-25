@@ -23,22 +23,6 @@ In Neon, open the staging project and use **Connect**. Obtain both connection st
 
 The `prisma/schema.prisma` in this package configures `url = env("DATABASE_URL")` and `directUrl = env("DIRECT_URL")`. Keep SSL enabled (`sslmode=require`). Never paste either URL into chat, GitHub issues, screenshots, or source code.
 
-## Mobile upload order (important)
-
-The generated lockfile cannot be safely hand-written. The GitHub workflow in this package generates it using npm on a GitHub-hosted runner, then checks that `npm ci` can consume it. Follow this exact order so CI is not switched to `npm ci` before the lockfile exists.
-
-1. Download and unzip this package on your phone.
-2. Open GitHub in your browser and sign in. Go to `aeesam382-eng/Mt-arena` → branch `main`.
-3. Upload **all package files EXCEPT** `.github/workflows/ci.yml` first. Preserve the folder paths exactly. This includes `.env.example`, `prisma/schema.prisma`, `docs/STAGING-SETUP-VERCEL-NEON.md`, and `.github/workflows/lockfile-bootstrap.yml`.
-4. Commit those files to `main` with a message such as `Add staging configuration and lockfile bootstrap`.
-5. In the repository, open **Actions** → **Bootstrap npm lockfile** → **Run workflow** → branch `main` → **Run workflow**.
-6. Wait for the run to finish successfully. Open that run, scroll to **Artifacts**, and download `mt-arena-package-lock`. Unzip it on your phone; it contains `package-lock.json`.
-7. In GitHub, upload that `package-lock.json` to the repository root (same level as `package.json`) and commit it with message `Add npm lockfile`.
-8. Only after step 7, upload/replace `.github/workflows/ci.yml` from this package, preserving that exact path. Commit it with message `Use npm ci in CI`.
-9. Open **Actions** and confirm the new CI run succeeds. Do not proceed to Vercel deployment if it fails.
-
-If the workflow does not appear under Actions, confirm that `lockfile-bootstrap.yml` was uploaded to `.github/workflows/` on `main`, and that GitHub Actions are enabled for the repository.
-
 ## Create the Vercel project
 
 1. In Vercel, choose **Add New → Project** and import `aeesam382-eng/Mt-arena`.
