@@ -165,6 +165,7 @@ test("active member updates inGameName through the documented PATCH contract", a
   await page.getByRole("button", { name: "حفظ الاسم" }).click();
   const patchResponse = await patchResponsePromise;
   const requestHeaders = await patchResponse.request().allHeaders();
+  const apiProbe = patchResponse.status() === 403 ? await page.request.patch("/api/communities/pubg-mobile/player", { data: { inGameName: "ArenaChampion" } }) : null;
   expect(patchResponse.status(), JSON.stringify({
     request: {
       origin: requestHeaders.origin,
@@ -175,6 +176,7 @@ test("active member updates inGameName through the documented PATCH contract", a
     },
     response: patchResponse.headers(),
     diagnostic: { fixtureUserId: fixture.userId, sessionUserId: session?.userId ?? null, fixtureCommunityId: fixture.communityId, routeCommunityId: routeCommunity?.id ?? null, routeCommunitySlug: routeCommunity?.slug ?? null, sessionMembershipStatus: sessionMembership?.status ?? null, requestCookieMatchesFixture: (requestHeaders.cookie ?? "").includes("mtarena_session=" + fixture.token) },
+    sameFixtureApiProbeStatus: apiProbe?.status() ?? null,
   })).toBe(200);
   await expect(page.getByRole("status")).toContainText("تم حفظ اسم اللاعب داخل اللعبة.");
 
