@@ -166,7 +166,7 @@ test("active member updates inGameName through the documented PATCH contract", a
   const patchResponse = await patchResponsePromise;
   const requestHeaders = await patchResponse.request().allHeaders();
   const apiProbe = patchResponse.status() === 403 ? await page.request.patch("/api/communities/pubg-mobile/player", { data: { inGameName: "ArenaChampion" } }) : null;
-  const originProbe = patchResponse.status() === 403 ? await page.request.get("/api/communities/pubg-mobile/player", { headers: { origin: "http://127.0.0.1:3000", "x-mtarena-diagnostic": "origin-probe" } }) : null;
+  const originProbe = patchResponse.status() === 403 ? await page.request.patch("/api/communities/pubg-mobile/player", { data: { inGameName: "ArenaChampion" }, headers: { origin: "http://127.0.0.1:3000" } }) : null;
   expect(patchResponse.status(), JSON.stringify({
     request: {
       origin: requestHeaders.origin,
