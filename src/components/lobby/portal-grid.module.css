@@ -26,9 +26,9 @@
 }
 
 .card:focus-visible {
-  outline: 3px solid #eac65c;
+  outline: 3px solid var(--gold-light);
   outline-offset: 3px;
-  border-color: #eac65c;
+  border-color: var(--gold-light);
 }
 
 .card small {
@@ -40,7 +40,7 @@
 
 .card h3 {
   margin: 0;
-  color: #f3cf65;
+  color: var(--gold-light);
   font-size: 17px;
   overflow-wrap: anywhere;
 }
@@ -62,7 +62,7 @@
 }
 
 .icon {
-  color: #eac65c;
+  color: var(--gold-light);
   font-size: 25px;
   line-height: 1;
 }
@@ -74,7 +74,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
-    border-color: #eac65c88;
+    border-color: #f5d76e88;
     transform: translateY(-3px);
     box-shadow: 0 14px 34px #0005, 0 0 22px #a27aff20;
   }

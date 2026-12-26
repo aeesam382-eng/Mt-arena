@@ -1,10 +1,10 @@
 .notice {
   padding: 17px;
-  border: 1px solid rgb(250 204 21 / 28%);
+  border: 1px solid rgb(212 175 55 / 28%);
   border-radius: 13px;
-  background: rgb(250 204 21 / 6%);
+  background: rgb(212 175 55 / 6%);
 }
-.notice strong { color: #facc15; font-size: 14px; }
+.notice strong { color: var(--gold); font-size: 14px; }
 .notice p { margin: 7px 0 0; color: #b8c1cf; font-size: 12px; line-height: 1.9; }
 .steps { display: grid; gap: 10px; margin: 20px 0; }
 .steps span {
@@ -14,12 +14,12 @@
   color: #d3d9e3;
   font-size: 12px;
 }
-.link { display: inline-block; margin-top: 5px; color: #facc15; font-size: 12px; }
+.link { display: inline-block; margin-top: 5px; color: var(--gold); font-size: 12px; }
 .profileHead { display: flex; align-items: center; gap: 13px; margin-bottom: 20px; }
 .avatar {
   width: 54px; height: 54px; display: grid; place-items: center;
-  border: 1px solid rgb(250 204 21 / 45%); border-radius: 16px;
-  color: #facc15; font-size: 26px; font-weight: 800;
+  border: 1px solid rgb(212 175 55 / 45%); border-radius: 16px;
+  color: var(--gold); font-size: 26px; font-weight: 800;
 }
 .profileHead > div:last-child { display: grid; gap: 5px; }
 .profileHead strong { font-size: 14px; }
