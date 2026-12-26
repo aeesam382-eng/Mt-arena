@@ -152,9 +152,6 @@ test("active member sees database-backed player identity and the exact profile e
 test("active member updates inGameName through the documented PATCH contract", async ({ page }) => {
   const fixture = await createPlayerFixture("ACTIVE");
   await authenticate(page, fixture.token);
-  const routeCommunity = await prisma.community.findFirst({ where: { slug: communitySlug, isEnabled: true, game: { isEnabled: true } }, select: { id: true, slug: true } });
-  const session = await prisma.session.findUnique({ where: { tokenHash: createHash("sha256").update(fixture.token).digest("hex") }, select: { userId: true } });
-  const sessionMembership = session && routeCommunity ? await prisma.communityMember.findUnique({ where: { userId_communityId: { userId: session.userId, communityId: routeCommunity.id } }, select: { status: true } }) : null;
   await page.goto("/communities/pubg-mobile/player");
 
   await page.locator("#player-in-game-name").fill("ArenaChampion");
@@ -164,23 +161,8 @@ test("active member updates inGameName through the documented PATCH contract", a
   );
   await page.getByRole("button", { name: "حفظ الاسم" }).click();
   const patchResponse = await patchResponsePromise;
-  const requestHeaders = await patchResponse.request().allHeaders();
-  const apiProbe = patchResponse.status() === 403 ? await page.request.patch("/api/communities/pubg-mobile/player", { data: { inGameName: "ArenaChampion" } }) : null;
-  const originProbeStatuses: Array<{ origin: string; status: number }> = [];
-  if (patchResponse.status() === 403) { for (const origin of ["http://localhost:3000", "http://0.0.0.0:3000", "https://127.0.0.1:3000", "http://127.0.0.1:3001"]) {
-    const probe = await page.request.patch("/api/communities/pubg-mobile/player", { data: { inGameName: "ArenaChampion" }, headers: { origin } }); originProbeStatuses.push({ origin, status: probe.status() }); if (probe.status() === 200) break; } }
-  expect(patchResponse.status(), JSON.stringify({
-    request: {
-      origin: requestHeaders.origin,
-      host: requestHeaders.host,
-      referer: requestHeaders.referer,
-      "content-type": requestHeaders["content-type"],
-      "content-length": requestHeaders["content-length"],
-    },
-    response: patchResponse.headers(),
-    diagnostic: { fixtureUserId: fixture.userId, sessionUserId: session?.userId ?? null, fixtureCommunityId: fixture.communityId, routeCommunityId: routeCommunity?.id ?? null, routeCommunitySlug: routeCommunity?.slug ?? null, sessionMembershipStatus: sessionMembership?.status ?? null, requestCookieMatchesFixture: (requestHeaders.cookie ?? "").includes("mtarena_session=" + fixture.token) },
-    sameFixtureApiProbeStatus: apiProbe?.status() ?? null, originProbeStatuses,
-  })).toBe(200);
+  expect(patchResponse.status()).toBe(200);
+  expect(await patchResponse.json()).toEqual({ status: "UPDATED", inGameName: "ArenaChampion" });
   await expect(page.getByRole("status")).toContainText("تم حفظ اسم اللاعب داخل اللعبة.");
 
   const stored = await prisma.playerGameProfile.findUnique({
