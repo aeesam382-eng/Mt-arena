@@ -161,7 +161,7 @@ test("active member updates inGameName through the documented PATCH contract", a
   );
   await page.getByRole("button", { name: "حفظ الاسم" }).click();
   const patchResponse = await patchResponsePromise;
-  const requestHeaders = patchResponse.request().headers();
+  const requestHeaders = await patchResponse.request().allHeaders();
   expect(patchResponse.status(), JSON.stringify({
     request: {
       origin: requestHeaders.origin,
