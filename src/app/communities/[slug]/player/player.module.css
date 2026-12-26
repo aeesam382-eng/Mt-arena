@@ -3,7 +3,7 @@
   min-height: 100svh;
   padding: clamp(20px, 5vw, 60px);
   color: #f5f7fc;
-  background: radial-gradient(ellipse at 50% 25%, #7046a533, transparent 42%), #080d18;
+  background: radial-gradient(ellipse at 50% 25%, #d4af3733, transparent 42%), var(--bg);
   overflow-wrap: anywhere;
 }
 
@@ -29,7 +29,7 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  color: #f3cf65;
+  color: var(--gold-light);
   text-decoration: none;
 }
 
@@ -40,7 +40,7 @@
   padding: clamp(24px, 6vw, 48px);
   border: 1px solid #ffffff20;
   border-radius: 18px;
-  background: linear-gradient(145deg, #151d30, #0d1422);
+  background: linear-gradient(145deg, var(--card), var(--bg));
   text-align: center;
 }
 
@@ -52,10 +52,10 @@
   place-items: center;
   overflow: hidden;
   margin: 0 auto 20px;
-  border: 1px solid #f3cf65;
+  border: 1px solid var(--gold-light);
   border-radius: 50%;
-  background: #080f1c;
-  color: #f3cf65;
+  background: var(--bg);
+  color: var(--gold-light);
   font-size: 36px;
   font-weight: 800;
 }
@@ -67,14 +67,14 @@
 }
 
 .card > small {
-  color: #bca0ff;
+  color: var(--gold-light);
   font-size: 10px;
   letter-spacing: .16em;
 }
 
 .card h1 {
   margin: 12px 0 6px;
-  color: #f3cf65;
+  color: var(--gold-light);
   font-size: clamp(28px, 5vw, 42px);
   overflow-wrap: anywhere;
 }
@@ -100,7 +100,7 @@
   padding: 15px;
   border: 1px solid #ffffff16;
   border-radius: 9px;
-  background: #080f1c;
+  background: var(--bg);
 }
 
 .details span {
@@ -119,7 +119,7 @@
 }
 
 .unverified {
-  color: #f3cf65 !important;
+  color: var(--gold-light) !important;
 }
 
 .page footer {
@@ -141,14 +141,14 @@
 }
 
 .identityText small {
-  color: #bca0ff;
+  color: var(--gold-light);
   font-size: 10px;
   letter-spacing: .16em;
 }
 
 .identityText h1 {
   margin: 8px 0 6px;
-  color: #f3cf65;
+  color: var(--gold-light);
   font-size: clamp(25px, 5vw, 38px);
   overflow-wrap: anywhere;
 }
@@ -160,7 +160,7 @@
 }
 
 .page :where(a, button):focus-visible {
-  outline: 3px solid #bca0ff;
+  outline: 3px solid var(--gold-light);
   outline-offset: 3px;
 }
 
