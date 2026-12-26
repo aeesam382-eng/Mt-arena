@@ -213,7 +213,7 @@ test("PUBG community card link uses arena colors, has no underline, and shows ke
   });
   expect(focusStyle.outlineStyle).toBe("solid");
   expect(focusStyle.outlineWidth).toBe("2px");
-  expect(focusStyle.outlineColor).toBe("rgb(243, 200, 75)");
+  expect(focusStyle.outlineColor).toBe("rgb(212, 175, 55)");
 });
 
 test("interface cards prevent text selection while input fields remain selectable", async ({ page }) => {
