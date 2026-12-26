@@ -155,14 +155,17 @@ test("active member updates inGameName through the documented PATCH contract", a
   await page.goto("/communities/pubg-mobile/player");
 
   await page.locator("#player-in-game-name").fill("ArenaChampion");
-  const patchResponsePromise = page.waitForResponse((response) =>
+  const patchResultPromise = page.waitForResponse((response) =>
     response.request().method() === "PATCH" &&
       response.url() === new URL("/api/communities/pubg-mobile/player", page.url()).toString(),
-  );
+  ).then(async (response) => ({
+    status: response.status(),
+    body: await response.json(),
+  }));
   await page.getByRole("button", { name: "حفظ الاسم" }).click();
-  const patchResponse = await patchResponsePromise;
-  expect(patchResponse.status()).toBe(200);
-  expect(await patchResponse.json()).toEqual({ status: "UPDATED", inGameName: "ArenaChampion" });
+  const patchResult = await patchResultPromise;
+  expect(patchResult.status).toBe(200);
+  expect(patchResult.body).toEqual({ status: "UPDATED", inGameName: "ArenaChampion" });
   await expect(page.getByRole("status")).toContainText("تم حفظ اسم اللاعب داخل اللعبة.");
 
   const stored = await prisma.playerGameProfile.findUnique({
