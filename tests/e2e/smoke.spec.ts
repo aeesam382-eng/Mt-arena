@@ -46,7 +46,7 @@ test("registration form displays a persistent accessible security error", async 
   await page.context().addCookies([{
     name: "mtarena_language",
     value: "ar",
-    url: "http://127.0.0.1:3000",
+    url: "http://localhost:3000",
     sameSite: "Lax",
   }]);
   await page.addInitScript(() => {
@@ -135,7 +135,7 @@ test("login OTP verification returns the player to the homepage", async ({ page 
   await page.context().addCookies([{
     name: "mtarena_language",
     value: "ar",
-    url: "http://127.0.0.1:3000",
+    url: "http://localhost:3000",
     sameSite: "Lax",
   }]);
   await page.addInitScript(() => {

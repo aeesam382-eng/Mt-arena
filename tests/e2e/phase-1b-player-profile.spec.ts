@@ -88,7 +88,7 @@ async function authenticate(page: Page, token: string) {
   await page.context().addCookies([{
     name: "mtarena_session",
     value: token,
-    url: "http://127.0.0.1:3000",
+    url: "http://localhost:3000",
     httpOnly: true,
     secure: false,
     sameSite: "Lax",

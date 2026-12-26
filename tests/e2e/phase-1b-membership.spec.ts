@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("public registration creates an MT account without requesting a game player ID", async ({ page }) => {
-  await page.context().addCookies([{ name: "mtarena_language", value: "ar", url: "http://127.0.0.1:3000" }]);
+  await page.context().addCookies([{ name: "mtarena_language", value: "ar", url: "http://localhost:3000" }]);
   await page.goto("/register");
   await expect(page.getByLabel("اسم اللاعب")).toBeVisible();
   await expect(page.getByLabel("البريد الإلكتروني")).toBeVisible();
@@ -18,7 +18,7 @@ test("community page exposes a distinct community join area", async ({ page }) =
 });
 
 test("closed registration submits a waitlist request without a player ID", async ({ page }) => {
-  await page.context().addCookies([{ name: "mtarena_language", value: "ar", url: "http://127.0.0.1:3000" }]);
+  await page.context().addCookies([{ name: "mtarena_language", value: "ar", url: "http://localhost:3000" }]);
   await page.route("**/api/communities/pubg-mobile/join", async (route) => {
     const body = route.request().postDataJSON();
     expect(body).toEqual({});

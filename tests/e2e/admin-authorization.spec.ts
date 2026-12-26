@@ -32,7 +32,7 @@ async function createSignedInPlayer(context: import("@playwright/test").BrowserC
   await context.addCookies([{
     name: "mtarena_session",
     value: session.token,
-    url: "http://127.0.0.1:3000",
+    url: "http://localhost:3000",
     httpOnly: true,
     sameSite: "Lax",
   }]);
