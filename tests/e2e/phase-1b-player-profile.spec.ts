@@ -152,6 +152,9 @@ test("active member sees database-backed player identity and the exact profile e
 test("active member updates inGameName through the documented PATCH contract", async ({ page }) => {
   const fixture = await createPlayerFixture("ACTIVE");
   await authenticate(page, fixture.token);
+  const routeCommunity = await prisma.community.findFirst({ where: { slug: communitySlug, isEnabled: true, game: { isEnabled: true } }, select: { id: true, slug: true } });
+  const session = await prisma.session.findUnique({ where: { tokenHash: createHash("sha256").update(fixture.token).digest("hex") }, select: { userId: true } });
+  const sessionMembership = session && routeCommunity ? await prisma.communityMember.findUnique({ where: { userId_communityId: { userId: session.userId, communityId: routeCommunity.id } }, select: { status: true } }) : null;
   await page.goto("/communities/pubg-mobile/player");
 
   await page.locator("#player-in-game-name").fill("ArenaChampion");
@@ -171,6 +174,7 @@ test("active member updates inGameName through the documented PATCH contract", a
       "content-length": requestHeaders["content-length"],
     },
     response: patchResponse.headers(),
+    diagnostic: { fixtureUserId: fixture.userId, sessionUserId: session?.userId ?? null, fixtureCommunityId: fixture.communityId, routeCommunityId: routeCommunity?.id ?? null, routeCommunitySlug: routeCommunity?.slug ?? null, sessionMembershipStatus: sessionMembership?.status ?? null, requestCookieMatchesFixture: (requestHeaders.cookie ?? "").includes("mtarena_session=" + fixture.token) },
   })).toBe(200);
   await expect(page.getByRole("status")).toContainText("تم حفظ اسم اللاعب داخل اللعبة.");
 
