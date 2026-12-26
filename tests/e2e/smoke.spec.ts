@@ -271,14 +271,14 @@ test("PUBG community content and text prevent text selection", async ({ page }) 
   const features = page.getByRole("region", { name: "Community features preview" });
   await expect(features).toBeVisible();
   for (const feature of [
-    "TASKS",
-    "TOURNAMENTS",
-    "TEAMS",
-    "LEADERBOARDS",
-    "PLAYER STORE",
-    "MT COACH",
-    "SUPPORT",
-    "REFERRALS",
+    "Daily and weekly community activities.",
+    "Community competitions and event schedules.",
+    "Squads, teams and player connections.",
+    "Community-specific rankings.",
+    "Community cosmetics and identity items.",
+    "Guidance and player learning tools.",
+    "Help and community assistance.",
+    "Invite friends into this world.",
   ]) {
     await expect(features.getByRole("heading", { level: 2, name: feature })).toBeVisible();
   }
