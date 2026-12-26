@@ -161,7 +161,17 @@ test("active member updates inGameName through the documented PATCH contract", a
   );
   await page.getByRole("button", { name: "حفظ الاسم" }).click();
   const patchResponse = await patchResponsePromise;
-  expect(patchResponse.status(), JSON.stringify(patchResponse.headers())).toBe(200);
+  const requestHeaders = patchResponse.request().headers();
+  expect(patchResponse.status(), JSON.stringify({
+    request: {
+      origin: requestHeaders.origin,
+      host: requestHeaders.host,
+      referer: requestHeaders.referer,
+      "content-type": requestHeaders["content-type"],
+      "content-length": requestHeaders["content-length"],
+    },
+    response: patchResponse.headers(),
+  })).toBe(200);
   await expect(page.getByRole("status")).toContainText("تم حفظ اسم اللاعب داخل اللعبة.");
 
   const stored = await prisma.playerGameProfile.findUnique({
