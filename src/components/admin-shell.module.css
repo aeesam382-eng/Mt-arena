@@ -3,7 +3,7 @@
   min-height: 100svh;
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
-  background: #0b0f1a;
+  background: var(--bg);
   color: #f8fafc;
 }
 
@@ -36,7 +36,7 @@
   overscroll-behavior: contain;
   padding: 23px 17px;
   border-inline-end: 1px solid rgb(248 250 252 / 9%);
-  background: #0e1421;
+  background: var(--bg);
 }
 
 .brand {
@@ -54,9 +54,9 @@
   flex: 0 0 40px;
   display: grid;
   place-items: center;
-  border: 1px solid rgb(250 204 21 / 60%);
+  border: 1px solid rgb(212 175 55 / 60%);
   border-radius: 11px;
-  color: #facc15;
+  color: var(--gold);
   font-size: 23px;
   font-weight: 800;
 }
@@ -75,7 +75,7 @@
 }
 
 .brand small {
-  color: #facc15;
+  color: var(--gold);
   font-size: 8px;
   letter-spacing: 0.11em;
 }
@@ -95,7 +95,7 @@
   height: 7px;
   flex: 0 0 7px;
   border-radius: 50%;
-  background: #facc15;
+  background: var(--gold);
 }
 
 .nav {
@@ -123,14 +123,14 @@
 }
 
 .navLink:hover {
-  background: #171f30;
+  background: var(--card);
   color: #f8fafc;
 }
 
 .activeLink {
-  border-color: rgb(250 204 21 / 22%);
-  background: rgb(250 204 21 / 8%);
-  color: #facc15;
+  border-color: rgb(212 175 55 / 22%);
+  background: rgb(212 175 55 / 8%);
+  color: var(--gold);
 }
 
 .navDot {
@@ -144,14 +144,14 @@
 .sidebarNote {
   margin-top: auto;
   padding: 14px;
-  border: 1px solid rgb(139 92 246 / 22%);
+  border: 1px solid rgb(212 175 55 / 22%);
   border-radius: 11px;
-  background: rgb(139 92 246 / 6%);
+  background: rgb(212 175 55 / 6%);
   overflow-wrap: anywhere;
 }
 
 .sidebarNote strong {
-  color: #c4b5fd;
+  color: var(--gold-light);
   font-size: 11px;
 }
 
@@ -176,7 +176,7 @@
 }
 
 .homeLink:hover {
-  color: #facc15;
+  color: var(--gold);
 }
 
 .main {
@@ -195,7 +195,7 @@
 }
 
 .breadcrumb {
-  color: #facc15;
+  color: var(--gold);
   font-size: 9px;
   letter-spacing: 0.13em;
   overflow-wrap: anywhere;
@@ -212,9 +212,9 @@
 .previewBadge {
   max-width: 100%;
   padding: 7px 10px;
-  border: 1px solid rgb(250 204 21 / 25%);
+  border: 1px solid rgb(212 175 55 / 25%);
   border-radius: 99px;
-  color: #facc15;
+  color: var(--gold);
   font-size: 9px;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -234,7 +234,7 @@
 
 .eyebrow {
   margin: 0;
-  color: #facc15;
+  color: var(--gold);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -275,7 +275,7 @@
 }
 
 .footer span {
-  color: #facc15;
+  color: var(--gold);
   font-size: 8px;
   overflow-wrap: anywhere;
 }
@@ -287,7 +287,7 @@
 }
 
 .page :where(a, button, [tabindex]):focus-visible {
-  outline: 2px solid #facc15;
+  outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
 
