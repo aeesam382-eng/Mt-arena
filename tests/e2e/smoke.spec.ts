@@ -11,11 +11,28 @@ test("homepage defaults to English and can switch to Arabic RTL", async ({ page 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-  await expect(page.getByRole("combobox")).toHaveCount(1);
-  await page.getByRole("combobox").selectOption("ar");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("ENTER THE");
+  await expect(page.locator(".arena-copy > p")).toContainText("One player identity. Six independent game worlds.");
+
+  const languageButton = page.locator(".mt-language-trigger");
+  await expect(languageButton).toBeVisible();
+  await expect(languageButton).toContainText("LANGUAGE");
+  await expect(languageButton.locator("svg.mt-language-globe")).toHaveCount(1);
+  await expect(languageButton).toHaveAttribute("aria-haspopup", "menu");
+  await languageButton.click();
+
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitemradio")).toHaveCount(5);
+  await expect(menu.getByRole("menuitemradio", { name: "English" })).toHaveAttribute("aria-checked", "true");
+  await menu.getByRole("menuitemradio", { name: "عربي" }).click();
+
+  await expect(menu).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("combobox")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("ادخل إلى");
+  await expect(page.locator(".arena-copy > p")).toContainText("هوية لاعب واحدة وستة عوالم ألعاب مستقلة.");
+  await expect(languageButton).toBeFocused();
 });
 
 test("homepage shows all six game communities", async ({ page }) => {

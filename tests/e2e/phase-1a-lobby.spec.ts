@@ -47,39 +47,75 @@ test("lobby keeps interface text unselectable and language controls usable", asy
   await expect(card).toBeVisible();
   const style = await card.evaluate((element) => getComputedStyle(element).userSelect);
   expect(style).toBe("none");
-  const languageSelect = page.getByRole("combobox");
-  await expect(languageSelect).toHaveCount(1);
-  await languageSelect.selectOption("ar");
-  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-  await languageSelect.selectOption("hi");
-  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
-  await languageSelect.selectOption("en");
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  const languageButton = page.locator(".mt-language-trigger");
+  await expect(languageButton).toBeVisible();
+  await expect(languageButton).toContainText("LANGUAGE");
+  await expect(languageButton.locator("svg.mt-language-globe")).toHaveCount(1);
+  await expect(languageButton).toHaveAttribute("aria-haspopup", "menu");
+  await expect(languageButton).toHaveAttribute("aria-expanded", "false");
+  await languageButton.click();
+
+  const languageMenu = page.getByRole("menu");
+  await expect(languageMenu).toBeVisible();
+  const languageItems = languageMenu.getByRole("menuitemradio");
+  await expect(languageItems).toHaveCount(5);
+  await expect(languageItems.allTextContents()).resolves.toEqual([
+    "English✓",
+    "Deutsch",
+    "Português",
+    "हिन्दी",
+    "عربي",
+  ]);
+
+  await page.keyboard.press("Escape");
+  await expect(languageMenu).toHaveCount(0);
+  await expect(languageButton).toHaveAttribute("aria-expanded", "false");
+  await expect(languageButton).toBeFocused();
 });
 
 test("lobby supports all five languages with the correct text direction", async ({ page }) => {
   await page.goto("/");
 
-  const expectedLanguages = ["en", "ar", "hi", "pt", "de"];
-  const observedLanguages = new Set<string>();
-  const languageSelect = page.getByRole("combobox");
-  await expect(languageSelect).toHaveCount(1);
+  const expectedLanguages = [
+    { code: "en", name: "English", dir: "ltr", lead: "ENTER THE", intro: "One player identity. Six independent game worlds." },
+    { code: "de", name: "Deutsch", dir: "ltr", lead: "BETRITT DIE", intro: "Eine Spieleridentität. Sechs unabhängige Spielwelten." },
+    { code: "pt", name: "Português", dir: "ltr", lead: "ENTRE NA", intro: "Uma identidade de jogador. Seis mundos de jogos independentes." },
+    { code: "hi", name: "हिन्दी", dir: "ltr", lead: "एरीना में", intro: "एक खिलाड़ी पहचान और छह स्वतंत्र गेमिंग दुनिया।" },
+    { code: "ar", name: "عربي", dir: "rtl", lead: "ادخل إلى", intro: "هوية لاعب واحدة وستة عوالم ألعاب مستقلة." },
+  ];
+  const languageButton = page.locator(".mt-language-trigger");
+  const observedNames = ["English", "Deutsch", "Português", "हिन्दी", "عربي"];
 
-  for (let index = 0; index < expectedLanguages.length; index += 1) {
-    const html = page.locator("html");
-    const language = await html.getAttribute("lang");
-    const direction = await html.getAttribute("dir");
+  for (const expected of expectedLanguages) {
+    await languageButton.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    const items = menu.getByRole("menuitemradio");
+    await expect(items).toHaveCount(5);
+    await expect(items).toHaveText(observedNames);
+    await expect(menu.getByRole("menuitemradio", { name: expected.name })).toHaveAttribute("aria-checked", "true");
 
-    expect(language).toBeTruthy();
-    observedLanguages.add(language!);
-    expect(direction).toBe(language === "ar" ? "rtl" : "ltr");
+    await expect(page.locator("html")).toHaveAttribute("lang", expected.code);
+    await expect(page.locator("html")).toHaveAttribute("dir", expected.dir);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(expected.lead);
+    await expect(page.locator(".arena-copy > p")).toContainText(expected.intro);
 
-    if (index < expectedLanguages.length - 1) {
-      await languageSelect.selectOption(expectedLanguages[index + 1]);
+    const nextLanguage = expectedLanguages[expectedLanguages.indexOf(expected) + 1];
+    if (nextLanguage) {
+      await menu.getByRole("menuitemradio", { name: nextLanguage.name }).click();
+      await expect(menu).toHaveCount(0);
+      await expect(page.locator("html")).toHaveAttribute("lang", nextLanguage.code);
+      await expect(page.locator("html")).toHaveAttribute("dir", nextLanguage.dir);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(nextLanguage.lead);
+      await expect(page.locator(".arena-copy > p")).toContainText(nextLanguage.intro);
+      await expect(languageButton).toBeFocused();
+    } else {
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await expect(languageButton).toBeFocused();
     }
   }
-
-  expect([...observedLanguages].sort()).toEqual([...expectedLanguages].sort());
 });
 
 test("lobby remains within mobile and iPad viewport widths", async ({ page }) => {
