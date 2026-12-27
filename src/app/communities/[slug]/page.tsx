@@ -67,7 +67,8 @@ export default async function CommunityPage({ params }: { params: { slug: string
   ]);
   if (!community) notFound();
   const cookieLanguage = cookies().get("mtarena_language")?.value;
-  const language = isLanguage(user?.preferredLanguage) ? user.preferredLanguage : isLanguage(cookieLanguage) ? cookieLanguage : "en";
+  const preferredLanguage: unknown = user?.preferredLanguage;
+  const language: Language = isLanguage(preferredLanguage) ? preferredLanguage : isLanguage(cookieLanguage) ? cookieLanguage : "en";
   const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
   const copy = pageCopy[language];
 
