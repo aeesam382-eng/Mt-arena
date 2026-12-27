@@ -15,7 +15,7 @@ body{margin:0;font-family:var(--arena-font-body);background:radial-gradient(elli
 .arena-site h1,.arena-site h2,.arena-site h3,.arena-site .arena-brand b,.arena-site .arena-logo,.arena-site .game-card>strong,.arena-site .vip-card h3{font-family:var(--arena-font-display);letter-spacing:.025em}
 .arena-site h1{font-size:clamp(43px,6.6vw,86px);line-height:1.16;text-transform:uppercase}
 .arena-site h1 em{display:inline-block;color:#d4b8ff;text-shadow:0 0 28px #9d68ff55}
-.arena-site h1 em strong{color:#f3cf65}
+.arena-site h1 em strong{color:var(--gold-light)}
 .arena-site p,.arena-site a,.arena-site button,.arena-site li,.arena-site span{font-family:var(--arena-font-body)}
 .arena-site .arena-nav a{display:inline-flex;align-items:center;gap:5px;font-weight:700;letter-spacing:.02em}
 .arena-site .arena-nav a i{font-style:normal;color:#D4AF37;font-size:12px;text-shadow:0 0 10px #D4AF3766}
@@ -72,7 +72,7 @@ body{margin:0;font-family:var(--arena-font-body);background:radial-gradient(elli
 .target-crosshair{position:absolute;z-index:2;color:#fff0a8;font-size:39px;font-weight:300;text-shadow:0 0 15px #D4AF37}
 .target-dot{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
 .squad-visual{position:relative;width:150px;height:110px}
-.squad-visual i{position:absolute;width:23px;height:23px;border:2px solid #bca0ff;border-radius:50%;background:radial-gradient(circle,#e7d9ff 0 20%,#7758b7 24% 60%,#151326 65%);box-shadow:0 0 15px #9c78ff77;z-index:2}
+.squad-visual i{position:absolute;width:23px;height:23px;border:2px solid var(--gold-light);border-radius:50%;background:radial-gradient(circle,#e7d9ff 0 20%,#7758b7 24% 60%,#151326 65%);box-shadow:0 0 15px #9c78ff77;z-index:2}
 .squad-visual i:nth-child(1){left:22px;top:10px}.squad-visual i:nth-child(2){right:22px;top:10px}.squad-visual i:nth-child(3){left:22px;bottom:10px}.squad-visual i:nth-child(4){right:22px;bottom:10px}
 .squad-link{position:absolute;height:1px;background:linear-gradient(90deg,transparent,#a88aff,#D4AF37,transparent);transform-origin:left center;opacity:.8}
 .squad-link-a{left:45px;top:25px;width:62px}.squad-link-b{left:34px;top:34px;width:65px;transform:rotate(53deg)}.squad-link-c{left:110px;top:34px;width:65px;transform:rotate(127deg)}
@@ -92,7 +92,7 @@ body{margin:0;font-family:var(--arena-font-body);background:radial-gradient(elli
 .game-card-cod{background:linear-gradient(150deg,#1d3028,#0A0A0C 72%);border-color:#7d9f8066}
 .game-card-cod:before{border-color:#8ba78b66;box-shadow:0 0 45px #7d9f8024;transform:rotate(-30deg)}
 .game-card-cod>strong{color:#a7c49c;border-color:#7d9f80;background:repeating-linear-gradient(0deg,#7d9f8018 0 3px,transparent 3px 8px);border-radius:8px}
-.game-card-roblox{background:linear-gradient(150deg,#2c1f46,#111827 72%);border-color:#8A6D1F77}
+.game-card-roblox{background:linear-gradient(150deg,#2c1f46,var(--card) 72%);border-color:#8A6D1F77}
 .game-card-roblox:before{border-color:#8A6D1F77;box-shadow:0 0 45px #8A6D1F33;transform:rotate(45deg);border-radius:20px}
 .game-card-roblox>strong{color:#d0b4ff;border-color:#8A6D1F;background:linear-gradient(135deg,#8A6D1F22,#fff0);border-radius:7px;transform:rotate(45deg);margin:14px auto}
 .game-card-roblox>strong{font-size:16px}
@@ -198,11 +198,11 @@ body [tabindex]:focus-visible {
 }
 .community-page h1 {
   margin: 0;
-  color: #f3cf65;
+  color: var(--gold-light);
   font: 800 clamp(32px, 7vw, 64px)/1.1 "Orbitron", "Rajdhani", sans-serif;
 }
 .community-page p { max-width: 620px; line-height: 1.7; }
-.community-page a { color: #f3cf65; text-decoration: none; }
+.community-page a { color: var(--gold-light); text-decoration: none; }
 
 
 /* Arena links inherit the visual system; keyboard focus stays unmistakable. */

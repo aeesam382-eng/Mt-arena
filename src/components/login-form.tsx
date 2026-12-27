@@ -69,7 +69,7 @@ export default function LoginForm() {
         {busy ? t("wait") : step === "EMAIL" ? t("sendCode") : t("verifyLogin")}
       </button>
       {step === "CODE" && (
-        <button className="auth-submit" style={{ marginTop: 10, background: "transparent", border: "1px solid rgb(250 204 21 / 35%)", color: "#facc15" }} type="button" disabled={busy} onClick={() => { setStep("EMAIL"); setCode(""); setMessage(""); }}>
+        <button className="auth-submit" style={{ marginTop: 10, background: "transparent", border: "1px solid rgb(212 175 55 / 35%)", color: "var(--gold)" }} type="button" disabled={busy} onClick={() => { setStep("EMAIL"); setCode(""); setMessage(""); }}>
           {t("changeEmail")}
         </button>
       )}

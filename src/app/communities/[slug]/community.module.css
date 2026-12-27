@@ -149,7 +149,7 @@
   padding: 10px 12px;
   border: 1px solid #66748b;
   border-radius: 7px;
-  background: #080f1c;
+  background: var(--bg);
   color: #fff;
   font: inherit;
 }
