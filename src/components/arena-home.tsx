@@ -18,21 +18,20 @@ const copy: Record<Language, Record<string,string>> = {
  de: {kicker:"GLOBALES GAMING-NETZWERK · ÖFFENTLICHE LOBBY",titleLead:"BETRITT DIE",titleGold:"ARENA",intro:"Eine Spieleridentität. Sechs unabhängige Spielwelten. Wähle eine Community und entdecke ihre eigene Arena.",register:"SPIELER-ID ERSTELLEN",login:"ANMELDEN",account:"MEIN KONTO",choose:"WÄHLE DEINE WELT",chooseDesc:"Jede Community hat ihren eigenen Bereich. Dein Konto begleitet dich durch alle Welten.",active:"COMMUNITY BETRETEN",closed:"COMMUNITY VORÜBERGEHEND GESCHLOSSEN",unavailable:"COMMUNITY NICHT VERFÜGBAR",portals:"MT ARENA ENTDECKEN",footer:"Unabhängige Plattform. Nicht mit Spieleherstellern verbunden.",waitlist:"WARTELISTE",members:"MITGLIEDER",players:"SPIELER",platformMembers:"Plattformmitglieder",online:"JETZT ONLINE",visible:"Sichtbare Mitglieder",today:"HEUTE AKTIV",utc:"UTC-Tag",week:"7 TAGE AKTIV",rolling:"Rollierender Zeitraum",worlds:"SPIELWELTEN",six:"SECHS COMMUNITIES",portalLabel:"PLATTFORM-PORTALE",brandHomeAria:"MT ARENA Startseite",brandTagline:"SPIELEN · ANTRETEN · WACHSEN",mainNavigationAria:"Hauptnavigation",proofOnePlayerId:"EINE SPIELERIDENTITÄT",proofGameWorlds:"SPIELWELTEN",proofBuiltToGrow:"FÜR WACHSTUM ENTWICKELT",artSixWorldsOneArena:"SECHS WELTEN / EINE ARENA",artWelcome:"WILLKOMMEN BEI MT ARENA",statsAria:"MT ARENA Aktivitätsstatistiken",communityAriaSuffix:"Community",worldsSectionPrefix:"01 /",portalsSectionPrefix:"02 /",cardWorldLabel:" / SPIELWELT",cardCommunityLabel:"MT ARENA COMMUNITY",copyrightBrand:"© MT ARENA"}
 };
 
-
 const communityCardCopy: Record<Language, {members:string;member:string;onlineNow:string;activeToday:string;community:string;beta:string;characters:string;maps:string;season:string;tournaments:string;sensitivity:string;giveaways:string;blog:string;rankings:string;events:string;quests:string;sections:string;mtOriginal:string;joinWaitlist:string;enterCommunity:string}> = {
-en:{members:"members",member:"member",onlineNow:"online now",activeToday:"active today",community:"COMMUNITY",beta:"BETA",characters:"Characters",maps:"Maps",season:"Season",tournaments:"Tournaments",sensitivity:"Sensitivity",giveaways:"Giveaways",blog:"Blog",rankings:"Rankings",events:"Events",quests:"Quests",sections:"Sections",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
-ar:{members:"أعضاء",member:"عضو",onlineNow:"متصل الآن",activeToday:"نشط اليوم",community:"المجتمع",beta:"بيتا",characters:"الشخصيات",maps:"الخرائط",season:"الموسم",tournaments:"البطولات",sensitivity:"الحساسية",giveaways:"الهدايا",blog:"المدونة",rankings:"التصنيفات",events:"الفعاليات",quests:"المهام",sections:"الأقسام",mtOriginal:"إصدار MT الأصلي",joinWaitlist:"انضم لقائمة الانتظار",enterCommunity:"دخول المجتمع"},
-hi:{members:"सदस्य",member:"सदस्य",onlineNow:"अभी ऑनलाइन",activeToday:"आज सक्रिय",community:"समुदाय",beta:"बीटा",characters:"किरदार",maps:"मैप",season:"सीज़न",tournaments:"टूर्नामेंट",sensitivity:"सेंसिटिविटी",giveaways:"गिवअवे",blog:"ब्लॉग",rankings:"रैंकिंग",events:"इवेंट",quests:"क्वेस्ट",sections:"सेक्शन",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
-pt:{members:"membros",member:"membro",onlineNow:"online agora",activeToday:"ativos hoje",community:"COMUNIDADE",beta:"BETA",characters:"Personagens",maps:"Mapas",season:"Temporada",tournaments:"Torneios",sensitivity:"Sensibilidade",giveaways:"Sorteios",blog:"Blog",rankings:"Classificações",events:"Eventos",quests:"Missões",sections:"Seções",mtOriginal:"MT ORIGINAL",joinWaitlist:"ENTRAR NA LISTA",enterCommunity:"ENTRAR NA COMUNIDADE"},
-de:{members:"Mitglieder",member:"Mitglied",onlineNow:"jetzt online",activeToday:"heute aktiv",community:"COMMUNITY",beta:"BETA",characters:"Charaktere",maps:"Karten",season:"Saison",tournaments:"Turniere",sensitivity:"Empfindlichkeit",giveaways:"Gewinnspiele",blog:"Blog",rankings:"Rangliste",events:"Events",quests:"Quests",sections:"Bereiche",mtOriginal:"MT ORIGINAL",joinWaitlist:"WARTELISTE BEITRETEN",enterCommunity:"COMMUNITY BETRETEN"}
+en:{members:"members",playNow:"Play Now",member:"member",onlineNow:"online now",activeToday:"active today",community:"COMMUNITY",beta:"BETA",characters:"Characters",maps:"Maps",season:"Season",tournaments:"Tournaments",sensitivity:"Sensitivity",giveaways:"Giveaways",blog:"Blog",rankings:"Rankings",events:"Events",quests:"Quests",sections:"Sections",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
+ar:{members:"أعضاء",playNow:"العب الآن",member:"عضو",onlineNow:"متصل الآن",activeToday:"نشط اليوم",community:"المجتمع",beta:"بيتا",characters:"الشخصيات",maps:"الخرائط",season:"الموسم",tournaments:"البطولات",sensitivity:"الحساسية",giveaways:"الهدايا",blog:"المدونة",rankings:"التصنيفات",events:"الفعاليات",quests:"المهام",sections:"الأقسام",mtOriginal:"إصدار MT الأصلي",joinWaitlist:"انضم لقائمة الانتظار",enterCommunity:"دخول المجتمع"},
+hi:{members:"सदस्य",playNow:"अभी खेलें",member:"सदस्य",onlineNow:"अभी ऑनलाइन",activeToday:"आज सक्रिय",community:"समुदाय",beta:"बीटा",characters:"किरदार",maps:"मैप",season:"सीज़न",tournaments:"टूर्नामेंट",sensitivity:"सेंसिटिविटी",giveaways:"गिवअवे",blog:"ब्लॉग",rankings:"रैंकिंग",events:"इवेंट",quests:"क्वेस्ट",sections:"सेक्शन",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
+pt:{members:"membros",playNow:"Jogar agora",member:"membro",onlineNow:"online agora",activeToday:"ativos hoje",community:"COMUNIDADE",beta:"BETA",characters:"Personagens",maps:"Mapas",season:"Temporada",tournaments:"Torneios",sensitivity:"Sensibilidade",giveaways:"Sorteios",blog:"Blog",rankings:"Classificações",events:"Eventos",quests:"Missões",sections:"Seções",mtOriginal:"MT ORIGINAL",joinWaitlist:"ENTRAR NA LISTA",enterCommunity:"ENTRAR NA COMUNIDADE"},
+de:{members:"Mitglieder",playNow:"Jetzt spielen",member:"Mitglied",onlineNow:"jetzt online",activeToday:"heute aktiv",community:"COMMUNITY",beta:"BETA",characters:"Charaktere",maps:"Karten",season:"Saison",tournaments:"Turniere",sensitivity:"Empfindlichkeit",giveaways:"Gewinnspiele",blog:"Blog",rankings:"Rangliste",events:"Events",quests:"Quests",sections:"Bereiche",mtOriginal:"MT ORIGINAL",joinWaitlist:"WARTELISTE BEITRETEN",enterCommunity:"COMMUNITY BETRETEN"}
 };
 const communityFeatures: Record<string,{key:string;icon:string}[]> = {
- "reflex-mobile":[{key:"beta",icon:"gamepad"},{key:"characters",icon:"♙"},{key:"maps",icon:"▦"},{key:"season",icon:"◷"},{key:"sections",icon:"sections"}],
- "pubg-mobile":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}],
- "free-fire":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}],
- "call-of-duty-mobile":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}],
- fortnite:[{key:"tournaments",icon:"♜"},{key:"events",icon:"✦"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}],
- roblox:[{key:"events",icon:"✦"},{key:"quests",icon:"◇"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}]
+ "reflex-mobile":[{key:"playNow",icon:"play"},{key:"characters",icon:"characters"},{key:"maps",icon:"maps"},{key:"season",icon:"season"},{key:"tournaments",icon:"trophy"},{key:"sections",icon:"sections"}],
+ "pubg-mobile":[{key:"playNow",icon:"play"},{key:"tournaments",icon:"trophy"},{key:"sensitivity",icon:"sliders"},{key:"giveaways",icon:"gift"},{key:"rankings",icon:"rank"},{key:"sections",icon:"sections"}],
+ "free-fire":[{key:"playNow",icon:"play"},{key:"tournaments",icon:"trophy"},{key:"sensitivity",icon:"sliders"},{key:"giveaways",icon:"gift"},{key:"rankings",icon:"rank"},{key:"sections",icon:"sections"}],
+ "call-of-duty-mobile":[{key:"playNow",icon:"play"},{key:"tournaments",icon:"trophy"},{key:"sensitivity",icon:"sliders"},{key:"giveaways",icon:"gift"},{key:"rankings",icon:"rank"},{key:"sections",icon:"sections"}],
+ fortnite:[{key:"playNow",icon:"play"},{key:"tournaments",icon:"trophy"},{key:"events",icon:"events"},{key:"blog",icon:"blog"},{key:"rankings",icon:"rank"},{key:"sections",icon:"sections"}],
+ roblox:[{key:"playNow",icon:"play"},{key:"events",icon:"events"},{key:"quests",icon:"quests"},{key:"blog",icon:"blog"},{key:"rankings",icon:"rank"},{key:"sections",icon:"sections"}]
 };
 
 export default function ArenaHome({displayName,communities,metrics}:{displayName:string|null;communities:CommunityCard[];metrics:LobbyMetrics}) {
@@ -65,10 +64,11 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
       </div>
       <div className="community-card-content" dir="ltr">
        <div className="community-card-heading">
-        <span className="community-card-badge-wrap"><img className={`community-card-badge ${slug==="free-fire"||slug==="fortnite"?"community-card-badge-inset":""}`} src={visual.badge} alt="" aria-hidden="true"/></span>
+        <span className="community-card-badge-wrap"><img className={`community-card-badge ${slug==="free-fire"||slug==="fortnite"?"community-card-badge-inset":""} ${slug==="call-of-duty-mobile"?"community-card-badge-compact":""}`} src={visual.badge} alt="" aria-hidden="true"/></span>
         <div className="community-card-title-group" dir={language==="ar"?"rtl":"ltr"}>
-         <h3><span className="community-name-first">{nameLead}</span>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}{slug==="reflex-mobile"&&<span className="community-beta-badge">{labels.beta}</span>}</h3>
+         <h3 className={`community-card-name community-card-name-${slug}`}><span className="community-name-first">{nameLead}</span>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}{slug==="reflex-mobile"&&<span className="community-beta-badge">{labels.beta}</span>}</h3>
          <span className="community-card-status">{labels.community}</span>
+         
          {slug==="reflex-mobile"&&(exists?<Link className="community-waitlist-button" href={"/communities/"+slug}>{labels.joinWaitlist}</Link>:<span className="community-waitlist-button is-disabled">{labels.joinWaitlist}</span>)}
         </div>
        </div>
@@ -80,7 +80,8 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
        <div className={`community-feature-row community-feature-row-${features.length}`} aria-label={name+" features"}>
         {features.map(feature=><span className="community-feature" key={feature.key}>
          <span className="community-feature-icon" aria-hidden="true">
-          {feature.key==="sections"?<svg viewBox="0 0 24 24" focusable="false"><rect x="2.2" y="2.2" width="7.2" height="7.2" rx="1.8"/><rect x="14.6" y="2.2" width="7.2" height="7.2" rx="1.8"/><rect x="2.2" y="14.6" width="7.2" height="7.2" rx="1.8"/><rect x="14.6" y="14.6" width="7.2" height="7.2" rx="1.8"/><path d="m12 8.7.9 2.2 2.2 1-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-1z"/></svg>
+          {feature.key==="playNow"?<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m10 8 7 4-7 4z" fill="currentColor" stroke="none"/></svg>
+          :feature.key==="sections"?<svg viewBox="0 0 24 24" focusable="false"><rect x="2" y="2" width="7" height="7" rx="1.4"/><rect x="15" y="2" width="7" height="7" rx="1.4"/><rect x="2" y="15" width="7" height="7" rx="1.4"/><rect x="15" y="15" width="7" height="7" rx="1.4"/><path d="m12 8.2 1.4 2.4 2.4 1.4-2.4 1.4-1.4 2.4-1.4-2.4-2.4-1.4 2.4-1.4z" fill="currentColor" stroke="none"/></svg>
           :feature.key==="tournaments"||feature.key==="rankings"?<svg viewBox="0 0 24 24" focusable="false"><path d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 12v5M8 20h8M9 17h6"/></svg>
           :feature.key==="sensitivity"?<svg viewBox="0 0 24 24" focusable="false"><path d="M3 7h18M3 17h18"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg>
           :feature.key==="giveaways"?<svg viewBox="0 0 24 24" focusable="false"><path d="M3 10h18v11H3zM2 7h20v3H2zM12 7v14M12 7H8.5a2.5 2.5 0 1 1 2.5-2.5V7ZM12 7h3.5A2.5 2.5 0 1 0 13 4.5V7Z"/></svg>
@@ -95,9 +96,10 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
          <span className="community-feature-label">{labels[feature.key as keyof typeof labels]}</span>
         </span>)}
        </div>
+        {active?<Link className="community-enter-button" href={"/communities/"+slug}>{labels.enterCommunity}<span aria-hidden="true">↗</span></Link>:<span className="community-enter-button is-disabled" aria-disabled="true">{labels.enterCommunity}</span>}
       </div>
       {slug==="reflex-mobile"&&<span className="community-original-mark">{labels.mtOriginal}</span>}
-      {active?<Link className="community-enter-button" href={"/communities/"+slug}>{labels.enterCommunity}<span aria-hidden="true">↗</span></Link>:<span className="community-enter-button is-disabled" aria-disabled="true">{labels.enterCommunity}</span>}
+      
      </article>
      {displayName&&community?.membershipStatus==="PENDING"&&<span className="community-waitlist-status">{t.waitlist}</span>}
     </div>;
