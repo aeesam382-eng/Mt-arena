@@ -20,20 +20,20 @@ const copy: Record<Language, Record<string,string>> = {
 };
 
 
-const communityCardCopy: Record<Language, {members:string;online:string;beta:string;characters:string;maps:string;season:string;tournaments:string;sensitivity:string;giveaways:string;blog:string;rankings:string;events:string;quests:string;mtOriginal:string;joinWaitlist:string;enterCommunity:string}> = {
- en:{members:"members",online:"online",beta:"Beta",characters:"Characters",maps:"Maps",season:"Season",tournaments:"Tournaments",sensitivity:"Sensitivity",giveaways:"Giveaways",blog:"Blog",rankings:"Rankings",events:"Events",quests:"Quests",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
- ar:{members:"الأعضاء",online:"نشطون",beta:"بيتا",characters:"الشخصيات",maps:"الخرائط",season:"الموسم",tournaments:"البطولات",sensitivity:"الحساسية",giveaways:"الهدايا",blog:"المدونة",rankings:"التصنيفات",events:"الفعاليات",quests:"المهام",mtOriginal:"إصدار MT الأصلي",joinWaitlist:"انضم لقائمة الانتظار",enterCommunity:"دخول المجتمع"},
- hi:{members:"सदस्य",online:"सक्रिय",beta:"बीटा",characters:"किरदार",maps:"मैप",season:"सीज़न",tournaments:"टूर्नामेंट",sensitivity:"सेंसिटिविटी",giveaways:"गिवअवे",blog:"ब्लॉग",rankings:"रैंकिंग",events:"इवेंट",quests:"क्वेस्ट",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
- pt:{members:"membros",online:"ativos",beta:"Beta",characters:"Personagens",maps:"Mapas",season:"Temporada",tournaments:"Torneios",sensitivity:"Sensibilidade",giveaways:"Sorteios",blog:"Blog",rankings:"Classificações",events:"Eventos",quests:"Missões",mtOriginal:"MT ORIGINAL",joinWaitlist:"ENTRAR NA LISTA",enterCommunity:"ENTRAR NA COMUNIDADE"},
- de:{members:"Mitglieder",online:"aktiv",beta:"Beta",characters:"Charaktere",maps:"Karten",season:"Saison",tournaments:"Turniere",sensitivity:"Empfindlichkeit",giveaways:"Gewinnspiele",blog:"Blog",rankings:"Rangliste",events:"Events",quests:"Quests",mtOriginal:"MT ORIGINAL",joinWaitlist:"WARTELISTE BEITRETEN",enterCommunity:"COMMUNITY BETRETEN"}
+const communityCardCopy: Record<Language, {members:string;online:string;beta:string;characters:string;maps:string;season:string;tournaments:string;sensitivity:string;giveaways:string;blog:string;rankings:string;events:string;quests:string;sections:string;mtOriginal:string;joinWaitlist:string;enterCommunity:string}> = {
+ en:{members:"members",online:"online",beta:"Beta",characters:"Characters",maps:"Maps",season:"Season",tournaments:"Tournaments",sensitivity:"Sensitivity",giveaways:"Giveaways",blog:"Blog",rankings:"Rankings",events:"Events",quests:"Quests",sections:"Sections",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
+ ar:{members:"الأعضاء",online:"نشطون",beta:"بيتا",characters:"الشخصيات",maps:"الخرائط",season:"الموسم",tournaments:"البطولات",sensitivity:"الحساسية",giveaways:"الهدايا",blog:"المدونة",rankings:"التصنيفات",events:"الفعاليات",quests:"المهام",sections:"الأقسام",mtOriginal:"إصدار MT الأصلي",joinWaitlist:"انضم لقائمة الانتظار",enterCommunity:"دخول المجتمع"},
+ hi:{members:"सदस्य",online:"सक्रिय",beta:"बीटा",characters:"किरदार",maps:"मैप",season:"सीज़न",tournaments:"टूर्नामेंट",sensitivity:"सेंसिटिविटी",giveaways:"गिवअवे",blog:"ब्लॉग",rankings:"रैंकिंग",events:"इवेंट",quests:"क्वेस्ट",sections:"सेक्शन",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
+ pt:{members:"membros",online:"ativos",beta:"Beta",characters:"Personagens",maps:"Mapas",season:"Temporada",tournaments:"Torneios",sensitivity:"Sensibilidade",giveaways:"Sorteios",blog:"Blog",rankings:"Classificações",events:"Eventos",quests:"Missões",sections:"Seções",mtOriginal:"MT ORIGINAL",joinWaitlist:"ENTRAR NA LISTA",enterCommunity:"ENTRAR NA COMUNIDADE"},
+ de:{members:"Mitglieder",online:"aktiv",beta:"Beta",characters:"Charaktere",maps:"Karten",season:"Saison",tournaments:"Turniere",sensitivity:"Empfindlichkeit",giveaways:"Gewinnspiele",blog:"Blog",rankings:"Rangliste",events:"Events",quests:"Quests",sections:"Bereiche",mtOriginal:"MT ORIGINAL",joinWaitlist:"WARTELISTE BEITRETEN",enterCommunity:"COMMUNITY BETRETEN"}
 };
 const communityFeatures: Record<string,{key:string;icon:string}[]> = {
- "reflex-mobile":[{key:"beta",icon:"🎮"},{key:"characters",icon:"♙"},{key:"maps",icon:"▦"},{key:"season",icon:"◷"}],
- "pubg-mobile":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}],
- "free-fire":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}],
- "call-of-duty-mobile":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}],
- fortnite:[{key:"tournaments",icon:"♜"},{key:"events",icon:"✦"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}],
- roblox:[{key:"events",icon:"✦"},{key:"quests",icon:"◇"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}]
+ "reflex-mobile":[{key:"beta",icon:"gamepad"},{key:"characters",icon:"♙"},{key:"maps",icon:"▦"},{key:"season",icon:"◷"},{key:"sections",icon:"sections"}],
+ "pubg-mobile":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}],
+ "free-fire":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}],
+ "call-of-duty-mobile":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}],
+ fortnite:[{key:"tournaments",icon:"♜"},{key:"events",icon:"✦"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}],
+ roblox:[{key:"events",icon:"✦"},{key:"quests",icon:"◇"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"},{key:"sections",icon:"sections"}]
 };
 
 export default function ArenaHome({displayName,communities,metrics}:{displayName:string|null;communities:CommunityCard[];metrics:LobbyMetrics}) {
@@ -61,28 +61,32 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
     const nameRest=nameTail.join(" ");
     return <div className="game-card-wrap" key={slug}>
      <article className={`game-card community-card game-card-${visual.tone}`} data-community-slug={slug} data-community-status={!exists?"unavailable":active?"active":"closed"}>
+      <div className="community-card-scene" aria-hidden="true">
+       <img src={visual.scene} alt="" loading={visual.order>3?"lazy":"eager"}/>
+      </div>
       <div className="community-card-content" dir="ltr">
        <div className="community-card-heading">
         <img className="community-card-badge" src={visual.badge} alt="" aria-hidden="true"/>
         <div className="community-card-title-group" dir={language==="ar"?"rtl":"ltr"}>
          <h3><span className="community-name-first">{nameLead}</span>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}</h3>
-         <div className="community-card-metrics" aria-label={`${name} community statistics`}>
+         <div className="community-card-metrics" aria-label={name+" community statistics"}>
           <span className="community-card-metric"><span className="community-metric-icon" aria-hidden="true">♙</span><strong>{metric?metric.members.toLocaleString(language):"—"}</strong><span>{labels.members}</span></span>
           <span className="community-card-metric"><span className="community-online-dot" aria-hidden="true"/><strong>{metric?metric.activeToday.toLocaleString(language):"—"}</strong><span>{labels.online}</span></span>
          </div>
         </div>
        </div>
-       <div className="community-feature-row" aria-label={`${name} features`}>
-        {features.map(feature=><span className="community-feature" key={feature.key}><span className="community-feature-icon" aria-hidden="true">{feature.icon}</span><span>{labels[feature.key as keyof typeof labels]}</span></span>)}
+       <div className="community-feature-row" aria-label={name+" features"}>
+        {features.map(feature=><span className="community-feature" key={feature.key}>
+         <span className="community-feature-icon" aria-hidden="true">
+          {feature.key==="sections"?<svg viewBox="0 0 24 24" focusable="false"><rect x="2.2" y="2.2" width="7.2" height="7.2" rx="1.8"/><rect x="14.6" y="2.2" width="7.2" height="7.2" rx="1.8"/><rect x="2.2" y="14.6" width="7.2" height="7.2" rx="1.8"/><rect x="14.6" y="14.6" width="7.2" height="7.2" rx="1.8"/><path d="m12 8.7.9 2.2 2.2 1-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-1z"/></svg>:feature.key==="beta"?<svg viewBox="0 0 24 24" focusable="false"><path d="M7.2 8.2h9.6a4 4 0 0 1 3.8 3l1 3.8a2.1 2.1 0 0 1-3.3 2.2l-2.5-1.8H8.2l-2.5 1.8a2.1 2.1 0 0 1-3.3-2.2l1-3.8a4 4 0 0 1 3.8-3Z"/><path d="M8 10.8v4M6 12.8h4M16.2 11.5h.1M18.2 13.5h.1"/></svg>:feature.icon}
+         </span>
+         <span className="community-feature-label">{labels[feature.key as keyof typeof labels]}</span>
+        </span>)}
        </div>
       </div>
-      {slug==="reflex-mobile"?(exists?<Link className="community-waitlist-button" href={`/communities/${slug}`}>{labels.joinWaitlist}</Link>:<span className="community-waitlist-button is-disabled">{labels.joinWaitlist}</span>):null}
-      <div className="community-card-scene">
-       <img src={visual.scene} alt="" loading={visual.order>3?"lazy":"eager"}/>
-       {slug==="reflex-mobile"&&<span className="community-original-mark">{labels.mtOriginal}</span>}
-       
-       {active?<Link className="community-enter-button" href={`/communities/${slug}`}>{labels.enterCommunity}<span aria-hidden="true">↗</span></Link>:<span className="community-enter-button is-disabled" aria-disabled="true">{labels.enterCommunity}</span>}
-      </div>
+      {slug==="reflex-mobile"?(exists?<Link className="community-waitlist-button" href={"/communities/"+slug}>{labels.joinWaitlist}</Link>:<span className="community-waitlist-button is-disabled">{labels.joinWaitlist}</span>):null}
+      {slug==="reflex-mobile"&&<span className="community-original-mark">{labels.mtOriginal}</span>}
+      {active?<Link className="community-enter-button" href={"/communities/"+slug}>{labels.enterCommunity}<span aria-hidden="true">↗</span></Link>:<span className="community-enter-button is-disabled" aria-disabled="true">{labels.enterCommunity}</span>}
      </article>
      {displayName&&community?.membershipStatus==="PENDING"&&<span className="community-waitlist-status">{t.waitlist}</span>}
     </div>;
