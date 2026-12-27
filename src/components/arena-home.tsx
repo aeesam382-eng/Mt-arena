@@ -24,7 +24,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
  const bySlug=useMemo(()=>new Map(communities.map(item=>[item.slug,item])),[communities]);
  return <main className={`arena-site lobby-site ${language==="ar"?"arena-rtl":""}`} dir={language==="ar"?"rtl":"ltr"}>
   <header className="arena-header">
-   <Link href="/" className="arena-brand" aria-label={t.brandHomeAria}><span><b>MT ARENA</b><small>{t.brandTagline}</small></span></Link>
+   <Link href="/" className="arena-brand arena-header-brand" aria-label={t.brandHomeAria}><img src="/images/mt-arena-logo.png" alt="" aria-hidden="true" /><span><b>MT ARENA</b><small>{t.brandTagline}</small></span></Link>
    <nav className="arena-nav" aria-label={t.mainNavigationAria}><a href="#worlds">◈ {t.choose}</a><a href="#portals">{t.portals}</a></nav>
    <div className="arena-account">{displayName?<><Link href="/dashboard">{t.account} · {displayName}</Link><LogoutButton/></>:<><Link href="/login">{t.login}</Link><Link className="arena-join" href="/register">{t.register}</Link></>}</div>
   </header>

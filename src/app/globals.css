@@ -222,3 +222,26 @@ body [tabindex]:focus-visible {
 .gold-btn::after{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:gold-shine 2.8s infinite}
 .gold-card{border:1px solid rgba(212,175,55,.55);box-shadow:0 0 22px rgba(212,175,55,.18)}
 @keyframes gold-shine{0%{left:-80%}55%{left:130%}100%{left:130%}}
+
+
+/* Official MT ARENA header brand */
+.arena-header .arena-header-brand {
+  direction: ltr;
+  flex-direction: row;
+  gap: 12px;
+}
+
+.arena-header .arena-header-brand > img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  object-fit: contain;
+}
+
+.arena-header .arena-header-brand > span {
+  display: grid;
+  gap: 3px;
+  direction: ltr;
+  text-align: left;
+}
