@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
 
-const communities = ["pubg-mobile", "free-fire", "call-of-duty-mobile", "fortnite", "roblox"];
+const communities = ["reflex-mobile", "pubg-mobile", "free-fire", "call-of-duty-mobile", "fortnite", "roblox"];
 
 function assertIsolatedCiDatabase() {
   if (process.env.CI !== "true" || !process.env.DATABASE_URL) {
@@ -13,13 +13,23 @@ function assertIsolatedCiDatabase() {
   }
 }
 
-test("all five known community routes resolve to their own database-backed worlds", async ({ page }) => {
+test("all six known community routes resolve to their own database-backed worlds", async ({ page }) => {
   for (const slug of communities) {
     await page.goto(`/communities/${slug}`);
     await expect(page.locator("main[data-community-id]")).toHaveAttribute("data-community-status", /active|closed/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("link", { name: "Back to lobby" })).toHaveAttribute("href", "/");
   }
+});
+
+test("lobby displays six community cards in the approved order with the temporary Reflex mark", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.locator(".games-grid [data-community-slug]");
+  await expect(cards).toHaveCount(6);
+  for (let index = 0; index < communities.length; index += 1) {
+    await expect(cards.nth(index)).toHaveAttribute("data-community-slug", communities[index]);
+  }
+  await expect(cards.first().locator("strong")).toHaveText("REFLEX");
 });
 
 test("unknown community slug returns 404", async ({ page }) => {
