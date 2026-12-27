@@ -18,9 +18,10 @@ test("homepage defaults to English and can switch to Arabic RTL", async ({ page 
   await expect(page.getByRole("combobox")).toBeVisible();
 });
 
-test("homepage shows all five game communities", async ({ page }) => {
+test("homepage shows all six game communities", async ({ page }) => {
   await page.goto("/");
   const communities = [
+    ["REFLEX MOBILE", "reflex-mobile"],
     ["PUBG MOBILE", "pubg-mobile"],
     ["FREE FIRE", "free-fire"],
     ["CALL OF DUTY MOBILE", "call-of-duty-mobile"],
@@ -29,7 +30,7 @@ test("homepage shows all five game communities", async ({ page }) => {
   ] as const;
 
   const gameCards = page.locator(".games-grid .game-card");
-  await expect(gameCards).toHaveCount(5);
+  await expect(gameCards).toHaveCount(6);
   for (const [name, slug] of communities) {
     const card = page.locator(`.games-grid .game-card[data-community-slug="${slug}"]`);
     await expect(card).toHaveCount(1);
@@ -153,6 +154,7 @@ test("login OTP verification returns the player to the homepage", async ({ page 
 
 test("each community card opens its matching community page", async ({ page }) => {
   const communities = [
+    ["REFLEX MOBILE", "reflex-mobile"],
     ["PUBG MOBILE", "pubg-mobile"],
     ["FREE FIRE", "free-fire"],
     ["CALL OF DUTY MOBILE", "call-of-duty-mobile"],

@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-const communities = ["pubg-mobile", "free-fire", "call-of-duty-mobile", "fortnite", "roblox"];
+const communities = ["reflex-mobile", "pubg-mobile", "free-fire", "call-of-duty-mobile", "fortnite", "roblox"];
 
-test("public lobby renders five database-backed community cards", async ({ page }) => {
+test("public lobby renders six database-backed community cards", async ({ page }) => {
   await page.goto("/");
   const cards = page.locator(".games-grid .game-card");
-  await expect(cards).toHaveCount(5);
+  await expect(cards).toHaveCount(6);
   for (const slug of communities) {
     const card = page.locator(`[data-community-slug="${slug}"]`);
     await expect(card).toBeVisible();
@@ -16,7 +16,7 @@ test("public lobby renders five database-backed community cards", async ({ page 
 
 test("lobby retains community cards when a community is closed", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".games-grid .game-card")).toHaveCount(5);
+  await expect(page.locator(".games-grid .game-card")).toHaveCount(6);
   const closed = page.locator('[data-community-status="closed"]');
   if (await closed.count()) {
     await expect(closed.first()).toBeVisible();
@@ -92,7 +92,7 @@ test("lobby remains within mobile and iPad viewport widths", async ({ page }) =>
     await page.setViewportSize(viewport);
     await page.goto("/");
 
-    await expect(page.locator(".games-grid .game-card")).toHaveCount(5);
+    await expect(page.locator(".games-grid .game-card")).toHaveCount(6);
 
     const dimensions = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,
