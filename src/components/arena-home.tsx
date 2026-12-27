@@ -68,6 +68,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
         <div className="community-card-title-group" dir={language==="ar"?"rtl":"ltr"}>
          <h3 className={`community-card-name community-card-name-${slug}`}><span className="community-name-first">{nameLead}</span>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}{slug==="reflex-mobile"&&<span className="community-beta-badge">{labels.beta}</span>}</h3>
          <span className="community-card-status">{labels.community}</span>
+         {slug==="reflex-mobile"&&<span className="community-original-mark">{labels.mtOriginal}</span>}
          
          {slug==="reflex-mobile"&&(exists?<Link className="community-waitlist-button" href={"/communities/"+slug}>{labels.joinWaitlist}</Link>:<span className="community-waitlist-button is-disabled">{labels.joinWaitlist}</span>)}
         </div>
@@ -98,7 +99,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
        </div>
         {active?<Link className="community-enter-button" href={"/communities/"+slug}>{labels.enterCommunity}<span aria-hidden="true">↗</span></Link>:<span className="community-enter-button is-disabled" aria-disabled="true">{labels.enterCommunity}</span>}
       </div>
-      {slug==="reflex-mobile"&&<span className="community-original-mark">{labels.mtOriginal}</span>}
+
       
      </article>
      {displayName&&community?.membershipStatus==="PENDING"&&<span className="community-waitlist-status">{t.waitlist}</span>}
