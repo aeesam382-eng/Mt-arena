@@ -61,7 +61,7 @@ test("lobby keeps interface text unselectable and language controls usable", asy
   const languageItems = languageMenu.getByRole("menuitemradio");
   await expect(languageItems).toHaveCount(5);
   await expect(languageItems.allTextContents()).resolves.toEqual([
-    "English✓",
+    "✓English",
     "Deutsch",
     "Português",
     "हिन्दी",
@@ -93,7 +93,7 @@ test("lobby supports all five languages with the correct text direction", async 
     await expect(menu).toBeVisible();
     const items = menu.getByRole("menuitemradio");
     await expect(items).toHaveCount(5);
-    await expect(items).toHaveText(observedNames);
+    await expect(items).toHaveText(observedNames.map((name) => name === expected.name ? `✓${name}` : name));
     await expect(menu.getByRole("menuitemradio", { name: expected.name })).toHaveAttribute("aria-checked", "true");
 
     await expect(page.locator("html")).toHaveAttribute("lang", expected.code);
