@@ -348,3 +348,182 @@ html[lang="hi"] .arena-hero.lobby-hero .arena-copy h1 {
     font-size: clamp(42px, 10vw, 68px);
   }
 }
+
+
+/* Approved MT ARENA account actions and sculpted language globe. */
+.arena-header .arena-account .arena-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(226, 231, 240, .72);
+  border-radius: 3px;
+  background: linear-gradient(145deg, #20232a, #0b0c10 72%);
+  color: #f4f5f7 !important;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+.arena-header .arena-account .arena-login:hover {
+  border-color: var(--gold-light);
+  background: linear-gradient(145deg, #292b30, #111217 72%);
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+.arena-header .arena-account .arena-join {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 17px;
+  border: 1px solid #f9df87;
+  border-radius: 3px;
+  background: linear-gradient(115deg, #76500e 0%, #c18b1c 18%, #ffe89a 42%, #d5a735 62%, #8a6114 100%);
+  color: #171208 !important;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .045em;
+  text-shadow: 0 1px rgba(255,255,255,.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.68), inset 0 -2px 3px rgba(65,39,0,.32), 0 0 10px rgba(212,175,55,.16);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: transform .2s, filter .2s, box-shadow .2s;
+}
+.arena-header .arena-account .arena-join:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 0 15px rgba(212,175,55,.28);
+}
+.arena-actions .create-player-button {
+  border: 1px solid #f9df87;
+  border-radius: 3px;
+  background: linear-gradient(115deg, #76500e 0%, #c18b1c 18%, #ffe89a 42%, #d5a735 62%, #8a6114 100%);
+  color: #171208 !important;
+  font-weight: 900;
+  text-shadow: 0 1px rgba(255,255,255,.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.68), inset 0 -2px 3px rgba(65,39,0,.32), 0 0 12px rgba(212,175,55,.2);
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+.arena-actions .create-player-button:hover {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 0 17px rgba(212,175,55,.3);
+}
+.arena-actions .login-button {
+  border: 1px solid rgba(226,231,240,.72);
+  border-radius: 3px;
+  background: linear-gradient(145deg, #20232a, #0b0c10 72%);
+  color: #f4f5f7 !important;
+  font-weight: 800;
+  letter-spacing: .045em;
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 5px 15px rgba(0,0,0,.24);
+}
+.arena-actions .login-button:hover {
+  border-color: var(--gold-light);
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(212,175,55,.14);
+}
+.arena-actions .login-button:after {
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+}
+.mt-language-switcher {
+  position: relative;
+  z-index: 30;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.mt-language-trigger {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid rgba(212,175,55,.58);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 20%, #28231a 0%, #101115 58%, #07080a 100%);
+  box-shadow: inset 0 1px 3px rgba(255,255,255,.09), 0 3px 13px rgba(0,0,0,.42), 0 0 11px rgba(212,175,55,.12);
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.mt-language-trigger:hover,
+.mt-language-trigger[aria-expanded="true"] {
+  border-color: #f5d76e;
+  box-shadow: inset 0 1px 4px rgba(255,255,255,.13), 0 0 16px rgba(212,175,55,.26);
+  transform: translateY(-1px);
+}
+.mt-language-globe { width: 34px; height: 34px; display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.65)); }
+.mt-language-caret { margin-left: -5px; color: #f5d76e; font-size: 10px; line-height: 1; }
+.mt-language-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  display: grid;
+  width: 184px;
+  padding: 6px;
+  border: 1px solid rgba(212,175,55,.55);
+  border-radius: 7px;
+  background: linear-gradient(155deg, #1a1a1d, #090a0d 78%);
+  box-shadow: 0 14px 36px rgba(0,0,0,.62), 0 0 18px rgba(212,175,55,.12), inset 0 1px rgba(255,255,255,.07);
+}
+.mt-language-option {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #e8e9ed;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: color .16s, background .16s, border-color .16s;
+}
+.mt-language-option:hover,
+.mt-language-option:focus-visible {
+  border-color: rgba(212,175,55,.34);
+  background: rgba(212,175,55,.1);
+  color: #fff;
+}
+.mt-language-option.is-active {
+  background: linear-gradient(90deg, rgba(212,175,55,.16), rgba(212,175,55,.04));
+  color: #f5d76e;
+  font-weight: 800;
+}
+.mt-language-check {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  place-items: center;
+  border: 1px solid rgba(212,175,55,.7);
+  border-radius: 50%;
+  color: #ffe58a;
+  font-size: 11px;
+  font-weight: 900;
+}
+.mt-language-option:not(.is-active) .mt-language-check { border-color: transparent; }
+.mt-language-switcher [aria-expanded]:focus-visible,
+.mt-language-option:focus-visible {
+  outline: 2px solid #f5d76e;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .mt-language-menu { right: 0; width: min(184px, calc(100vw - 32px)); }
+  .mt-language-trigger { width: 41px; height: 41px; }
+  .mt-language-globe { width: 32px; height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-header .arena-account .arena-login,
+  .arena-header .arena-account .arena-join,
+  .arena-actions .create-player-button,
+  .arena-actions .login-button,
+  .mt-language-trigger,
+  .mt-language-option { transition: none; }
+}
