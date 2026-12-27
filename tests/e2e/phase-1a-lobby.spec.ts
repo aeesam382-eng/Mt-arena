@@ -1,6 +1,23 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 const communities = ["reflex-mobile", "pubg-mobile", "free-fire", "call-of-duty-mobile", "fortnite", "roblox"];
+
+async function expectLanguageSelection(items: Locator, activeName: string) {
+  const languageTexts = await items.allTextContents();
+  const normalizedNames = languageTexts.map((text) =>
+    text.replace(/✓/g, "").replace(/\s+/g, " ").trim(),
+  );
+  expect(normalizedNames).toEqual(["English", "Deutsch", "Português", "हिन्दी", "عربي"]);
+
+  const checkmarkCounts = languageTexts.map((text) => (text.match(/✓/g) ?? []).length);
+  expect(checkmarkCounts.reduce((total, count) => total + count, 0)).toBe(1);
+  expect(checkmarkCounts).toEqual(
+    ["English", "Deutsch", "Português", "हिन्दी", "عربي"].map((name) =>
+      name === activeName ? 1 : 0,
+    ),
+  );
+}
+
 
 test("public lobby renders six database-backed community cards", async ({ page }) => {
   await page.goto("/");
@@ -60,13 +77,8 @@ test("lobby keeps interface text unselectable and language controls usable", asy
   await expect(languageMenu).toBeVisible();
   const languageItems = languageMenu.getByRole("menuitemradio");
   await expect(languageItems).toHaveCount(5);
-  await expect(languageItems.allTextContents()).resolves.toEqual([
-    "✓English",
-    "Deutsch",
-    "Português",
-    "हिन्दी",
-    "عربي",
-  ]);
+  await expectLanguageSelection(languageItems, "English");
+  await expect(languageItems.nth(0)).toHaveAttribute("aria-checked", "true");
 
   await page.keyboard.press("Escape");
   await expect(languageMenu).toHaveCount(0);
@@ -85,7 +97,6 @@ test("lobby supports all five languages with the correct text direction", async 
     { code: "ar", name: "عربي", dir: "rtl", lead: "ادخل إلى", intro: "هوية لاعب واحدة وستة عوالم ألعاب مستقلة." },
   ];
   const languageButton = page.locator(".mt-language-trigger");
-  const observedNames = ["English", "Deutsch", "Português", "हिन्दी", "عربي"];
 
   for (const expected of expectedLanguages) {
     await languageButton.click();
@@ -93,7 +104,7 @@ test("lobby supports all five languages with the correct text direction", async 
     await expect(menu).toBeVisible();
     const items = menu.getByRole("menuitemradio");
     await expect(items).toHaveCount(5);
-    await expect(items).toHaveText(observedNames.map((name) => name === expected.name ? `✓${name}` : name));
+    await expectLanguageSelection(items, expected.name);
     await expect(menu.getByRole("menuitemradio", { name: expected.name })).toHaveAttribute("aria-checked", "true");
 
     await expect(page.locator("html")).toHaveAttribute("lang", expected.code);
