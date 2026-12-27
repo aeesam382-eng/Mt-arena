@@ -95,6 +95,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
        </div>
 
       
+      </div>
      </article>
      {displayName&&community?.membershipStatus==="PENDING"&&<span className="community-waitlist-status">{t.waitlist}</span>}
     </div>;
