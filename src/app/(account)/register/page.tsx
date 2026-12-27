@@ -18,7 +18,7 @@ export default async function RegisterPage() {
     <main className="auth-shell" lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
       <header className="auth-top">
         <Link className="brand" href="/" aria-label="MT ARENA">
-          <span className="brand-symbol" aria-hidden="true">M</span>
+
           <span className="brand-copy"><strong>MT ARENA</strong><small>{uiCopy(language, "brandTagline")}</small></span>
         </Link>
         <LanguageSwitcher />

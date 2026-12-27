@@ -17,7 +17,7 @@ export async function AdminShell({ active, eyebrow, title, description, children
   const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
   return <main className={styles.page}>
     <aside className={styles.sidebar}>
-      <Link href="/" className={styles.brand} aria-label={t("adminBackToArena")}><span className={styles.mark}>M</span><span><strong>MT ARENA</strong><small>{t("adminFooterLabel")}</small></span></Link>
+      <Link href="/" className={styles.brand} aria-label={t("adminBackToArena")}><span><strong>MT ARENA</strong><small>{t("adminFooterLabel")}</small></span></Link>
       <div className={styles.ownerLabel}><span /> {t("adminWorkspaceLabel")}</div>
       <nav className={styles.nav} aria-label={t("adminNavigationLabel")}>{navigation.map(item => <Link key={item.key} href={item.href} className={active === item.key ? styles.activeLink : styles.navLink} aria-current={active === item.key ? "page" : undefined}><span className={styles.navDot} aria-hidden="true" />{t(item.label as Parameters<typeof uiCopy>[1])}</Link>)}</nav>
       <div className={styles.sidebarNote}><strong>{t("adminPreview")}</strong><p>{t("adminNoActions")}</p></div>

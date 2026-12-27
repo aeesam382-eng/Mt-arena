@@ -24,7 +24,7 @@ export async function MtIdShell({ eyebrow, title, description, children }: Props
       <div className={styles.glow} aria-hidden="true" />
       <header className={styles.header}>
         <Link className={styles.brand} href="/" aria-label="MT ARENA">
-          <span className={styles.mark} aria-hidden="true">M</span>
+
           <span><strong>MT ARENA</strong><small>{uiCopy(language, "brandTagline")}</small></span>
         </Link>
         <LanguageSwitcher />

@@ -20,7 +20,7 @@ export default async function BlogPage() {
     <main className={styles.page} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
-          <span className={styles.mark}>M</span>
+
           <span>
             <strong>MT ARENA</strong>
             <small>{t("blogBrandLabel")}</small>

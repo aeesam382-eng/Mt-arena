@@ -2,7 +2,7 @@ export default function HomePage() {
   return (
     <main className="page-shell">
       <header className="site-header">
-        <div className="brand-mark" aria-hidden="true">M</div>
+
         <div>
           <p className="eyebrow">PLAY • COMPETE • EARN</p>
           <h1>MT ARENA</h1>

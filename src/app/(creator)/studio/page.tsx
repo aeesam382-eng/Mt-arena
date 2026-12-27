@@ -15,7 +15,7 @@ export default async function StudioPage() {
   return (
     <main className={styles.page} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand}><span className={styles.mark}>M</span><span><strong>MT ARENA</strong><small>{t("studioBrandLabel")}</small></span></Link>
+        <Link href="/" className={styles.brand}><span><strong>MT ARENA</strong><small>{t("studioBrandLabel")}</small></span></Link>
         <nav className={styles.nav} aria-label={t("studioEyebrow")}><Link href="/blog">{t("studioExplore")}</Link><Link href="/">{t("home")}</Link></nav>
       </header>
       <section className={styles.hero}>
