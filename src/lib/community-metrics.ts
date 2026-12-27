@@ -13,6 +13,7 @@ const unique = (ids: string[]) => new Set(ids).size;
 
 export type CommunityMetric = {
   members: number;
+  onlineNow: number;
   activeToday: number;
   activeWeek: number;
 };
@@ -135,18 +136,29 @@ export async function getLobbyMetrics(): Promise<LobbyMetrics> {
     )),
   ];
 
-  const communitySessions = communityUserIds.length
-    ? await prisma.session.findMany({
-        where: {
-          userId: { in: communityUserIds },
-          lastSeenAt: { gte: week, lte: now },
-        },
-        select: {
-          userId: true,
-          lastSeenAt: true,
-        },
-      })
-    : [];
+  const [communitySessions, communityOnlineSessions] = communityUserIds.length
+    ? await Promise.all([
+        prisma.session.findMany({
+          where: {
+            userId: { in: communityUserIds },
+            lastSeenAt: { gte: week, lte: now },
+          },
+          select: { userId: true, lastSeenAt: true },
+        }),
+        prisma.session.findMany({
+          where: {
+            userId: { in: communityUserIds },
+            revokedAt: null,
+            expiresAt: { gt: now },
+            lastSeenAt: { gte: new Date(now.getTime() - 150000), lte: now },
+            user: { ...ACTIVE_USER, hidePresence: false },
+          },
+          select: { userId: true },
+        }),
+      ])
+    : [[], []];
+
+  const onlineByUser = new Set(communityOnlineSessions.map((session) => session.userId));
 
   const activityByUser = new Map<
     string,
@@ -179,6 +191,7 @@ export async function getLobbyMetrics(): Promise<LobbyMetrics> {
 
     result[community.slug] = {
       members: unique(ids),
+      onlineNow: unique(ids.filter((id) => onlineByUser.has(id))),
       activeToday: unique(
         ids.filter((id) => activityByUser.get(id)?.activeToday)
       ),
@@ -222,10 +235,25 @@ export async function getCommunityMetrics(
   });
 
   const ids = members.map((member) => member.userId);
-  const activity = await activityCounts(ids, today, week, now);
+  const [activity, onlineSessions] = await Promise.all([
+    activityCounts(ids, today, week, now),
+    ids.length
+      ? prisma.session.findMany({
+          where: {
+            userId: { in: ids },
+            revokedAt: null,
+            expiresAt: { gt: now },
+            lastSeenAt: { gte: new Date(now.getTime() - 150000), lte: now },
+            user: { ...ACTIVE_USER, hidePresence: false },
+          },
+          select: { userId: true },
+        })
+      : Promise.resolve([]),
+  ]);
 
   return {
     members: unique(ids),
+    onlineNow: unique(onlineSessions.map((session) => session.userId)),
     ...activity,
   };
 }
