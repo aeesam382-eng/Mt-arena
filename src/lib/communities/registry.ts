@@ -46,7 +46,7 @@ export const COMMUNITY_VISUALS: Record<CommunitySlug, CommunityVisual> = {
     tone: "gold",
     order: 2,
     badge: "/images/badge-pubg-mobile.webp",
-    scene: "/images/community-pubg-mobile.webp",
+    scene: "/images/mt-scene-pubg-wide-v4.webp",
     fallbackName: "PUBG Mobile",
     description: {
       en: "Team up, compete in battle royale and prove your survival skills.",
@@ -61,7 +61,7 @@ export const COMMUNITY_VISUALS: Record<CommunitySlug, CommunityVisual> = {
     tone: "ember",
     order: 3,
     badge: "/images/badge-free-fire.webp",
-    scene: "/images/community-free-fire.webp",
+    scene: "/images/mt-scene-freefire-wide-v3.webp",
     fallbackName: "Free Fire",
     description: {
       en: "Move fast, play smart and claim your place in every match.",
@@ -76,7 +76,7 @@ export const COMMUNITY_VISUALS: Record<CommunitySlug, CommunityVisual> = {
     tone: "steel",
     order: 4,
     badge: "/images/badge-call-of-duty-mobile.webp",
-    scene: "/images/community-call-of-duty-mobile.webp",
+    scene: "/images/mt-scene-cod-wide-v4.webp",
     fallbackName: "Call of Duty Mobile",
     description: {
       en: "Build your loadout, coordinate your squad and compete with precision.",
@@ -91,7 +91,7 @@ export const COMMUNITY_VISUALS: Record<CommunitySlug, CommunityVisual> = {
     tone: "violet",
     order: 5,
     badge: "/images/badge-fortnite.webp",
-    scene: "/images/community-fortnite.webp",
+    scene: "/images/mt-scene-fortnite-wide-v4.webp",
     fallbackName: "Fortnite",
     description: {
       en: "Create, explore and compete in a world shaped by your imagination.",
@@ -106,7 +106,7 @@ export const COMMUNITY_VISUALS: Record<CommunitySlug, CommunityVisual> = {
     tone: "cyan",
     order: 6,
     badge: "/images/badge-roblox.webp",
-    scene: "/images/community-roblox.webp",
+    scene: "/images/mt-scene-roblox-wide-v4.webp",
     fallbackName: "Roblox",
     description: {
       en: "Discover new experiences, build together and find your community.",
