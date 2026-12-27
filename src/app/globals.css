@@ -1027,3 +1027,11 @@ html[lang="hi"] .arena-hero.lobby-hero .arena-copy h1 {
  .lobby-worlds .community-card{min-height:320px}
  .community-card-content{min-height:318px}
 }
+
+
+/* Owner-requested final polish: centered community CTA and balanced badge scale. */
+.community-enter-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding-inline:14px;text-align:center;text-indent:0;}
+.community-enter-label{display:inline-block;flex:0 1 auto;min-width:0;text-align:center;white-space:nowrap;}
+.community-enter-arrow{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;line-height:1;}
+.community-card-badge-compact{width:80%;height:80%;flex-basis:80%;background:#000;object-fit:contain;object-position:center;}
+.community-card-badge-free-fire{width:110%;height:110%;flex-basis:110%;margin:auto;object-fit:contain;object-position:center;}
