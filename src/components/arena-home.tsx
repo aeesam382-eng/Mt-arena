@@ -61,7 +61,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
     const nameRest=nameTail.join(" ");
     return <div className="game-card-wrap" key={slug}>
      <article className={`game-card community-card game-card-${visual.tone}`} data-community-slug={slug} data-community-status={!exists?"unavailable":active?"active":"closed"}>
-      <div className="community-card-scene" aria-hidden="true">
+      <div className={`community-card-scene community-card-scene-${slug}`} aria-hidden="true">
        <img src={visual.scene} alt="" loading={visual.order>3?"lazy":"eager"}/>
       </div>
       <div className="community-card-content" dir="ltr">
@@ -75,7 +75,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
          </div>
         </div>
        </div>
-       <div className="community-feature-row" aria-label={name+" features"}>
+       <div className={`community-feature-row community-feature-row-${features.length}`} aria-label={name+" features"}>
         {features.map(feature=><span className="community-feature" key={feature.key}>
          <span className="community-feature-icon" aria-hidden="true">
           {feature.key==="sections"?<svg viewBox="0 0 24 24" focusable="false"><rect x="2.2" y="2.2" width="7.2" height="7.2" rx="1.8"/><rect x="14.6" y="2.2" width="7.2" height="7.2" rx="1.8"/><rect x="2.2" y="14.6" width="7.2" height="7.2" rx="1.8"/><rect x="14.6" y="14.6" width="7.2" height="7.2" rx="1.8"/><path d="m12 8.7.9 2.2 2.2 1-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-1z"/></svg>:feature.key==="beta"?<svg viewBox="0 0 24 24" focusable="false"><path d="M7.2 8.2h9.6a4 4 0 0 1 3.8 3l1 3.8a2.1 2.1 0 0 1-3.3 2.2l-2.5-1.8H8.2l-2.5 1.8a2.1 2.1 0 0 1-3.3-2.2l1-3.8a4 4 0 0 1 3.8-3Z"/><path d="M8 10.8v4M6 12.8h4M16.2 11.5h.1M18.2 13.5h.1"/></svg>:feature.icon}

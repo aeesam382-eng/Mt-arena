@@ -853,18 +853,24 @@ html[lang="hi"] .arena-hero.lobby-hero .arena-copy h1 {
 @media(max-width:700px){.lobby-worlds .community-waitlist-button{left:8px;bottom:7px;min-height:23px;padding:0 6px;font-size:6px}.lobby-worlds .community-card-content{padding-bottom:38px}}
 
 
-/* Owner-approved full-bleed six-community cards. */
+/* Owner-approved full-bleed six-community cards — refined dimensions and responsive layout. */
 .lobby-worlds .community-games-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
-.lobby-worlds .community-card{position:relative;display:block;box-sizing:border-box;height:194px;min-height:194px;padding:0;overflow:hidden;isolation:isolate;direction:ltr;border:1px solid transparent;border-radius:9px;background:linear-gradient(#0b0c10,#0b0c10) padding-box,linear-gradient(125deg,#8a6d1f 0%,#d4af37 36%,#f5d76e 64%,#8a6d1f 100%) border-box;box-shadow:inset 0 1px #ffffff18,0 9px 24px #0009,0 0 13px #d4af3720}
+.lobby-worlds .community-card{position:relative;display:block;box-sizing:border-box;height:224px;min-height:224px;padding:0;overflow:hidden;isolation:isolate;direction:ltr;border:1px solid transparent;border-radius:9px;background:linear-gradient(#0b0c10,#0b0c10) padding-box,linear-gradient(125deg,#8a6d1f 0%,#d4af37 36%,#f5d76e 64%,#8a6d1f 100%) border-box;box-shadow:inset 0 1px #ffffff18,0 9px 24px #0009,0 0 13px #d4af3720}
 .lobby-worlds .community-card:hover{transform:translateY(-2px);box-shadow:inset 0 1px #ffffff24,0 13px 28px #000b,0 0 18px #d4af3738}
 .community-card-scene{position:absolute;z-index:0;inset:0;min-width:0;min-height:0;overflow:hidden;background:#0b0c10}
-.community-card-scene img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center}
+.community-card-scene img{display:block;width:100%;height:100%;min-height:0;object-fit:cover}
+.community-card-scene-reflex-mobile img{object-position:50% 50%}
+.community-card-scene-pubg-mobile img{object-position:54% 50%}
+.community-card-scene-free-fire img{object-position:46% 50%}
+.community-card-scene-call-of-duty-mobile img{object-position:52% 50%}
+.community-card-scene-fortnite img{object-position:48% 50%}
+.community-card-scene-roblox img{object-position:50% 50%}
 .community-card-scene::after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,rgba(7,8,11,.94) 0%,rgba(7,8,11,.83) 34%,rgba(7,8,11,.48) 66%,rgba(7,8,11,.12) 100%);pointer-events:none}
 .arena-rtl .community-card-scene::after{background:linear-gradient(270deg,rgba(7,8,11,.94) 0%,rgba(7,8,11,.83) 34%,rgba(7,8,11,.48) 66%,rgba(7,8,11,.12) 100%)}
-.community-card-content{position:relative;z-index:2;display:flex;box-sizing:border-box;width:100%;height:100%;min-width:0;flex-direction:column;justify-content:space-between;gap:4px;padding:9px 10px 39px;color:#f5f7fc;text-align:left}
-.community-card-heading{display:flex;align-items:center;gap:10px;min-width:0;direction:ltr}
-.community-card-badge{display:block;box-sizing:border-box;width:70px;height:70px;flex:0 0 70px;object-fit:contain;padding:4px;border:1px solid #d4af37;border-radius:7px;background:linear-gradient(145deg,#211c10cc,#090a0dcc);filter:drop-shadow(0 0 8px #d4af3750)}
-.community-card-title-group{display:grid;min-width:0;gap:7px}
+.community-card-content{position:relative;z-index:2;display:flex;box-sizing:border-box;width:100%;height:100%;min-width:0;flex-direction:column;justify-content:space-between;gap:12px;padding:12px 14px 54px;color:#f5f7fc;text-align:left}
+.community-card-heading{display:flex;align-items:center;gap:12px;min-width:0;direction:ltr}
+.community-card-badge{display:block;box-sizing:border-box;width:72px;height:72px;flex:0 0 72px;object-fit:contain;padding:0;border:0;border-radius:0;background:transparent;filter:drop-shadow(0 0 8px #d4af3750)}
+.community-card-title-group{display:grid;min-width:0;gap:6px}
 .community-card-title-group h3{display:flex;flex-wrap:wrap;gap:4px;margin:0;color:#fff;font-size:clamp(16px,4.35vw,17px);font-weight:900;line-height:1.08;letter-spacing:-.02em}
 .community-name-first{color:#fff}.community-name-gold{color:#e7c45c}
 .community-card-metrics{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
@@ -873,21 +879,24 @@ html[lang="hi"] .arena-hero.lobby-hero .arena-copy h1 {
 .community-card-metric>span:last-child{color:#e4d19b;font-size:10px;font-weight:800;white-space:nowrap}
 .community-metric-icon{color:#e6c45f;font-size:12px;font-weight:900}
 .community-online-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#48d17a;box-shadow:0 0 7px #48d17a99}
-.community-feature-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:2px;width:100%;min-width:0;overflow:visible;white-space:normal}
-.community-feature{display:flex;min-width:0;min-height:43px;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:0 1px;border:0;color:#f1ead8;font-size:10px;font-weight:800;line-height:1.08;text-align:center;white-space:normal}
-.community-feature-icon{display:grid;width:22px;height:22px;flex:0 0 22px;place-items:center;color:#f0cf69;font-size:20px;line-height:1;filter:drop-shadow(0 0 4px #d4af3750)}
-.community-feature-icon svg{display:block;width:22px;height:22px;overflow:visible;fill:#dcb84f;stroke:#f8df8a;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #f5d76e70)}
-.community-feature-label{display:block;max-width:100%;font-size:10px;line-height:1.08;overflow-wrap:anywhere}
-.community-enter-button,.community-waitlist-button{position:absolute;z-index:5;bottom:7px;display:inline-flex;box-sizing:border-box;min-height:31px;max-width:calc(100% - 16px);align-items:center;justify-content:center;gap:6px;padding:0 10px;border:1px solid #f5d76e;border-radius:3px;background:linear-gradient(115deg,#76500e,#d5a735 42%,#ffe89a 65%,#8a6114);color:#171208!important;font-size:9px;font-weight:950;letter-spacing:.025em;line-height:1.1;text-align:center;white-space:normal;box-shadow:inset 0 1px #ffffffaa,0 0 10px #d4af3740}
-.community-enter-button{right:8px}.community-waitlist-button{left:8px;right:auto}
+.community-feature-row{display:grid;align-items:stretch;gap:6px;width:100%;min-width:0;overflow:visible;white-space:normal}
+.community-feature-row-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.community-feature-row-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.community-feature{display:flex;min-width:0;min-height:46px;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:0 1px;border:0;color:#f1ead8;font-family:Rajdhani,sans-serif;font-size:10px;font-weight:700;line-height:1.15;text-align:center;white-space:normal}
+.community-feature-icon{display:grid;width:22px;height:22px;flex:0 0 22px;place-items:center;color:#f0cf69;font-size:19px;line-height:1;filter:drop-shadow(0 0 4px #d4af3750)}
+.community-feature-icon svg{display:block;width:22px;height:22px;overflow:visible;fill:#dcb84f;stroke:#f8df8a;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #f5d76e70)}
+.community-feature-label{display:block;max-width:100%;font-family:Rajdhani,sans-serif;font-size:10px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.community-enter-button,.community-waitlist-button{position:absolute;z-index:5;bottom:12px;display:inline-flex;box-sizing:border-box;min-height:36px;max-width:60%;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid #f5d76e;border-radius:4px;background:linear-gradient(115deg,#76500e,#d5a735 42%,#ffe89a 65%,#8a6114);color:#171208!important;font-size:10px;font-weight:950;letter-spacing:.025em;line-height:1.1;text-align:center;white-space:normal;box-shadow:inset 0 1px #ffffffaa,0 0 10px #d4af3740}
+.community-enter-button{right:12px;width:174px}.community-waitlist-button{left:12px;right:auto;width:auto}
 .community-enter-button.is-disabled,.community-waitlist-button.is-disabled{filter:grayscale(.8);opacity:.7;cursor:not-allowed}
 .community-original-mark{position:absolute;z-index:5;top:8px;right:9px;padding:4px 6px;border:1px solid #f5d76e99;background:#080808b8;color:#ffe28a;font-size:8px;font-weight:950;letter-spacing:.1em;white-space:nowrap}
-.arena-rtl .community-card-content{padding-right:10px;padding-left:10px;text-align:right}
+.arena-rtl .community-card-content{padding-right:14px;padding-left:14px;text-align:right}
 .arena-rtl .community-card-heading{flex-direction:row}
 .arena-rtl .community-card-title-group{direction:rtl;text-align:right}
 .arena-rtl .community-card-metrics,.arena-rtl .community-feature-row{direction:rtl}
-.arena-rtl .community-enter-button{right:8px;left:auto}
-.arena-rtl .community-waitlist-button{left:8px;right:auto}
-@media(max-width:700px){.lobby-worlds .community-games-grid{grid-template-columns:minmax(0,1fr);gap:12px}.lobby-worlds .community-card{height:194px;min-height:194px}.community-card-content{padding:9px 10px 39px}.community-card-heading{gap:9px}.community-card-title-group{gap:6px}.community-card-metrics{gap:8px}.community-feature-row{gap:1px}.community-feature{font-size:10px}.community-feature-label{font-size:10px}.community-enter-button,.community-waitlist-button{min-height:31px;font-size:9px}}
-@media(max-width:360px){.community-card-badge{width:64px;height:64px;flex-basis:64px}.community-card-title-group h3{font-size:16px}.community-card-metrics{gap:5px}.community-feature-label{font-size:10px}}
+.arena-rtl .community-enter-button{right:12px;left:auto}
+.arena-rtl .community-waitlist-button{left:12px;right:auto}
+@media(min-width:701px) and (max-width:1050px){.lobby-worlds .community-card{height:218px;min-height:218px}}
+@media(max-width:700px){.lobby-worlds .community-games-grid{grid-template-columns:minmax(0,1fr);gap:12px}.lobby-worlds .community-card{height:224px;min-height:224px}.community-card-content{padding:12px 14px 54px}.community-card-heading{gap:12px}.community-card-title-group{gap:6px}.community-card-metrics{gap:8px}.community-feature-row{gap:6px}.community-feature{font-size:10px}.community-feature-label{font-size:10px}.community-enter-button,.community-waitlist-button{min-height:36px;font-size:10px}}
+@media(max-width:360px){.community-card-badge{width:72px;height:72px;flex-basis:72px}.community-card-title-group h3{font-size:16px}.community-card-metrics{gap:5px}.community-feature-row{gap:4px}.community-feature-label{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.lobby-worlds .community-card{transition:none}}
