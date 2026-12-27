@@ -7,8 +7,7 @@ import PortalGrid from "@/components/lobby/portal-grid";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { COMMUNITY_ORDER, COMMUNITY_VISUALS, type CommunitySlug } from "@/lib/communities/registry";
 import type { Language } from "@/lib/i18n";
-
-type LobbyMetrics = { totalMembers:number; onlineNow:number; activeToday:number; activeWeek:number; communities:Record<string,{members:number;activeToday:number;activeWeek:number}> };
+import type { LobbyMetrics } from "@/lib/community-metrics";
 type CommunityCard = { id:string; slug:string; name:string; isEnabled:boolean; gameEnabled:boolean; isRegistrationOpen:boolean; membershipStatus:string|null; hasPlayerProfile:boolean };
 
 const copy: Record<Language, Record<string,string>> = {
