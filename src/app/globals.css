@@ -1001,3 +1001,29 @@ html[lang="hi"] .arena-hero.lobby-hero .arena-copy h1 {
 @media(min-width:1024px){.lobby-worlds .community-card{min-height:352px}.community-card-content{min-height:352px;padding:20px}.community-card-heading{min-height:84px;flex-basis:84px}.community-card-badge-wrap{width:84px;height:84px;flex-basis:84px}}
 @media(max-width:639px){.lobby-worlds .community-card{min-height:352px;height:auto}.community-card-content{min-height:352px;padding:16px}.community-card-heading{min-height:76px;flex-basis:76px;gap:10px}.community-card-badge-wrap{width:76px;height:76px;flex-basis:76px}.community-card-metrics{gap:5px}.community-card-metric{gap:2px;font-size:9.5px}.community-card-metric strong{font-size:10.5px}.community-card-metric>span:last-child{font-size:8.5px}.community-feature-row{grid-template-rows:repeat(2,minmax(58px,auto));gap:8px 4px}.community-feature-label{font-size:10.5px}.community-enter-button{margin-top:12px;left:auto;right:auto}}
 @media(max-width:360px){.community-card-content{padding:14px}.community-card-title-group h3{font-size:15px}.community-card-name-call-of-duty-mobile{font-size:12.5px!important}.community-card-metrics{gap:3px}.community-card-metric,.community-card-metric strong{font-size:9px}.community-card-metric>span:last-child{font-size:8px}.community-feature-row{gap:7px 3px}.community-feature-label{font-size:9.5px}}
+
+
+/* Final approved community-card scene, badge, spacing, and responsive action refinements. */
+.community-card-scene-reflex-mobile img{object-position:55% 56%}
+.community-card-scene-pubg-mobile img{object-position:60% 40%}
+.community-card-scene-free-fire img{object-position:60% 42%}
+.community-card-scene-call-of-duty-mobile img{object-position:50% 56%}
+.community-card-scene-fortnite img{object-position:42% 42%}
+.community-card-scene-roblox img{object-position:50% 58%}
+.community-card-content{background:transparent!important;min-height:334px}
+.community-card-badge-safe,.community-card-badge-compact{width:90%;height:90%;flex:0 0 90%;object-fit:contain;object-position:center;margin:auto}
+.community-card-badge-inset{position:static;width:128%;height:128%;flex:0 0 128%;object-fit:contain;object-position:center;margin:-14% auto}
+.lobby-worlds .community-card{min-height:336px}
+.community-enter-button{width:min(176px,58%);max-width:58%;min-width:0}
+@media(min-width:640px) and (max-width:1023px){
+ .lobby-worlds .community-card{min-height:332px}
+ .community-card-content{min-height:330px}
+}
+@media(min-width:1024px){
+ .lobby-worlds .community-card{min-height:336px}
+ .community-card-content{min-height:334px}
+}
+@media(max-width:639px){
+ .lobby-worlds .community-card{min-height:320px}
+ .community-card-content{min-height:318px}
+}

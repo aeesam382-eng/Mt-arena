@@ -64,7 +64,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
       </div>
       <div className="community-card-content" dir="ltr">
        <div className="community-card-heading">
-        <span className="community-card-badge-wrap"><img className={`community-card-badge ${slug==="free-fire"||slug==="fortnite"?"community-card-badge-inset":""} ${slug==="call-of-duty-mobile"?"community-card-badge-compact":""}`} src={visual.badge} alt="" aria-hidden="true"/></span>
+        <span className="community-card-badge-wrap"><img className={`community-card-badge ${slug==="free-fire"||slug==="fortnite"?"community-card-badge-inset":""} ${slug==="pubg-mobile"||slug==="call-of-duty-mobile"?"community-card-badge-safe":""} ${slug==="call-of-duty-mobile"?"community-card-badge-compact":""}`} src={visual.badge} alt="" aria-hidden="true"/></span>
         <div className="community-card-title-group" dir={language==="ar"?"rtl":"ltr"}>
          <h3 className={`community-card-name community-card-name-${slug}`}><span className="community-name-first">{nameLead}</span>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}{slug==="reflex-mobile"&&<span className="community-beta-badge">{labels.beta}</span>}</h3>
          <span className="community-card-status">{labels.community}</span>
@@ -82,7 +82,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
         {features.map(feature=><span className="community-feature" key={feature.key}>
          <span className="community-feature-icon" aria-hidden="true">
           {feature.key==="playNow"?<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m10 8 7 4-7 4z" fill="currentColor" stroke="none"/></svg>
-          :feature.key==="sections"?<svg viewBox="0 0 24 24" focusable="false"><rect x="2" y="2" width="7" height="7" rx="1.4"/><rect x="15" y="2" width="7" height="7" rx="1.4"/><rect x="2" y="15" width="7" height="7" rx="1.4"/><rect x="15" y="15" width="7" height="7" rx="1.4"/><path d="m12 8.2 1.4 2.4 2.4 1.4-2.4 1.4-1.4 2.4-1.4-2.4-2.4-1.4 2.4-1.4z" fill="currentColor" stroke="none"/></svg>
+          :feature.key==="sections"?<svg viewBox="0 0 24 24" focusable="false"><rect x="2" y="2" width="7" height="7" rx="1.4"/><rect x="15" y="2" width="7" height="7" rx="1.4"/><rect x="2" y="15" width="7" height="7" rx="1.4"/><rect x="15" y="15" width="7" height="7" rx="1.4"/><path d="M12 8.4 13.15 10.8 15.8 11.15 13.9 12.95 14.4 15.55 12 14.3 9.6 15.55 10.1 12.95 8.2 11.15 10.85 10.8Z" fill="currentColor" stroke="none"/></svg>
           :feature.key==="tournaments"||feature.key==="rankings"?<svg viewBox="0 0 24 24" focusable="false"><path d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 12v5M8 20h8M9 17h6"/></svg>
           :feature.key==="sensitivity"?<svg viewBox="0 0 24 24" focusable="false"><path d="M3 7h18M3 17h18"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg>
           :feature.key==="giveaways"?<svg viewBox="0 0 24 24" focusable="false"><path d="M3 10h18v11H3zM2 7h20v3H2zM12 7v14M12 7H8.5a2.5 2.5 0 1 1 2.5-2.5V7ZM12 7h3.5A2.5 2.5 0 1 0 13 4.5V7Z"/></svg>
