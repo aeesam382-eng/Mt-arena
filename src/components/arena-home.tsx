@@ -30,7 +30,36 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
   </header>
   <section className="arena-hero lobby-hero"><div className="arena-copy"><small className="arena-kicker">✦ {t.kicker}</small><h1><span className="hero-title-line hero-title-white">{t.titleLead}</span><span className="hero-title-line hero-title-gold">{t.titleGold}</span></h1><p>{t.intro}</p><div className="arena-actions">{displayName?<Link className="gold-button" href="/dashboard">{t.account} ↗</Link>:<><Link className="gold-button create-player-button" href="/register">◈ {t.register}</Link><Link className="purple-button login-button" href="/login">↗ {t.login}</Link></>}</div><div className="arena-proof"><span>01 · {t.proofOnePlayerId}</span><span>06 · {t.proofGameWorlds}</span><span>MT · {t.proofBuiltToGrow}</span></div></div></section>
   <section className="arena-section arena-stats lobby-stats" aria-label={t.statsAria}><div className="lobby-stat"><small>{t.players}</small><strong>{metrics.totalMembers.toLocaleString(language)}</strong><span>{t.platformMembers}</span></div>{metrics.onlineNow>0&&<div className="lobby-stat"><small>{t.online}</small><strong>{metrics.onlineNow.toLocaleString(language)}</strong><span>{t.visible}</span></div>}<div className="lobby-stat"><small>{t.today}</small><strong>{metrics.activeToday.toLocaleString(language)}</strong><span>{t.utc}</span></div><div className="lobby-stat"><small>{t.week}</small><strong>{metrics.activeWeek.toLocaleString(language)}</strong><span>{t.rolling}</span></div></section>
-  <section className="arena-section lobby-worlds" id="worlds"><header className="section-head"><div><small>{t.worldsSectionPrefix} {t.worlds}</small><h2>{t.choose}</h2><p>{t.chooseDesc}</p></div><span>◉ {t.six}</span></header><div className="games-grid">{COMMUNITY_ORDER.map(slug=>{const community=bySlug.get(slug);const visual=COMMUNITY_VISUALS[slug as CommunitySlug];const active=Boolean(community?.isEnabled&&community.gameEnabled);const exists=Boolean(community);const name=community?.name??t.unavailable;return <div className="game-card-wrap" key={slug}><Link href={`/communities/${slug}`} draggable={false} aria-label={`${name} ${t.communityAriaSuffix}`} aria-disabled={!active} className={`game-card game-card-${visual.tone} ${active?"game-enabled":""}`} data-community-slug={slug} data-community-status={!exists?"unavailable":active?"active":"closed"}><small>0{visual.order}{t.cardWorldLabel}</small><strong>{visual.mark}</strong><div><small>{t.cardCommunityLabel}</small><h3>{name}</h3><span className="community-member-count" style={{display:"block",marginBottom:"8px"}}>{(metrics.communities[slug]?.members??0).toLocaleString(language)} {t.members}</span><span className={active?"game-enter":"game-coming"} style={{display:"block"}}>{!exists?t.unavailable:active?t.active:t.closed} ↗</span></div></Link>{displayName&&community?.membershipStatus==="PENDING"&&<span className="community-waitlist-status">{t.waitlist}</span>}</div>})}</div></section>
+  <section className="arena-section lobby-worlds" id="worlds"><header className="section-head"><div><small>{t.worldsSectionPrefix} {t.worlds}</small><h2>{t.choose}</h2><p>{t.chooseDesc}</p></div><span>◉ {t.six}</span></header>
+   <div className="games-grid community-games-grid">{COMMUNITY_ORDER.map(slug=>{
+    const community=bySlug.get(slug);
+    const visual=COMMUNITY_VISUALS[slug as CommunitySlug];
+    const active=Boolean(community?.isEnabled&&community.gameEnabled);
+    const exists=Boolean(community);
+    const name=community?.name??visual.fallbackName;
+    const metric=metrics.communities[slug];
+    return <div className="game-card-wrap" key={slug}>
+     <article className={`game-card community-card game-card-${visual.tone}`} data-community-slug={slug} data-community-status={!exists?"unavailable":active?"active":"closed"}>
+      <div className="community-card-content" dir={language==="ar"?"rtl":"ltr"}>
+       <div className="community-card-heading">
+        <img className="community-card-badge" src={visual.badge} alt="" aria-hidden="true"/>
+        <div className="community-card-title-group" dir={language==="ar"?"rtl":"ltr"}><h3>{name}</h3><p>{visual.description[language]}</p></div>
+       </div>
+       <div className="community-card-metrics" aria-label={`${name} community statistics`}>
+        <div className="community-card-metric"><strong>{metric?metric.members.toLocaleString(language):"—"}</strong><span>MEMBERS</span></div>
+        <div className="community-card-metric"><strong>{metric?metric.activeToday.toLocaleString(language):"—"}</strong><span>ACTIVE TODAY</span></div>
+       </div>
+       <div className="community-card-actions">
+        <span className="community-beta">BETA</span>
+        {active?<Link className="community-enter-button" href={`/communities/${slug}`}>ENTER COMMUNITY <span aria-hidden="true">↗</span></Link>:<span className="community-disabled-button" aria-disabled="true">{exists?t.closed:t.unavailable}</span>}
+       </div>
+      </div>
+      <div className="community-card-scene" aria-hidden="true"><img src={visual.scene} alt="" loading={visual.order>3?"lazy":"eager"}/></div>
+     </article>
+     {displayName&&community?.membershipStatus==="PENDING"&&<span className="community-waitlist-status">{t.waitlist}</span>}
+    </div>;
+   })}</div>
+  </section>
   <section className="arena-section lobby-portals" id="portals"><header className="section-head"><div><small>{t.portalsSectionPrefix} {t.portalLabel}</small><h2>{t.portals}</h2></div></header><PortalGrid lang={language}/></section>
   <footer className="arena-footer"><Link href="/" className="arena-brand"><span><b>MT ARENA</b><small>{t.brandTagline}</small></span></Link><small>{t.copyrightBrand} · {t.footer}</small></footer>
  </main>;

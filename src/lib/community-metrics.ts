@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { COMMUNITY_ORDER } from "@/lib/communities/registry";
 
 const ACTIVE_USER = {
   status: "ACTIVE" as const,
@@ -110,8 +111,7 @@ export async function getLobbyMetrics(): Promise<LobbyMetrics> {
 
     prisma.community.findMany({
       where: {
-        isEnabled: true,
-        game: { isEnabled: true },
+        slug: { in: [...COMMUNITY_ORDER] },
       },
       select: {
         id: true,
