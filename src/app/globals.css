@@ -245,3 +245,105 @@ body [tabindex]:focus-visible {
   direction: ltr;
   text-align: left;
 }
+
+
+/* Approved cinematic hero background and metallic bilingual headline. */
+.arena-hero.lobby-hero {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 620px;
+  background-color: #050505;
+  background-image:
+    linear-gradient(90deg, rgba(0,0,0,.24) 0%, rgba(0,0,0,.08) 52%, rgba(0,0,0,.02) 100%),
+    url("/images/arena-hero-bg.webp");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+.arena-hero.lobby-hero::before {
+  background: linear-gradient(90deg, rgba(0,0,0,.24), rgba(0,0,0,.04) 62%, transparent);
+  animation: none;
+}
+.arena-hero.lobby-hero .arena-copy {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 720px);
+  max-width: 720px;
+}
+.arena-hero.lobby-hero .arena-copy h1 {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin: 26px 0 16px;
+  font-family: "Rajdhani", sans-serif;
+  font-size: clamp(58px, 8.2vw, 112px);
+  font-weight: 700;
+  font-style: italic;
+  line-height: .82;
+  letter-spacing: -.035em;
+  text-transform: uppercase;
+  transform: skewX(-5deg);
+  transform-origin: left center;
+}
+.arena-hero.lobby-hero .hero-title-line {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.arena-hero.lobby-hero .hero-title-white {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f1f1ef 48%, #aeb0b2 100%);
+  text-shadow: 0 2px 0 rgba(255,255,255,.12);
+  filter: drop-shadow(0 5px 12px rgba(0,0,0,.55));
+}
+.arena-hero.lobby-hero .hero-title-gold {
+  margin-top: .06em;
+  background-image: linear-gradient(180deg, #fff2b0 0%, #f4d36a 24%, #bd861e 58%, #ffe79a 78%, #8d5c10 100%);
+  filter: drop-shadow(0 4px 14px rgba(212,175,55,.28));
+}
+.arena-hero.lobby-hero .arena-copy > p {
+  max-width: 610px;
+  color: #eee9dc;
+  text-shadow: 0 2px 8px rgba(0,0,0,.8);
+}
+.arena-hero.lobby-hero .arena-kicker,
+.arena-hero.lobby-hero .arena-proof {
+  text-shadow: 0 2px 8px rgba(0,0,0,.9);
+}
+.arena-hero.lobby-hero .arena-proof {
+  border-top-color: rgba(212,175,55,.3);
+}
+.arena-rtl .arena-hero.lobby-hero .arena-copy h1 {
+  align-items: flex-start;
+  font-family: var(--arena-font-ar);
+  line-height: 1.12;
+  letter-spacing: 0;
+  transform: skewX(-3deg);
+  transform-origin: right center;
+}
+html[lang="hi"] .arena-hero.lobby-hero .arena-copy h1 {
+  font-family: var(--arena-font-ar);
+  line-height: 1.12;
+  letter-spacing: 0;
+  transform: none;
+}
+@media (max-width: 760px) {
+  .arena-hero.lobby-hero {
+    min-height: 620px;
+    padding-top: 44px;
+    padding-bottom: 56px;
+    background-position: 64% center;
+    background-image:
+      linear-gradient(90deg, rgba(0,0,0,.48) 0%, rgba(0,0,0,.25) 68%, rgba(0,0,0,.12) 100%),
+      url("/images/arena-hero-bg.webp");
+  }
+  .arena-hero.lobby-hero .arena-copy h1 {
+    font-size: clamp(54px, 13vw, 82px);
+  }
+  .arena-rtl .arena-hero.lobby-hero .arena-copy h1,
+  html[lang="hi"] .arena-hero.lobby-hero .arena-copy h1 {
+    font-size: clamp(42px, 10vw, 68px);
+  }
+}
