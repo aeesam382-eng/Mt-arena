@@ -19,6 +19,23 @@ const copy: Record<Language, Record<string,string>> = {
  de: {kicker:"GLOBALES GAMING-NETZWERK · ÖFFENTLICHE LOBBY",titleLead:"BETRITT DIE",titleGold:"ARENA",intro:"Eine Spieleridentität. Sechs unabhängige Spielwelten. Wähle eine Community und entdecke ihre eigene Arena.",register:"SPIELER-ID ERSTELLEN",login:"ANMELDEN",account:"MEIN KONTO",choose:"WÄHLE DEINE WELT",chooseDesc:"Jede Community hat ihren eigenen Bereich. Dein Konto begleitet dich durch alle Welten.",active:"COMMUNITY BETRETEN",closed:"COMMUNITY VORÜBERGEHEND GESCHLOSSEN",unavailable:"COMMUNITY NICHT VERFÜGBAR",portals:"MT ARENA ENTDECKEN",footer:"Unabhängige Plattform. Nicht mit Spieleherstellern verbunden.",waitlist:"WARTELISTE",members:"MITGLIEDER",players:"SPIELER",platformMembers:"Plattformmitglieder",online:"JETZT ONLINE",visible:"Sichtbare Mitglieder",today:"HEUTE AKTIV",utc:"UTC-Tag",week:"7 TAGE AKTIV",rolling:"Rollierender Zeitraum",worlds:"SPIELWELTEN",six:"SECHS COMMUNITIES",portalLabel:"PLATTFORM-PORTALE",brandHomeAria:"MT ARENA Startseite",brandTagline:"SPIELEN · ANTRETEN · WACHSEN",mainNavigationAria:"Hauptnavigation",proofOnePlayerId:"EINE SPIELERIDENTITÄT",proofGameWorlds:"SPIELWELTEN",proofBuiltToGrow:"FÜR WACHSTUM ENTWICKELT",artSixWorldsOneArena:"SECHS WELTEN / EINE ARENA",artWelcome:"WILLKOMMEN BEI MT ARENA",statsAria:"MT ARENA Aktivitätsstatistiken",communityAriaSuffix:"Community",worldsSectionPrefix:"01 /",portalsSectionPrefix:"02 /",cardWorldLabel:" / SPIELWELT",cardCommunityLabel:"MT ARENA COMMUNITY",copyrightBrand:"© MT ARENA"}
 };
 
+
+const communityCardCopy: Record<Language, {members:string;online:string;beta:string;characters:string;maps:string;season:string;tournaments:string;sensitivity:string;giveaways:string;blog:string;rankings:string;events:string;quests:string;mtOriginal:string;joinWaitlist:string;enterCommunity:string}> = {
+ en:{members:"members",online:"online",beta:"Beta",characters:"Characters",maps:"Maps",season:"Season",tournaments:"Tournaments",sensitivity:"Sensitivity",giveaways:"Giveaways",blog:"Blog",rankings:"Rankings",events:"Events",quests:"Quests",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
+ ar:{members:"الأعضاء",online:"نشطون",beta:"بيتا",characters:"الشخصيات",maps:"الخرائط",season:"الموسم",tournaments:"البطولات",sensitivity:"الحساسية",giveaways:"الهدايا",blog:"المدونة",rankings:"التصنيفات",events:"الفعاليات",quests:"المهام",mtOriginal:"إصدار MT الأصلي",joinWaitlist:"انضم لقائمة الانتظار",enterCommunity:"دخول المجتمع"},
+ hi:{members:"सदस्य",online:"सक्रिय",beta:"बीटा",characters:"किरदार",maps:"मैप",season:"सीज़न",tournaments:"टूर्नामेंट",sensitivity:"सेंसिटिविटी",giveaways:"गिवअवे",blog:"ब्लॉग",rankings:"रैंकिंग",events:"इवेंट",quests:"क्वेस्ट",mtOriginal:"MT ORIGINAL",joinWaitlist:"JOIN WAITLIST",enterCommunity:"ENTER COMMUNITY"},
+ pt:{members:"membros",online:"ativos",beta:"Beta",characters:"Personagens",maps:"Mapas",season:"Temporada",tournaments:"Torneios",sensitivity:"Sensibilidade",giveaways:"Sorteios",blog:"Blog",rankings:"Classificações",events:"Eventos",quests:"Missões",mtOriginal:"MT ORIGINAL",joinWaitlist:"ENTRAR NA LISTA",enterCommunity:"ENTRAR NA COMUNIDADE"},
+ de:{members:"Mitglieder",online:"aktiv",beta:"Beta",characters:"Charaktere",maps:"Karten",season:"Saison",tournaments:"Turniere",sensitivity:"Empfindlichkeit",giveaways:"Gewinnspiele",blog:"Blog",rankings:"Rangliste",events:"Events",quests:"Quests",mtOriginal:"MT ORIGINAL",joinWaitlist:"WARTELISTE BEITRETEN",enterCommunity:"COMMUNITY BETRETEN"}
+};
+const communityFeatures: Record<string,{key:string;icon:string}[]> = {
+ "reflex-mobile":[{key:"beta",icon:"🎮"},{key:"characters",icon:"♙"},{key:"maps",icon:"▦"},{key:"season",icon:"◷"}],
+ "pubg-mobile":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}],
+ "free-fire":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}],
+ "call-of-duty-mobile":[{key:"tournaments",icon:"♜"},{key:"sensitivity",icon:"◎"},{key:"giveaways",icon:"✧"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}],
+ fortnite:[{key:"tournaments",icon:"♜"},{key:"events",icon:"✦"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}],
+ roblox:[{key:"events",icon:"✦"},{key:"quests",icon:"◇"},{key:"blog",icon:"▤"},{key:"rankings",icon:"♛"}]
+};
+
 export default function ArenaHome({displayName,communities,metrics}:{displayName:string|null;communities:CommunityCard[];metrics:LobbyMetrics}) {
  const {language}=useLanguage(); const t=copy[language];
  const bySlug=useMemo(()=>new Map(communities.map(item=>[item.slug,item])),[communities]);
@@ -38,23 +55,34 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
     const exists=Boolean(community);
     const name=community?.name??visual.fallbackName;
     const metric=metrics.communities[slug];
+    const labels=communityCardCopy[language];
+    const features=communityFeatures[slug]??[];
+    const [nameLead,...nameTail]=name.split(/\s+/);
+    const nameRest=nameTail.join(" ");
     return <div className="game-card-wrap" key={slug}>
      <article className={`game-card community-card game-card-${visual.tone}`} data-community-slug={slug} data-community-status={!exists?"unavailable":active?"active":"closed"}>
-      <div className="community-card-content" dir={language==="ar"?"rtl":"ltr"}>
+      <div className="community-card-content" dir="ltr">
        <div className="community-card-heading">
         <img className="community-card-badge" src={visual.badge} alt="" aria-hidden="true"/>
-        <div className="community-card-title-group" dir={language==="ar"?"rtl":"ltr"}><h3>{name}</h3><p>{visual.description[language]}</p></div>
+        <div className="community-card-title-group" dir={language==="ar"?"rtl":"ltr"}>
+         <h3><span className="community-name-first">{nameLead}</span>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}</h3>
+         <div className="community-card-metrics" aria-label={`${name} community statistics`}>
+          <span className="community-card-metric"><span className="community-metric-icon" aria-hidden="true">♙</span><strong>{metric?metric.members.toLocaleString(language):"—"}</strong><span>{labels.members}</span></span>
+          <span className="community-card-metric"><span className="community-online-dot" aria-hidden="true"/><strong>{metric?metric.activeToday.toLocaleString(language):"—"}</strong><span>{labels.online}</span></span>
+         </div>
+        </div>
        </div>
-       <div className="community-card-metrics" aria-label={`${name} community statistics`}>
-        <div className="community-card-metric"><strong>{metric?metric.members.toLocaleString(language):"—"}</strong><span>MEMBERS</span></div>
-        <div className="community-card-metric"><strong>{metric?metric.activeToday.toLocaleString(language):"—"}</strong><span>ACTIVE TODAY</span></div>
-       </div>
-       <div className="community-card-actions">
-        <span className="community-beta">BETA</span>
-        {active?<Link className="community-enter-button" href={`/communities/${slug}`}>ENTER COMMUNITY <span aria-hidden="true">↗</span></Link>:<span className="community-disabled-button" aria-disabled="true">{exists?t.closed:t.unavailable}</span>}
+       <div className="community-feature-row" aria-label={`${name} features`}>
+        {features.map(feature=><span className="community-feature" key={feature.key}><span className="community-feature-icon" aria-hidden="true">{feature.icon}</span><span>{labels[feature.key as keyof typeof labels]}</span></span>)}
        </div>
       </div>
-      <div className="community-card-scene" aria-hidden="true"><img src={visual.scene} alt="" loading={visual.order>3?"lazy":"eager"}/></div>
+      {slug==="reflex-mobile"?(exists?<Link className="community-waitlist-button" href={`/communities/${slug}`}>{labels.joinWaitlist}</Link>:<span className="community-waitlist-button is-disabled">{labels.joinWaitlist}</span>):null}
+      <div className="community-card-scene">
+       <img src={visual.scene} alt="" loading={visual.order>3?"lazy":"eager"}/>
+       {slug==="reflex-mobile"&&<span className="community-original-mark">{labels.mtOriginal}</span>}
+       
+       {active?<Link className="community-enter-button" href={`/communities/${slug}`}>{labels.enterCommunity}<span aria-hidden="true">↗</span></Link>:<span className="community-enter-button is-disabled" aria-disabled="true">{labels.enterCommunity}</span>}
+      </div>
      </article>
      {displayName&&community?.membershipStatus==="PENDING"&&<span className="community-waitlist-status">{t.waitlist}</span>}
     </div>;
