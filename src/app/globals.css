@@ -527,3 +527,36 @@ html[lang="hi"] .arena-hero.lobby-hero .arena-copy h1 {
   .mt-language-trigger,
   .mt-language-option { transition: none; }
 }
+
+/* Owner-approved fixed English caption beneath the language globe. */
+.mt-language-trigger {
+  width: 58px;
+  height: 62px;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 9px;
+}
+.mt-language-globe {
+  width: 32px;
+  height: 32px;
+}
+.mt-language-caption {
+  display: block;
+  margin-top: -1px;
+  color: #f5d76e;
+  font-size: 8px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: .12em;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .mt-language-trigger {
+    width: 56px;
+    height: 60px;
+  }
+  .mt-language-globe {
+    width: 30px;
+    height: 30px;
+  }
+}

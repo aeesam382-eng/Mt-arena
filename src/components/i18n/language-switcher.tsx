@@ -114,7 +114,7 @@ export default function LanguageSwitcher() {
           <circle cx="20" cy="20" r="15.5" fill="none" stroke="#f8df83" strokeWidth=".8" />
           <path d="M10 8.5c3-2.6 6.4-3.9 10-3.9" fill="none" stroke="#fff4c4" strokeWidth="1.4" strokeLinecap="round" opacity=".8" />
         </svg>
-        <span className="mt-language-caret" aria-hidden="true">⌄</span>
+        <span className="mt-language-caption">LANGUAGE</span>
       </button>
 
       {open && (
