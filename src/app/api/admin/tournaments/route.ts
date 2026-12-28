@@ -25,9 +25,10 @@ export async function POST(request:NextRequest){
  const opens=body.registrationOpensAt?new Date(String(body.registrationOpensAt)):null;
  const closes=new Date(String(body.registrationClosesAt)),starts=new Date(String(body.startsAt));
  const publish=body.publish===true;
- if(!communityId||!titleEn||!titleAr||!descriptionEn||!descriptionAr||!format||!Number.isInteger(capacity)||capacity<1||(format==="TEAM"&&(!Number.isInteger(teamSize)||teamSize<2))||(format==="SOLO"&&teamSize!==null)||!Number.isFinite(closes.getTime())||!Number.isFinite(starts.getTime())||(opens&&!Number.isFinite(opens.getTime()))||(opens&&opens>=closes)||closes>=starts)return NextResponse.json({error:"INVALID_TOURNAMENT"},{status:400});
- const community=await prisma.community.findFirst({where:{slug:communitySlug,isEnabled:true,game:{isEnabled:true}},select:{id:true}});
+ if(!communityId||!titleEn||!titleAr||!descriptionEn||!descriptionAr||!format||!Number.isInteger(capacity)||capacity<1||(format==="TEAM"&&(teamSize===null||!Number.isInteger(teamSize)||teamSize<2))||(format==="SOLO"&&teamSize!==null)||!Number.isFinite(closes.getTime())||!Number.isFinite(starts.getTime())||(opens&&!Number.isFinite(opens.getTime()))||(opens&&opens>=closes)||closes>=starts)return NextResponse.json({error:"INVALID_TOURNAMENT"},{status:400});
+ const community=await prisma.community.findUnique({where:{id:communityId},select:{id:true,isEnabled:true,game:{select:{isEnabled:true}}}});
  if(!community)return NextResponse.json({error:"COMMUNITY_UNAVAILABLE"},{status:404});
+ if(publish&&(!community.isEnabled||!community.game.isEnabled))return NextResponse.json({error:"COMMUNITY_NOT_ACTIVE_FOR_PUBLICATION"},{status:409});
  const actor=await getCurrentUser();if(!actor)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});
  const tournament=await prisma.tournament.create({data:{communityId:community.id,createdById:actor.id,titleEn,titleAr,descriptionEn,descriptionAr,format,capacity,teamSize,registrationOpensAt:opens,registrationClosesAt:closes,startsAt:starts,status:publish?"REGISTRATION_OPEN":"DRAFT",publishedAt:publish?new Date():null}});
  return NextResponse.json({tournament},{status:201,headers:{"Cache-Control":"no-store"}});
