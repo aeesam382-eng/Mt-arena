@@ -346,10 +346,6 @@ CREATE TRIGGER "tournament_reward_snapshots_immutable"
 BEFORE UPDATE OR DELETE ON "tournament_reward_snapshots"
 FOR EACH ROW EXECUTE FUNCTION mt_arena_reject_immutable_mutation();
 
-CREATE TRIGGER "reward_policies_immutable"
-BEFORE UPDATE OR DELETE ON "reward_policies"
-FOR EACH ROW EXECUTE FUNCTION mt_arena_reject_immutable_mutation();
-
 CREATE TRIGGER "reward_ledger_immutable"
 BEFORE UPDATE OR DELETE ON "reward_ledger"
 FOR EACH ROW EXECUTE FUNCTION mt_arena_reject_immutable_mutation();
