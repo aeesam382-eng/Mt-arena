@@ -824,7 +824,7 @@ model RewardPayoutItem {
   metadata                 Json?
   createdAt                DateTime           @default(now()) @map("created_at")
   updatedAt                DateTime           @updatedAt @map("updated_at")
-  ledgerEntry              RewardLedger?
+  ledgerEntry              RewardLedger[]
   rewardReviews            RewardReview[]
   proofs                   RewardPayoutProof[]
   batch                    RewardPayoutBatch   @relation(fields: [batchId], references: [id], onDelete: Restrict)
