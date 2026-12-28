@@ -73,11 +73,38 @@ enum CommunityMemberStatus {
   LEFT
 }
 
-enum TournamentFormat { SOLO TEAM }
-enum TournamentStatus { DRAFT PUBLISHED REGISTRATION_OPEN REGISTRATION_CLOSED IN_PROGRESS COMPLETED CANCELLED }
-enum TournamentEntryStatus { PENDING_ROSTER REGISTERED WITHDRAWN DISQUALIFIED }
-enum TournamentEntryMemberRole { CAPTAIN MEMBER }
-enum TournamentEntryMemberStatus { INVITED ACCEPTED DECLINED }
+enum TournamentFormat {
+  SOLO
+  TEAM
+}
+
+enum TournamentStatus {
+  DRAFT
+  PUBLISHED
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TournamentEntryStatus {
+  PENDING_ROSTER
+  REGISTERED
+  WITHDRAWN
+  DISQUALIFIED
+}
+
+enum TournamentEntryMemberRole {
+  CAPTAIN
+  MEMBER
+}
+
+enum TournamentEntryMemberStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+}
 
 model User {
   id              String              @id @default(cuid())

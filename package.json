@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:tournaments": "playwright test --config=playwright.unit.config.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.0",

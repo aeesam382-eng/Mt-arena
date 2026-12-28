@@ -97,6 +97,9 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Tournament registration and roster unit tests
+        run: npm run test:tournaments
+
       - name: End-to-end smoke tests
         env:
           AUTH_OTP_SECRET: ci-only-dummy-auth-otp-secret-not-for-production
