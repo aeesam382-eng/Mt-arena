@@ -15,7 +15,7 @@ export async function POST(_: Request, { params }: { params: { batchId: string }
 
   try {
     const batch = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw\`SELECT "id" FROM "reward_payout_batches" WHERE "id" = \${params.batchId} FOR UPDATE\`;
+      await tx.$queryRaw`SELECT "id" FROM "reward_payout_batches" WHERE "id" = ${params.batchId} FOR UPDATE`;
       const current = await tx.rewardPayoutBatch.findUnique({
         where: { id: params.batchId },
         include: { items: true },
