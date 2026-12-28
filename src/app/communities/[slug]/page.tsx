@@ -42,6 +42,14 @@ const pageCopy: Record<Language, {
   },
 };
 
+const featurePreview: Record<Language, string[]> = {
+  en: ["Daily and weekly community activities.", "Community competitions and event schedules.", "Squads, teams and player connections.", "Community-specific rankings.", "Community cosmetics and identity items.", "Guidance and player learning tools.", "Help and community assistance.", "Invite friends into this world."],
+  ar: ["أنشطة المجتمع اليومية والأسبوعية.", "منافسات المجتمع وجداول الفعاليات.", "الفرق والروابط بين اللاعبين.", "تصنيفات خاصة بالمجتمع.", "مظاهر وهوية المجتمع.", "الإرشاد وأدوات تعلم اللاعبين.", "المساعدة ودعم المجتمع.", "دعوة الأصدقاء إلى هذا العالم."],
+  hi: ["दैनिक और साप्ताहिक समुदाय गतिविधियाँ।", "समुदाय प्रतियोगिताएँ और कार्यक्रम।", "स्क्वॉड, टीमें और खिलाड़ी संपर्क।", "समुदाय-विशिष्ट रैंकिंग।", "समुदाय कॉस्मेटिक्स और पहचान।", "मार्गदर्शन और खिलाड़ी सीखने के उपकरण।", "सहायता और समुदाय समर्थन।", "दोस्तों को इस दुनिया में आमंत्रित करें।"],
+  pt: ["Atividades diárias e semanais da comunidade.", "Competições e calendários de eventos.", "Esquadrões, equipes e conexões entre jogadores.", "Classificações específicas da comunidade.", "Cosméticos e identidade da comunidade.", "Orientação e ferramentas de aprendizagem.", "Ajuda e suporte da comunidade.", "Convide amigos para este mundo."],
+  de: ["Tägliche und wöchentliche Community-Aktivitäten.", "Community-Wettbewerbe und Eventpläne.", "Squads, Teams und Spielerverbindungen.", "Community-spezifische Ranglisten.", "Community-Kosmetik und Identität.", "Anleitungen und Lernwerkzeuge.", "Hilfe und Community-Unterstützung.", "Freunde in diese Welt einladen."]
+};
+
 export const dynamic = "force-dynamic";
 
 export default async function CommunityPage({ params }: { params: { slug: string } }) {
@@ -114,6 +122,9 @@ export default async function CommunityPage({ params }: { params: { slug: string
           {membership?.status === "ACTIVE" && profile && (
             <p className={styles.profileLink}><Link href={`/communities/${community.slug}/player`}>{t("communityProfile")} ↗</Link></p>
           )}
+          <section className={styles.features} aria-label={language === "en" ? "Community features preview" : language === "ar" ? "معاينة مزايا المجتمع" : language === "de" ? "Vorschau der Community-Funktionen" : language === "pt" ? "Prévia dos recursos da comunidade" : "समुदाय सुविधाओं का पूर्वावलोकन"}>
+            {featurePreview[language].map((feature) => <article key={feature}><h2>{feature}</h2></article>)}
+          </section>
           <section className={styles.features} aria-label={language === "ar" ? "البطولات" : "Tournaments"}>
             <Link className={styles.joinButton} href={`/tournaments?community=${encodeURIComponent(community.slug)}`}>
               {language === "ar" ? "البطولات" : "Tournaments"} ↗
