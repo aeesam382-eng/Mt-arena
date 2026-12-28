@@ -471,6 +471,7 @@ enum ChampionReservationStatus {
   RELEASED
   EXPIRED
   CANCELLED
+  NO_WINNER
 }
 
 enum RewardAssetType {

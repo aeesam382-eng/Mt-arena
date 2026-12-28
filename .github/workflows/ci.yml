@@ -109,6 +109,255 @@ jobs:
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261220170000_backfill_legacy_pubg_memberships/migration.sql
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/tests/legacy-pubg-membership-assert.sql
 
+      - name: Test champion reservation winner constraint migration with legacy rows
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PGPASSWORD="$CI_DATABASE_PASSWORD"
+
+          TEST_DB="mt_arena_champion_reservation_ci"
+          TEST_ROOT="$(mktemp -d)"
+          TEST_DATABASE_URL="postgresql://${CI_DATABASE_USER}:${CI_DATABASE_PASSWORD}@localhost:5432/${TEST_DB}"
+
+          cleanup() {
+            dropdb --if-exists --host=localhost --username="$CI_DATABASE_USER" "$TEST_DB" >/dev/null 2>&1 || true
+            rm -rf "$TEST_ROOT"
+          }
+          trap cleanup EXIT
+
+          createdb --host=localhost --username="$CI_DATABASE_USER" "$TEST_DB"
+
+          # Apply every migration through the existing 18:00 migration only.
+          # The two new migrations are applied separately below for explicit assertions.
+          cp -a prisma "$TEST_ROOT/prisma"
+          rm -rf \
+            "$TEST_ROOT/prisma/migrations/20261228190000_add_no_winner_reservation_status" \
+            "$TEST_ROOT/prisma/migrations/20261228190100_allow_no_winner_reservation"
+
+          DATABASE_URL="$TEST_DATABASE_URL" \
+          DIRECT_URL="$TEST_DATABASE_URL" \
+            npx prisma migrate deploy --schema "$TEST_ROOT/prisma/schema.prisma"
+
+          # Insert representative rows accepted by the legacy XOR constraint.
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO "User" ("id", "email", "displayName", "updatedAt")
+          VALUES
+            ('ci-winner-user', 'winner@example.test', 'CI Winner', CURRENT_TIMESTAMP),
+            ('ci-other-user', 'other@example.test', 'CI Other', CURRENT_TIMESTAMP);
+
+          INSERT INTO "Game" ("id", "slug", "name", "updatedAt")
+          VALUES ('ci-game', 'ci-game', 'CI Game', CURRENT_TIMESTAMP);
+
+          INSERT INTO "Community" ("id", "gameId", "slug", "name", "updatedAt")
+          VALUES ('ci-community', 'ci-game', 'ci-community', 'CI Community', CURRENT_TIMESTAMP);
+
+          INSERT INTO "Tournament" (
+            "id", "communityId", "createdById", "titleEn", "descriptionEn",
+            "format", "capacity", "registrationClosesAt", "startsAt", "updatedAt"
+          )
+          SELECT
+            'ci-tournament-' || n,
+            'ci-community',
+            'ci-winner-user',
+            'CI Tournament ' || n,
+            'CI fixture tournament',
+            'SOLO',
+            100,
+            CURRENT_TIMESTAMP + INTERVAL '1 day',
+            CURRENT_TIMESTAMP + INTERVAL '2 days',
+            CURRENT_TIMESTAMP
+          FROM generate_series(1, 8) AS n;
+
+          INSERT INTO "TournamentEntry" ("id", "tournamentId", "updatedAt")
+          VALUES ('ci-winning-entry', 'ci-tournament-1', CURRENT_TIMESTAMP);
+
+          INSERT INTO "champion_reservations" (
+            "id", "idempotency_key", "source_tournament_id", "target_tournament_id",
+            "community_id", "slot_number", "winning_user_id", "winning_entry_id",
+            "roster_user_ids", "status", "expires_at", "updated_at"
+          )
+          VALUES
+            (
+              'ci-legacy-user-winner', 'ci-legacy-user-winner-key',
+              'ci-tournament-1', 'ci-tournament-2', 'ci-community', 1,
+              'ci-winner-user', NULL, '["ci-winner-user"]'::jsonb,
+              'RESERVED', CURRENT_TIMESTAMP + INTERVAL '1 day', CURRENT_TIMESTAMP
+            ),
+            (
+              'ci-legacy-entry-winner', 'ci-legacy-entry-winner-key',
+              'ci-tournament-1', 'ci-tournament-3', 'ci-community', 1,
+              NULL, 'ci-winning-entry', '["ci-winner-user"]'::jsonb,
+              'CONFIRMED', CURRENT_TIMESTAMP + INTERVAL '1 day', CURRENT_TIMESTAMP
+            );
+          SQL
+
+          # Apply enum addition in a separate psql invocation so the new enum
+          # value is committed before the following migration uses it.
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f prisma/migrations/20261228190000_add_no_winner_reservation_status/migration.sql
+
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f prisma/migrations/20261228190100_allow_no_winner_reservation/migration.sql
+
+          # Confirm that both legacy winner shapes survived unchanged.
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM "champion_reservations"
+              WHERE "id" = 'ci-legacy-user-winner'
+                AND "winning_user_id" = 'ci-winner-user'
+                AND "winning_entry_id" IS NULL
+            ) THEN
+              RAISE EXCEPTION 'Legacy user-winner reservation was not preserved';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM "champion_reservations"
+              WHERE "id" = 'ci-legacy-entry-winner'
+                AND "winning_user_id" IS NULL
+                AND "winning_entry_id" = 'ci-winning-entry'
+            ) THEN
+              RAISE EXCEPTION 'Legacy entry-winner reservation was not preserved';
+            END IF;
+          END
+          $;
+          SQL
+
+          # A valid NO_WINNER reservation must have neither winner reference.
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO "champion_reservations" (
+            "id", "idempotency_key", "source_tournament_id", "target_tournament_id",
+            "community_id", "slot_number", "winning_user_id", "winning_entry_id",
+            "roster_user_ids", "status", "expires_at", "updated_at"
+          )
+          VALUES (
+            'ci-valid-no-winner', 'ci-valid-no-winner-key',
+            'ci-tournament-1', 'ci-tournament-4', 'ci-community', 1,
+            NULL, NULL, '["ci-winner-user"]'::jsonb,
+            'NO_WINNER', CURRENT_TIMESTAMP + INTERVAL '1 day', CURRENT_TIMESTAMP
+          );
+          SQL
+
+          # All four invalid shapes must fail specifically with check_violation.
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          DECLARE
+            rejected_count INTEGER := 0;
+          BEGIN
+            BEGIN
+              INSERT INTO "champion_reservations" (
+                "id", "idempotency_key", "source_tournament_id", "target_tournament_id",
+                "community_id", "slot_number", "winning_user_id", "winning_entry_id",
+                "roster_user_ids", "status", "expires_at", "updated_at"
+              )
+              VALUES (
+                'ci-invalid-no-winner-user', 'ci-invalid-no-winner-user-key',
+                'ci-tournament-1', 'ci-tournament-5', 'ci-community', 1,
+                'ci-winner-user', NULL, '["ci-winner-user"]'::jsonb,
+                'NO_WINNER', CURRENT_TIMESTAMP + INTERVAL '1 day', CURRENT_TIMESTAMP
+              );
+              RAISE EXCEPTION 'NO_WINNER with winning_user_id was unexpectedly accepted';
+            EXCEPTION WHEN check_violation THEN
+              rejected_count := rejected_count + 1;
+            END;
+
+            BEGIN
+              INSERT INTO "champion_reservations" (
+                "id", "idempotency_key", "source_tournament_id", "target_tournament_id",
+                "community_id", "slot_number", "winning_user_id", "winning_entry_id",
+                "roster_user_ids", "status", "expires_at", "updated_at"
+              )
+              VALUES (
+                'ci-invalid-no-winner-entry', 'ci-invalid-no-winner-entry-key',
+                'ci-tournament-1', 'ci-tournament-6', 'ci-community', 1,
+                NULL, 'ci-winning-entry', '["ci-winner-user"]'::jsonb,
+                'NO_WINNER', CURRENT_TIMESTAMP + INTERVAL '1 day', CURRENT_TIMESTAMP
+              );
+              RAISE EXCEPTION 'NO_WINNER with winning_entry_id was unexpectedly accepted';
+            EXCEPTION WHEN check_violation THEN
+              rejected_count := rejected_count + 1;
+            END;
+
+            BEGIN
+              INSERT INTO "champion_reservations" (
+                "id", "idempotency_key", "source_tournament_id", "target_tournament_id",
+                "community_id", "slot_number", "winning_user_id", "winning_entry_id",
+                "roster_user_ids", "status", "expires_at", "updated_at"
+              )
+              VALUES (
+                'ci-invalid-reserved-none', 'ci-invalid-reserved-none-key',
+                'ci-tournament-1', 'ci-tournament-7', 'ci-community', 1,
+                NULL, NULL, '["ci-winner-user"]'::jsonb,
+                'RESERVED', CURRENT_TIMESTAMP + INTERVAL '1 day', CURRENT_TIMESTAMP
+              );
+              RAISE EXCEPTION 'RESERVED with no winner reference was unexpectedly accepted';
+            EXCEPTION WHEN check_violation THEN
+              rejected_count := rejected_count + 1;
+            END;
+
+            BEGIN
+              INSERT INTO "champion_reservations" (
+                "id", "idempotency_key", "source_tournament_id", "target_tournament_id",
+                "community_id", "slot_number", "winning_user_id", "winning_entry_id",
+                "roster_user_ids", "status", "expires_at", "updated_at"
+              )
+              VALUES (
+                'ci-invalid-reserved-both', 'ci-invalid-reserved-both-key',
+                'ci-tournament-1', 'ci-tournament-8', 'ci-community', 1,
+                'ci-winner-user', 'ci-winning-entry', '["ci-winner-user"]'::jsonb,
+                'RESERVED', CURRENT_TIMESTAMP + INTERVAL '1 day', CURRENT_TIMESTAMP
+              );
+              RAISE EXCEPTION 'RESERVED with both winner references was unexpectedly accepted';
+            EXCEPTION WHEN check_violation THEN
+              rejected_count := rejected_count + 1;
+            END;
+
+            IF rejected_count <> 4 THEN
+              RAISE EXCEPTION 'Expected four check-constraint rejections, got %', rejected_count;
+            END IF;
+          END
+          $;
+          SQL
+
+          # Final state: two historical rows plus one valid NO_WINNER row.
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM "champion_reservations"
+              WHERE "id" = 'ci-valid-no-winner'
+                AND "status" = 'NO_WINNER'
+                AND "winning_user_id" IS NULL
+                AND "winning_entry_id" IS NULL
+            ) THEN
+              RAISE EXCEPTION 'Valid NO_WINNER reservation was not persisted';
+            END IF;
+
+            IF (SELECT COUNT(*) FROM "champion_reservations") <> 3 THEN
+              RAISE EXCEPTION 'Expected exactly three valid reservations after migration test';
+            END IF;
+          END
+          $;
+          SQL
+
+          {
+            echo "## ChampionReservation migration test"
+            echo ""
+            echo "- Run number: ${GITHUB_RUN_NUMBER}"
+            echo "- Run ID: ${GITHUB_RUN_ID}"
+            echo "- Legacy user-winner row preserved: PASS"
+            echo "- Legacy entry-winner row preserved: PASS"
+            echo "- NO_WINNER with both winner fields NULL: PASS"
+            echo "- NO_WINNER with either winner field populated: REJECTED"
+            echo "- Ordinary status with both winner fields NULL: REJECTED"
+            echo "- Ordinary status with both winner fields populated: REJECTED"
+            echo "- Invalid-shape rejection count: 4/4"
+            echo "- Result: PASS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "::notice title=Champion reservation migration test::PASS - run ${GITHUB_RUN_NUMBER}, run ID ${GITHUB_RUN_ID}; legacy rows preserved and all four invalid shapes rejected."
+
       - name: Apply migrations to temporary CI database only
         run: npx prisma migrate deploy
 

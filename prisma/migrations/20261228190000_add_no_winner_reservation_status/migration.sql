@@ -1,0 +1,2 @@
+ALTER TYPE "ChampionReservationStatus"
+ADD VALUE IF NOT EXISTS 'NO_WINNER';
