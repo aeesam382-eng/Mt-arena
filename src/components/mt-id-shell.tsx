@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import MemberNavigation from "@/components/member-navigation";
 import styles from "./mt-id-shell.module.css";
 
 type Props = {
@@ -7,9 +8,10 @@ type Props = {
   title: string;
   description: string;
   children: ReactNode;
+  memberNavigation?: boolean;
 };
 
-export function MtIdShell({ eyebrow, title, description, children }: Props) {
+export function MtIdShell({ eyebrow, title, description, children, memberNavigation = false }: Props) {
   return (
     <main className={styles.page}>
       <div className={styles.glow} aria-hidden="true" />
@@ -20,6 +22,8 @@ export function MtIdShell({ eyebrow, title, description, children }: Props) {
         </Link>
         <Link className={styles.back} href="/">العودة للرئيسية</Link>
       </header>
+
+      {memberNavigation ? <MemberNavigation /> : null}
 
       <section className={styles.content}>
         <div className={styles.intro}>

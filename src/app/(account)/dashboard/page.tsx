@@ -44,7 +44,7 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <MtIdShell eyebrow="YOUR PLAYER IDENTITY" title="حسابي في MT ARENA" description="ملفك الشخصي المرتبط بجلسة دخول آمنة.">
+    <MtIdShell eyebrow="YOUR PLAYER IDENTITY" title="حسابي في MT ARENA" description="ملفك الشخصي المرتبط بجلسة دخول آمنة." memberNavigation>
       <div className={styles.profileHead}>
         <div className={styles.avatar} aria-hidden="true">{user.displayName.trim().charAt(0).toUpperCase()}</div>
         <div><strong>{user.displayName}</strong><span>عضو MT ARENA · حساب مفعّل</span></div>

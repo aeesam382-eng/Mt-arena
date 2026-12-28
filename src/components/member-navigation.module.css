@@ -1,0 +1,57 @@
+.navigation {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 1120px);
+  margin: 14px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid rgb(248 250 252 / 9%);
+  border-radius: 14px;
+  background: rgb(17 24 39 / 72%);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(250 204 21 / 45%) transparent;
+}
+.navigation a {
+  flex: 0 0 auto;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #c5ccda;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: color .2s ease, border-color .2s ease, background .2s ease;
+}
+.navigation a:hover,
+.navigation a[aria-current="page"] {
+  color: #facc15;
+  border-color: rgb(250 204 21 / 35%);
+  background: rgb(250 204 21 / 8%);
+}
+.navigation a:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .navigation {
+    width: 100%;
+    margin-top: 10px;
+    border-radius: 11px;
+  }
+  .navigation a {
+    min-height: 42px;
+    padding-inline: 13px;
+    font-size: 12px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .navigation { width: min(100%, 100% - 24px); }
+}
