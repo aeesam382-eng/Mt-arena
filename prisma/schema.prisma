@@ -147,6 +147,15 @@ model User {
   taskReviews TaskCompletion[] @relation("TaskCompletionReviewer")
   visibilityConsents ProfileVisibilityConsent[]
   consentWithdrawalEvents ConsentWithdrawalEvent[]
+  platformOwner PlatformOwner?
+  platformOwnerAuditsActor PlatformOwnerAudit[] @relation("PlatformOwnerAuditActor")
+  platformOwnerAuditsPrevious PlatformOwnerAudit[] @relation("PlatformOwnerAuditPrevious")
+  platformOwnerAuditsNew PlatformOwnerAudit[] @relation("PlatformOwnerAuditNew")
+  communityPointsWallets CommunityPointsWallet[]
+  rewardPayoutOperationsActor RewardPayoutOperation[] @relation("RewardPayoutOperationActor")
+  rewardPayoutOperationsCompleted RewardPayoutOperation[] @relation("RewardPayoutOperationCompleter")
+  rewardPayoutOperationsNoTransferVerified RewardPayoutOperation[] @relation("RewardPayoutOperationNoTransferVerifier")
+  rewardPayoutProofs RewardPayoutProof[]
 
   @@index([status, createdAt])
   @@index([countryCode])
@@ -220,6 +229,7 @@ model Community {
   visibilityConsents ProfileVisibilityConsent[]
   consentWithdrawalEvents ConsentWithdrawalEvent[]
   scheduledMediaReferences ScheduledMediaReference[]
+  communityPointsWallets CommunityPointsWallet[]
 
   @@unique([gameId, slug])
   @@index([gameId, isEnabled])
@@ -488,6 +498,38 @@ enum RewardPayoutStatus {
   PAID
   REJECTED
   CLAIM_EXPIRED
+  REVERSED
+}
+
+enum RewardPayoutOperationKind {
+  PAYOUT
+  REVERSAL
+}
+
+enum RewardPayoutOperationStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum RewardExternalTransferState {
+  NOT_REQUIRED
+  NOT_STARTED
+  STARTED
+  UNKNOWN
+  NO_TRANSFER_CONFIRMED
+  COMPLETED
+}
+
+enum RewardPayoutProofKind {
+  PAYOUT
+  REFUND
+}
+
+enum RewardLedgerPayoutEntryKind {
+  PAYOUT
+  REVERSAL
 }
 
 enum RewardTaskCadence {
@@ -641,6 +683,100 @@ model RewardPolicy {
   @@map("reward_policies")
 }
 
+model PlatformOwner {
+  singleton  Boolean  @id @default(true)
+  userId     String   @unique @map("user_id")
+  assignedAt DateTime @default(now()) @map("assigned_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("platform_owners")
+}
+model PlatformOwnerAudit {
+  id                  String   @id
+  action              String
+  actorUserId         String?  @map("actor_user_id")
+  previousOwnerUserId String?  @map("previous_owner_user_id")
+  newOwnerUserId      String   @map("new_owner_user_id")
+  reason              String
+  sourceReference     String?  @map("source_reference")
+  createdAt           DateTime @default(now()) @map("created_at")
+  actor               User?    @relation("PlatformOwnerAuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  previousOwner       User?    @relation("PlatformOwnerAuditPrevious", fields: [previousOwnerUserId], references: [id], onDelete: Restrict)
+  newOwner            User     @relation("PlatformOwnerAuditNew", fields: [newOwnerUserId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@map("platform_owner_audits")
+}
+
+model CommunityPointsWallet {
+  id          String   @id
+  userId      String   @map("user_id")
+  communityId String   @map("community_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  entries     RewardLedger[]
+
+  @@unique([userId, communityId])
+  @@unique([id, userId, communityId])
+  @@map("community_points_wallets")
+}
+
+model RewardPayoutOperation {
+  id                       String                       @id
+  batchId                  String                       @map("batch_id")
+  kind                     RewardPayoutOperationKind
+  status                   RewardPayoutOperationStatus
+  idempotencyKey           String                       @unique @map("idempotency_key")
+  intentFingerprint        String                       @map("intent_fingerprint")
+  finalFingerprint         String?                      @map("final_fingerprint")
+  reason                   String
+  actorUserId              String?                      @map("actor_user_id")
+  completedByUserId        String?                      @map("completed_by_user_id")
+  externalTransferState    RewardExternalTransferState  @map("external_transfer_state")
+  noTransferEvidence       String?                      @map("no_transfer_evidence")
+  noTransferVerifiedById   String?                      @map("no_transfer_verified_by_id")
+  noTransferVerifiedAt     DateTime?                    @map("no_transfer_verified_at")
+  legacyReviewReference    String?                      @map("legacy_review_reference")
+  createdAt                DateTime?                    @map("created_at")
+  updatedAt                DateTime?                    @map("updated_at")
+  completedAt              DateTime?                    @map("completed_at")
+  batch                    RewardPayoutBatch            @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  actor                    User?                        @relation("RewardPayoutOperationActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  completedBy              User?                        @relation("RewardPayoutOperationCompleter", fields: [completedByUserId], references: [id], onDelete: Restrict)
+  noTransferVerifiedBy     User?                        @relation("RewardPayoutOperationNoTransferVerifier", fields: [noTransferVerifiedById], references: [id], onDelete: Restrict)
+  ledgerEntries            RewardLedger[]
+  proofs                   RewardPayoutProof[]
+
+  @@index([status, createdAt])
+  @@map("reward_payout_operations")
+}
+
+model RewardPayoutProof {
+  id                String                 @id
+  payoutItemId      String                 @map("payout_item_id")
+  operationId       String                 @map("operation_id")
+  proofKind         RewardPayoutProofKind  @map("proof_kind")
+  provider          String
+  assetType         RewardAssetType        @map("asset_type")
+  currencyCode      String?                @map("currency_code")
+  gameCurrencyName  String?                @map("game_currency_name")
+  externalReference String                 @map("external_reference")
+  evidenceReference String                 @map("evidence_reference")
+  amount            Decimal                @db.Decimal(18, 4)
+  verifiedByUserId  String                 @map("verified_by_user_id")
+  verifiedAt        DateTime               @map("verified_at")
+  createdAt         DateTime               @default(now()) @map("created_at")
+  payoutItem        RewardPayoutItem       @relation(fields: [payoutItemId], references: [id], onDelete: Restrict)
+  operation         RewardPayoutOperation  @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  verifiedBy        User                   @relation(fields: [verifiedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([payoutItemId, proofKind])
+  @@index([operationId, proofKind])
+  @@map("reward_payout_proofs")
+}
+
 model RewardPayoutBatch {
   preparedBy User @relation("RewardBatchPreparer", fields: [preparedById], references: [id], onDelete: Restrict)
   approvedBy User? @relation("RewardBatchApprover", fields: [approvedById], references: [id], onDelete: Restrict)
@@ -653,6 +789,8 @@ model RewardPayoutBatch {
   createdAt      DateTime           @default(now()) @map("created_at")
   updatedAt      DateTime           @updatedAt @map("updated_at")
   items          RewardPayoutItem[]
+  operations     RewardPayoutOperation[]
+  assetType      RewardAssetType? @map("asset_type")
 
   @@index([status, createdAt])
   @@map("reward_payout_batches")
@@ -688,6 +826,7 @@ model RewardPayoutItem {
   updatedAt                DateTime           @updatedAt @map("updated_at")
   ledgerEntry              RewardLedger?
   rewardReviews            RewardReview[]
+  proofs                   RewardPayoutProof[]
   batch                    RewardPayoutBatch   @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@index([userId, status, createdAt])
@@ -715,6 +854,11 @@ model RewardLedger {
   correctionOfId   String?         @map("correction_of_id")
   rewardPayoutItemId String?       @unique @map("reward_payout_item_id")
   rewardPayoutItem RewardPayoutItem? @relation(fields: [rewardPayoutItemId], references: [id], onDelete: Restrict)
+  walletId           String? @map("wallet_id")
+  payoutOperationId  String? @map("payout_operation_id")
+  payoutEntryKind    RewardLedgerPayoutEntryKind? @map("payout_entry_kind")
+  wallet             CommunityPointsWallet? @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  payoutOperation    RewardPayoutOperation? @relation(fields: [payoutOperationId], references: [id], onDelete: Restrict)
   createdByUserId  String          @map("created_by_user_id")
   createdAt        DateTime        @default(now()) @map("created_at")
 
@@ -722,6 +866,9 @@ model RewardLedger {
   @@index([communityId, assetType, createdAt])
   @@index([tournamentId, createdAt])
   @@index([correctionOfId])
+  @@index([walletId, createdAt])
+  @@index([payoutOperationId])
+  @@index([rewardPayoutItemId, payoutEntryKind])
   @@map("reward_ledger")
 }
 
