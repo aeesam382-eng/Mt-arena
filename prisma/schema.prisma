@@ -411,3 +411,326 @@ model TournamentEntryMember {
  @@unique([tournamentId,userId])
  @@index([entryId,status])
 }
+
+
+enum HeroAwardType {
+  CHAMPION
+  MVP
+  ACTIVITY
+  TEAM_CHAMPION
+}
+
+enum PerformanceSource {
+  SYSTEM
+  RECORDED_MANUAL
+}
+
+enum ChampionReservationStatus {
+  RESERVED
+  CONFIRMED
+  RELEASED
+  EXPIRED
+  CANCELLED
+}
+
+enum RewardAssetType {
+  POINTS
+  CASH
+  GAME_CURRENCY
+}
+
+enum RewardPayoutStatus {
+  DRAFT
+  PREPARED
+  APPROVED
+  PROCESSING
+  PAID
+  REJECTED
+  CLAIM_EXPIRED
+}
+
+enum RewardTaskCadence {
+  DAILY
+  WEEKLY
+  ELITE
+}
+
+enum TaskCompletionStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  AWARDED
+}
+
+enum RewardReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model CommunityHeroConfig {
+  id                    String   @id @default(cuid())
+  communityId           String   @unique @map("community_id")
+  minimumActivitySample Int      @default(5) @map("minimum_activity_sample")
+  minimumHeroPoints     Int      @default(1) @map("minimum_hero_points")
+  maximumHeroPoints     Int      @default(100) @map("maximum_hero_points")
+  dailyPointsCap        Int      @default(100) @map("daily_points_cap")
+  activityWindowDays    Int      @default(7) @map("activity_window_days")
+  isEnabled             Boolean  @default(false) @map("is_enabled")
+  config                Json?
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  @@map("community_hero_configs")
+}
+
+model TournamentRewardSnapshot {
+  id                String   @id @default(cuid())
+  tournamentId      String   @unique @map("tournament_id")
+  policyVersion     String   @map("policy_version")
+  policySnapshot    Json     @map("policy_snapshot")
+  mvpFormula        Json     @map("mvp_formula")
+  announcedRewards  Json     @map("announced_rewards")
+  frozenAt          DateTime @default(now()) @map("frozen_at")
+
+  @@map("tournament_reward_snapshots")
+}
+
+model HeroAward {
+  id             String        @id @default(cuid())
+  idempotencyKey String        @unique @map("idempotency_key")
+  communityId    String        @map("community_id")
+  tournamentId   String?       @map("tournament_id")
+  userId         String?       @map("user_id")
+  entryId        String?       @map("entry_id")
+  type           HeroAwardType
+  title          String
+  rank           Int?
+  pointsAwarded  Int           @default(0) @map("points_awarded")
+  metadata       Json?
+  awardedAt      DateTime      @default(now()) @map("awarded_at")
+
+  @@index([communityId, type, awardedAt])
+  @@index([tournamentId, type])
+  @@index([userId, awardedAt])
+  @@map("hero_awards")
+}
+
+model TournamentPerformance {
+  id               String           @id @default(cuid())
+  idempotencyKey   String           @unique @map("idempotency_key")
+  tournamentId     String           @map("tournament_id")
+  communityId      String           @map("community_id")
+  entryId          String?          @map("entry_id")
+  userId           String           @map("user_id")
+  metricKey        String           @map("metric_key")
+  metricValue      Decimal          @db.Decimal(18, 4) @map("metric_value")
+  source           PerformanceSource
+  sourceReference  String?          @map("source_reference")
+  recordedByUserId String?          @map("recorded_by_user_id")
+  recordedAt       DateTime         @default(now()) @map("recorded_at")
+  metadata         Json?
+
+  @@index([tournamentId, userId])
+  @@index([tournamentId, metricKey])
+  @@index([communityId, recordedAt])
+  @@map("tournament_performance")
+}
+
+model ChampionReservation {
+  id                String                    @id @default(cuid())
+  idempotencyKey    String                    @unique @map("idempotency_key")
+  sourceTournamentId String                   @map("source_tournament_id")
+  targetTournamentId String                   @map("target_tournament_id")
+  communityId       String                    @map("community_id")
+  slotNumber        Int                       @map("slot_number")
+  winningUserId     String?                   @map("winning_user_id")
+  winningEntryId    String?                   @map("winning_entry_id")
+  rosterUserIds     Json                      @map("roster_user_ids")
+  status            ChampionReservationStatus @default(RESERVED)
+  expiresAt         DateTime                  @map("expires_at")
+  confirmedAt       DateTime?                 @map("confirmed_at")
+  createdAt         DateTime                  @default(now()) @map("created_at")
+  updatedAt         DateTime                  @updatedAt @map("updated_at")
+
+  @@unique([targetTournamentId, slotNumber])
+  @@unique([sourceTournamentId, targetTournamentId, slotNumber])
+  @@index([targetTournamentId, status, expiresAt])
+  @@index([winningUserId, status])
+  @@index([winningEntryId, status])
+  @@map("champion_reservations")
+}
+
+model RewardPolicy {
+  id          String   @id @default(cuid())
+  communityId String   @map("community_id")
+  version     String
+  policy      Json
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([communityId, version])
+  @@index([communityId, createdAt])
+  @@map("reward_policies")
+}
+
+model RewardPayoutBatch {
+  id             String             @id @default(cuid())
+  batchKey       String             @unique @map("batch_key")
+  status         RewardPayoutStatus @default(DRAFT)
+  preparedById   String             @map("prepared_by_id")
+  approvedById   String?            @map("approved_by_id")
+  approvedAt     DateTime?          @map("approved_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+  items          RewardPayoutItem[]
+
+  @@index([status, createdAt])
+  @@map("reward_payout_batches")
+}
+
+model RewardPayoutItem {
+  id                       String             @id @default(cuid())
+  batchId                  String             @map("batch_id")
+  userId                   String             @map("user_id")
+  gameProfileId            String?            @map("game_profile_id")
+  assetType                RewardAssetType    @map("asset_type")
+  amount                   Decimal            @db.Decimal(18, 4)
+  status                   RewardPayoutStatus @default(DRAFT)
+  idempotencyKey           String             @unique @map("idempotency_key")
+  gamePlayerIdSnapshot     String?            @map("game_player_id_snapshot")
+  gamePlayerIdConfirmedAt  DateTime?          @map("game_player_id_confirmed_at")
+  proofReference           String?            @map("proof_reference")
+  claimDeadline            DateTime?          @map("claim_deadline")
+  preparedById             String             @map("prepared_by_id")
+  approvedById             String?            @map("approved_by_id")
+  approvedAt               DateTime?          @map("approved_at")
+  paidAt                   DateTime?          @map("paid_at")
+  metadata                 Json?
+  createdAt                DateTime           @default(now()) @map("created_at")
+  updatedAt                DateTime           @updatedAt @map("updated_at")
+  batch                    RewardPayoutBatch   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status, createdAt])
+  @@index([status, claimDeadline])
+  @@map("reward_payout_items")
+}
+
+model RewardLedger {
+  id               String          @id @default(cuid())
+  idempotencyKey   String          @unique @map("idempotency_key")
+  userId           String          @map("user_id")
+  communityId      String          @map("community_id")
+  tournamentId     String?         @map("tournament_id")
+  assetType        RewardAssetType @map("asset_type")
+  amount           Decimal         @db.Decimal(18, 4)
+  currencyCode     String?         @map("currency_code")
+  gameCurrencyName String?         @map("game_currency_name")
+  reason           String
+  correctionOfId   String?         @map("correction_of_id")
+  createdByUserId  String          @map("created_by_user_id")
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  @@index([userId, assetType, createdAt])
+  @@index([communityId, assetType, createdAt])
+  @@index([tournamentId, createdAt])
+  @@index([correctionOfId])
+  @@map("reward_ledger")
+}
+
+model CommunityTask {
+  id                     String            @id @default(cuid())
+  communityId            String            @map("community_id")
+  taskKey                String            @map("task_key")
+  cadence                RewardTaskCadence
+  title                  String
+  description            String?
+  points                 Int
+  maxCompletionsPerDay   Int               @default(1) @map("max_completions_per_day")
+  repeatDecayFactor      Decimal           @default(1) @db.Decimal(8, 4) @map("repeat_decay_factor")
+  isActive               Boolean           @default(true) @map("is_active")
+  config                 Json?
+  validFrom              DateTime?         @map("valid_from")
+  validUntil             DateTime?         @map("valid_until")
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
+
+  @@unique([communityId, taskKey])
+  @@index([communityId, cadence, isActive])
+  @@map("community_tasks")
+}
+
+model TaskProgress {
+  id         String   @id @default(cuid())
+  taskId     String   @map("task_id")
+  userId     String   @map("user_id")
+  periodKey  String   @map("period_key")
+  progress   Decimal  @default(0) @db.Decimal(18, 4)
+  target     Decimal  @db.Decimal(18, 4)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([taskId, userId, periodKey])
+  @@index([userId, periodKey])
+  @@map("task_progress")
+}
+
+model TaskCompletion {
+  id               String               @id @default(cuid())
+  idempotencyKey   String               @unique @map("idempotency_key")
+  taskId           String               @map("task_id")
+  userId           String               @map("user_id")
+  periodKey        String               @map("period_key")
+  pointsAwarded    Int                  @default(0) @map("points_awarded")
+  status           TaskCompletionStatus @default(PENDING_REVIEW)
+  completedAt      DateTime             @default(now()) @map("completed_at")
+  reviewedAt       DateTime?            @map("reviewed_at")
+  reviewedByUserId String?              @map("reviewed_by_user_id")
+  metadata         Json?
+
+  @@index([taskId, userId, periodKey])
+  @@index([status, completedAt])
+  @@map("task_completions")
+}
+
+model RewardReview {
+  id               String             @id @default(cuid())
+  payoutItemId     String             @map("payout_item_id")
+  status           RewardReviewStatus  @default(PENDING)
+  reviewerUserId   String?            @map("reviewer_user_id")
+  notes            String?
+  createdAt        DateTime           @default(now()) @map("created_at")
+  reviewedAt       DateTime?          @map("reviewed_at")
+
+  @@index([payoutItemId, status])
+  @@index([status, createdAt])
+  @@map("reward_reviews")
+}
+
+model ProfileVisibilityConsent {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  communityId       String   @map("community_id")
+  allowPublicProfile Boolean @default(false) @map("allow_public_profile")
+  allowImage        Boolean  @default(false) @map("allow_image")
+  consentedAt       DateTime? @map("consented_at")
+  withdrawnAt       DateTime? @map("withdrawn_at")
+  imageVersion      String?  @map("image_version")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, communityId])
+  @@index([communityId, allowImage, withdrawnAt])
+  @@map("profile_visibility_consents")
+}
+
+model ConsentWithdrawalEvent {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  communityId String   @map("community_id")
+  imageVersion String? @map("image_version")
+  createdAt   DateTime @default(now()) @map("created_at")
+  processedAt DateTime? @map("processed_at")
+
+  @@index([processedAt, createdAt])
+  @@index([userId, communityId, createdAt])
+  @@map("consent_withdrawal_events")
+}
