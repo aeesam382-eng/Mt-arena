@@ -10,6 +10,8 @@ export async function POST(_: Request, { params }: { params: { batchId: string }
   if (denied) return denied;
   const actor = await getCurrentUser();
   if (!actor) return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+  const owner = await prisma.teamMember.findUnique({ where: { userId: actor.id }, select: { isActive: true, roles: { select: { role: { select: { key: true } } } } } });
+  if (!owner?.isActive || !owner.roles.some(({ role }) => role.key === "OWNER")) return NextResponse.json({ error: "OWNER_APPROVAL_REQUIRED" }, { status: 403 });
 
   try {
     const batch = await prisma.$transaction(async (tx) => {
