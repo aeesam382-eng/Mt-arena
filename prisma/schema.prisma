@@ -142,6 +142,7 @@ model User {
   createdRewardLedgerEntries RewardLedger[] @relation("RewardLedgerActor")
   taskProgressRows TaskProgress[]
   taskCompletions TaskCompletion[] @relation("TaskCompletionUser")
+  scheduledMediaReferences ScheduledMediaReference[]
   taskReviews TaskCompletion[] @relation("TaskCompletionReviewer")
   rewardReviews RewardReview[]
   visibilityConsents ProfileVisibilityConsent[]
@@ -217,6 +218,7 @@ model Community {
   communityTasks CommunityTask[]
   visibilityConsents ProfileVisibilityConsent[]
   consentWithdrawalEvents ConsentWithdrawalEvent[]
+  scheduledMediaReferences ScheduledMediaReference[]
 
   @@unique([gameId, slug])
   @@index([gameId, isEnabled])
@@ -490,6 +492,14 @@ enum RewardTaskCadence {
   DAILY
   WEEKLY
   ELITE
+}
+
+enum ScheduledContentStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHING
+  PUBLISHED
+  CANCELLED
 }
 
 enum TaskCompletionStatus {
@@ -813,4 +823,24 @@ model ConsentWithdrawalEvent {
   @@index([processedAt, createdAt])
   @@index([userId, communityId, createdAt])
   @@map("consent_withdrawal_events")
+}
+
+
+model ScheduledMediaReference {
+  id             String                @id @default(cuid())
+  userId         String                @map("user_id")
+  communityId    String                @map("community_id")
+  imageVersion   String?               @map("image_version")
+  status         ScheduledContentStatus @default(DRAFT)
+  scheduledAt    DateTime?             @map("scheduled_at")
+  cancelledAt    DateTime?             @map("cancelled_at")
+  cancellationReason String?           @map("cancellation_reason")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  community      Community             @relation(fields: [communityId], references: [id], onDelete: Restrict)
+
+  @@index([userId, communityId, status])
+  @@index([status, scheduledAt])
+  @@map("scheduled_media_references")
 }
