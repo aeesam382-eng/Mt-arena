@@ -165,6 +165,8 @@ CREATE TABLE "reward_payout_items" (
   "community_id" TEXT NOT NULL,
   "game_profile_id" TEXT,
   "asset_type" "RewardAssetType" NOT NULL,
+  "currency_code" TEXT,
+  "game_currency_name" TEXT,
   "amount" DECIMAL(18,4) NOT NULL,
   "status" "RewardPayoutStatus" NOT NULL DEFAULT 'DRAFT',
   "idempotency_key" TEXT NOT NULL,
@@ -206,6 +208,7 @@ CREATE TABLE "reward_ledger" (
   "game_currency_name" TEXT,
   "reason" TEXT NOT NULL,
   "correction_of_id" TEXT,
+  "reward_payout_item_id" TEXT,
   "created_by_user_id" TEXT NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "reward_ledger_pkey" PRIMARY KEY ("id"),
@@ -214,6 +217,7 @@ CREATE TABLE "reward_ledger" (
   CONSTRAINT "reward_ledger_community_id_fkey" FOREIGN KEY ("community_id") REFERENCES "Community"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "reward_ledger_tournament_id_fkey" FOREIGN KEY ("tournament_id") REFERENCES "Tournament"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "reward_ledger_correction_of_id_fkey" FOREIGN KEY ("correction_of_id") REFERENCES "reward_ledger"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "reward_ledger_reward_payout_item_id_fkey" FOREIGN KEY ("reward_payout_item_id") REFERENCES "reward_payout_items"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "reward_ledger_created_by_user_id_fkey" FOREIGN KEY ("created_by_user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "reward_ledger_amount_check" CHECK ("amount" <> 0),
   CONSTRAINT "reward_ledger_asset_details_check" CHECK (("asset_type" = 'POINTS' AND "currency_code" IS NULL AND "game_currency_name" IS NULL) OR ("asset_type" = 'CASH' AND "currency_code" IS NOT NULL AND "game_currency_name" IS NULL) OR ("asset_type" = 'GAME_CURRENCY' AND "game_currency_name" IS NOT NULL AND "currency_code" IS NULL))
@@ -222,6 +226,7 @@ CREATE INDEX "reward_ledger_user_id_asset_type_created_at_idx" ON "reward_ledger
 CREATE INDEX "reward_ledger_community_id_asset_type_created_at_idx" ON "reward_ledger"("community_id", "asset_type", "created_at");
 CREATE INDEX "reward_ledger_tournament_id_created_at_idx" ON "reward_ledger"("tournament_id", "created_at");
 CREATE INDEX "reward_ledger_correction_of_id_idx" ON "reward_ledger"("correction_of_id");
+CREATE UNIQUE INDEX "reward_ledger_reward_payout_item_id_key" ON "reward_ledger"("reward_payout_item_id");
 
 CREATE TABLE "community_tasks" (
   "id" TEXT NOT NULL,
