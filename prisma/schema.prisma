@@ -73,6 +73,12 @@ enum CommunityMemberStatus {
   LEFT
 }
 
+enum TournamentFormat { SOLO TEAM }
+enum TournamentStatus { DRAFT PUBLISHED REGISTRATION_OPEN REGISTRATION_CLOSED IN_PROGRESS COMPLETED CANCELLED }
+enum TournamentEntryStatus { PENDING_ROSTER REGISTERED WITHDRAWN DISQUALIFIED }
+enum TournamentEntryMemberRole { CAPTAIN MEMBER }
+enum TournamentEntryMemberStatus { INVITED ACCEPTED DECLINED }
+
 model User {
   id              String              @id @default(cuid())
   email           String              @unique
@@ -93,6 +99,8 @@ model User {
   gameProfiles    PlayerGameProfile[]
   communityMemberships CommunityMember[]
   teamMembership  TeamMember?
+  tournamentsCreated Tournament[] @relation("TournamentCreator")
+  tournamentEntries TournamentEntryMember[] @relation("TournamentEntryMemberUser")
 
   @@index([status, createdAt])
   @@index([countryCode])
@@ -154,6 +162,7 @@ model Community {
   game          Game                @relation(fields: [gameId], references: [id], onDelete: Restrict)
   members       CommunityMember[]
   playerProfiles PlayerGameProfile[]
+  tournaments Tournament[]
 
   @@unique([gameId, slug])
   @@index([gameId, isEnabled])
@@ -174,8 +183,6 @@ model PlayerGameProfile {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   game         Game     @relation(fields: [gameSlug], references: [slug], onDelete: Restrict)
 
-  @@unique([userId, gameSlug])
-  @@unique([gameSlug, playerId])
   @@index([gameSlug, isVerified])
   @@index([communityId])
   @@unique([userId, communityId])
@@ -322,4 +329,58 @@ model SectionConfig {
   updatedAt  DateTime      @updatedAt @map("updated_at")
 
   @@map("sections_config")
+}
+
+model Tournament {
+ id String @id @default(cuid())
+ communityId String
+ createdById String
+ titleEn String
+ titleAr String?
+ descriptionEn String
+ descriptionAr String?
+ rulesEn String?
+ rulesAr String?
+ format TournamentFormat
+ capacity Int
+ teamSize Int?
+ status TournamentStatus @default(DRAFT)
+ registrationOpensAt DateTime?
+ registrationClosesAt DateTime
+ startsAt DateTime
+ endsAt DateTime?
+ publishedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ community Community @relation(fields: [communityId], references: [id], onDelete: Restrict)
+ createdBy User @relation("TournamentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+ entries TournamentEntry[]
+ @@index([communityId,status,startsAt])
+ @@index([status,registrationClosesAt])
+}
+model TournamentEntry {
+ id String @id @default(cuid())
+ tournamentId String
+ teamName String?
+ status TournamentEntryStatus @default(PENDING_ROSTER)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+ members TournamentEntryMember[]
+ @@unique([id,tournamentId])
+ @@index([tournamentId,status])
+}
+model TournamentEntryMember {
+ id String @id @default(cuid())
+ entryId String
+ tournamentId String
+ userId String
+ role TournamentEntryMemberRole @default(MEMBER)
+ status TournamentEntryMemberStatus @default(INVITED)
+ createdAt DateTime @default(now())
+ respondedAt DateTime?
+ entry TournamentEntry @relation(fields: [entryId,tournamentId], references: [id,tournamentId], onDelete: Cascade)
+ user User @relation("TournamentEntryMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+ @@unique([tournamentId,userId])
+ @@index([entryId,status])
 }

@@ -27,7 +27,7 @@ export default function JoinForm({
         body: JSON.stringify(isRegistrationOpen ? { playerId } : {}),
       });
       const result = await response.json() as { status?: string; error?: string };
-      if (!response.ok) throw new Error(t("joinError"));
+      if (!response.ok) throw new Error(result.error || t("joinError"));
       if (result.status === "WAITLISTED") setMessage(t("joinWaitlisted"));
       else if (result.status === "JOINED") setMessage(t("joinSuccess"));
       else setMessage(t("joinExists"));
@@ -46,7 +46,8 @@ export default function JoinForm({
     <Link className={styles.joinButton} href={`/communities/${slug}/player`}>{t("viewPlayerProfile")}</Link>
   </div>;
 
-  if (membershipStatus === "PENDING") return <div className={styles.joinPanel}>
+  const isPending = membershipStatus === "PENDING";
+  if (isPending && !isRegistrationOpen) return <div className={styles.joinPanel}>
     <strong className={styles.pendingStatus}>{t("pendingJoin")}</strong><p>{t("pendingJoinInfo")}</p>
   </div>;
 
@@ -56,6 +57,7 @@ export default function JoinForm({
       <label htmlFor="community-player-id">{t("playerIdLabel")}</label>
       <input id="community-player-id" value={playerId} onChange={(event) => setPlayerId(event.target.value.replace(/\D/g, "").slice(0, 20))} inputMode="numeric" pattern="[0-9]{5,20}" minLength={5} maxLength={20} required />
       <p>{t("playerIdHelp")}</p>
+      {isPending && <p>{t("pendingJoinInfo")}</p>}
     </> : <p>{t("closedWaitlistHelp")}</p>}
     <button className={styles.joinButton} type="submit" disabled={busy || (isRegistrationOpen && !/^\d{5,20}$/.test(playerId))}>
       {busy ? t("sending") : isRegistrationOpen ? t("confirmJoin") : t("requestWaitlist")}

@@ -10,43 +10,35 @@ import { cookies } from "next/headers";
 import { isLanguage, type Language } from "@/lib/i18n";
 import { uiCopy } from "@/lib/ui-copy";
 
-const worldFeatures = ["Tasks", "Tournaments", "Teams", "Leaderboards", "Store", "Coach", "Support", "Referrals"] as const;
-
 const pageCopy: Record<Language, {
   gameWorld: string;
   independentCommunity: string;
   communityActivity: string;
-  communityFeaturesPreview: string;
 }> = {
   en: {
     gameWorld: "GAME WORLD",
     independentCommunity: "INDEPENDENT COMMUNITY",
     communityActivity: "Community activity",
-    communityFeaturesPreview: "Community features preview",
   },
   ar: {
     gameWorld: "عالم اللعبة",
     independentCommunity: "مجتمع مستقل",
     communityActivity: "نشاط المجتمع",
-    communityFeaturesPreview: "معاينة ميزات المجتمع",
   },
   hi: {
     gameWorld: "गेम वर्ल्ड",
     independentCommunity: "स्वतंत्र समुदाय",
     communityActivity: "समुदाय की गतिविधि",
-    communityFeaturesPreview: "समुदाय की सुविधाओं का पूर्वावलोकन",
   },
   pt: {
     gameWorld: "MUNDO DO JOGO",
     independentCommunity: "COMUNIDADE INDEPENDENTE",
     communityActivity: "Atividade da comunidade",
-    communityFeaturesPreview: "Pré-visualização dos recursos da comunidade",
   },
   de: {
     gameWorld: "SPIELWELT",
     independentCommunity: "UNABHÄNGIGE COMMUNITY",
     communityActivity: "Community-Aktivität",
-    communityFeaturesPreview: "Vorschau der Community-Funktionen",
   },
 };
 
@@ -122,15 +114,10 @@ export default async function CommunityPage({ params }: { params: { slug: string
           {membership?.status === "ACTIVE" && profile && (
             <p className={styles.profileLink}><Link href={`/communities/${community.slug}/player`}>{t("communityProfile")} ↗</Link></p>
           )}
-          <section className={styles.features} aria-label={copy.communityFeaturesPreview}>
-            {worldFeatures.map((feature, index) => (
-              <article className={styles.feature} key={feature}>
-                <small>0{index + 1} / {t("worldFeature")}</small>
-                <h2>{t(`feature${feature}` as Parameters<typeof uiCopy>[1])}</h2>
-                
-                <span>{t("comingSoon")}</span>
-              </article>
-            ))}
+          <section className={styles.features} aria-label={language === "ar" ? "البطولات" : "Tournaments"}>
+            <Link className={styles.joinButton} href={`/tournaments?community=${encodeURIComponent(community.slug)}`}>
+              {language === "ar" ? "البطولات" : "Tournaments"} ↗
+            </Link>
           </section>
         </>
       )}
