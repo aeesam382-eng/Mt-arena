@@ -215,6 +215,7 @@ model Community {
   tournamentPerformances TournamentPerformance[]
   championReservations ChampionReservation[]
   rewardPolicies RewardPolicy[]
+  rewardPayoutItems RewardPayoutItem[]
   rewardLedgerEntries RewardLedger[]
   communityTasks CommunityTask[]
   visibilityConsents ProfileVisibilityConsent[]
