@@ -345,3 +345,25 @@ FOR EACH ROW EXECUTE FUNCTION mt_arena_reject_immutable_mutation();
 CREATE TRIGGER "reward_ledger_immutable"
 BEFORE UPDATE OR DELETE ON "reward_ledger"
 FOR EACH ROW EXECUTE FUNCTION mt_arena_reject_immutable_mutation();
+
+
+CREATE TABLE "scheduled_media_references" (
+  "id" TEXT NOT NULL,
+  "user_id" TEXT NOT NULL,
+  "community_id" TEXT NOT NULL,
+  "image_version" TEXT,
+  "status" "ScheduledContentStatus" NOT NULL DEFAULT 'DRAFT',
+  "scheduled_at" TIMESTAMP(3),
+  "cancelled_at" TIMESTAMP(3),
+  "cancellation_reason" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "scheduled_media_references_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "scheduled_media_references_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "scheduled_media_references_community_id_fkey" FOREIGN KEY ("community_id") REFERENCES "Community"("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+CREATE INDEX "scheduled_media_references_user_id_community_id_status_idx" ON "scheduled_media_references"("user_id","community_id","status");
+CREATE INDEX "scheduled_media_references_status_scheduled_at_idx" ON "scheduled_media_references"("status","scheduled_at");
+
+-- Prevent any mutation of a posted reward entry or tournament policy snapshot.
+-- Corrections are appended as new ledger rows, never by rewriting the original.
