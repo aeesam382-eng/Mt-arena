@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import LogoutButton from "@/components/logout-button";
 import PortalGrid from "@/components/lobby/portal-grid";
@@ -35,7 +36,7 @@ const communityFeatures: Record<string,{key:"sections";icon:"sections"}[]> = {
 };
 
 export default function ArenaHome({displayName,communities,metrics}:{displayName:string|null;communities:CommunityCard[];metrics:LobbyMetrics}) {
- const {language}=useLanguage(); const t=copy[language];
+ const {language}=useLanguage(); const t=copy[language]; const router=useRouter();
  const bySlug=useMemo(()=>new Map(communities.map(item=>[item.slug,item])),[communities]);
  return <main className={`arena-site lobby-site ${language==="ar"?"arena-rtl":""}`} dir={language==="ar"?"rtl":"ltr"}>
   <header className="arena-header">
@@ -58,7 +59,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
     const [nameLead,...nameTail]=name.split(/\s+/);
     const nameRest=nameTail.join(" ");
     return <div className="game-card-wrap" key={slug}>
-     <article className={`game-card community-card game-card-${visual.tone}`} data-community-slug={slug} data-community-status={!exists?"unavailable":active?"active":"closed"}>
+     <article className={`game-card community-card game-card-${visual.tone}`} data-community-slug={slug} data-community-status={!exists?"unavailable":active?"active":"closed"} {...({ href: "/communities/" + slug } as React.HTMLAttributes<HTMLElement>)} role="link" tabIndex={active?0:-1} aria-disabled={!active?true:undefined} onClick={(event)=>{if(!active)return;const target=event.target as HTMLElement;if(target.closest("a,button,input,select,textarea,[role=button]"))return;router.push("/communities/"+slug);}} onKeyDown={(event)=>{if(active&&event.key==="Enter"){event.preventDefault();router.push("/communities/"+slug);}}}>
       <div className={`community-card-scene community-card-scene-${slug}`} aria-hidden="true">
        <img src={visual.scene} alt="" loading={visual.order>3?"lazy":"eager"}/>
       </div>
@@ -66,7 +67,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
        <div className="community-card-heading">
         <span className="community-card-badge-wrap"><img className={`community-card-badge ${slug==="free-fire"||slug==="fortnite"?"community-card-badge-inset":""} ${slug==="pubg-mobile"||slug==="call-of-duty-mobile"?"community-card-badge-safe":""} ${slug==="call-of-duty-mobile"?"community-card-badge-compact":""} ${slug==="free-fire"?"community-card-badge-free-fire":""}`} src={visual.badge} alt="" aria-hidden="true"/></span>
         <div className="community-card-title-group" dir={language==="ar"?"rtl":"ltr"}>
-         <h3 className={`community-card-name community-card-name-${slug}`}><span className="community-name-first">{nameLead}</span>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}{slug==="reflex-mobile"&&<span className="community-beta-badge">{labels.beta}</span>}</h3>
+         <h3 className={`community-card-name community-card-name-${slug}`}><strong className="community-name-first">{nameLead}</strong>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}{slug==="reflex-mobile"&&<span className="community-beta-badge">{labels.beta}</span>}</h3>
          <span className="community-card-status">{labels.community}</span>
          {slug==="reflex-mobile"&&<span className="community-original-mark">{labels.mtOriginal}</span>}
          
@@ -74,7 +75,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
         </div>
        </div>
        <div className="community-card-metrics" aria-label={name+" community statistics"}>
-        <span className="community-card-metric"><span className="community-metric-icon" aria-hidden="true">♙</span><strong>{metric?metric.members.toLocaleString(language):"—"}</strong><span>{metric?.members===1?labels.member:labels.members}</span></span>
+        <span className="community-card-metric"><span className="community-metric-icon" aria-hidden="true">♙</span><strong className="community-member-count">{metric?metric.members.toLocaleString(language):"—"}</strong><span>{metric?.members===1?labels.member:labels.members}</span></span>
         <span className="community-card-metric">{metric && metric.onlineNow > 0 && <span className="community-online-dot" aria-hidden="true"/>}<strong>{metric?metric.onlineNow.toLocaleString(language):"—"}</strong><span>{labels.onlineNow}</span></span>
         <span className="community-card-metric"><strong>{metric?metric.activeToday.toLocaleString(language):"—"}</strong><span>{labels.activeToday}</span></span>
        </div>
