@@ -517,6 +517,7 @@ enum RewardReviewStatus {
 }
 
 model CommunityHeroConfig {
+  community             Community @relation(fields: [communityId], references: [id], onDelete: Restrict)
   id                    String   @id @default(cuid())
   communityId           String   @unique @map("community_id")
   minimumActivitySample Int      @default(5) @map("minimum_activity_sample")
@@ -685,6 +686,7 @@ model RewardPayoutItem {
   createdAt                DateTime           @default(now()) @map("created_at")
   updatedAt                DateTime           @updatedAt @map("updated_at")
   ledgerEntry              RewardLedger?
+  rewardReviews            RewardReview[]
   batch                    RewardPayoutBatch   @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@index([userId, status, createdAt])
@@ -698,7 +700,7 @@ model RewardLedger {
   tournament Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
   correctionOf RewardLedger? @relation("RewardLedgerCorrection", fields: [correctionOfId], references: [id], onDelete: Restrict)
   corrections RewardLedger[] @relation("RewardLedgerCorrection")
-  createdBy User @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdBy User @relation("RewardLedgerActor", fields: [createdByUserId], references: [id], onDelete: Restrict)
   id               String          @id @default(cuid())
   idempotencyKey   String          @unique @map("idempotency_key")
   userId           String          @map("user_id")
