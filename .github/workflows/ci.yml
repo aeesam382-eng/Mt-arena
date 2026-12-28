@@ -17,28 +17,59 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: mt_arena_ci
-          POSTGRES_PASSWORD: mt_arena_ci_test_only
-          POSTGRES_DB: mt_arena_ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U mt_arena_ci -d mt_arena_ci"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-
     env:
-      DATABASE_URL: postgresql://mt_arena_ci:mt_arena_ci_test_only@localhost:5432/mt_arena_ci?schema=public
-      DIRECT_URL: postgresql://mt_arena_ci:mt_arena_ci_test_only@localhost:5432/mt_arena_ci?schema=public
+      CI_DATABASE_USER: mt_arena_ci
+      CI_DATABASE_NAME: mt_arena_ci
+      AUTH_RATE_LIMIT_MODE: ci-memory
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Generate per-run secrets and start disposable PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+
+          # Generate fresh values in this runner for this job only.
+          DB_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          OTP_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          HMAC_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+
+          # Register masks before any value is used by later commands.
+          echo "::add-mask::$DB_PASSWORD"
+          echo "::add-mask::$OTP_SECRET"
+          echo "::add-mask::$HMAC_SECRET"
+
+          # Keep secrets in the job environment, never in the repository.
+          {
+            printf 'CI_DATABASE_PASSWORD=%s\n' "$DB_PASSWORD"
+            printf 'AUTH_OTP_SECRET=%s\n' "$OTP_SECRET"
+            printf 'AUTH_HMAC_SECRET=%s\n' "$HMAC_SECRET"
+            printf 'DATABASE_URL=postgresql://%s:%s@localhost:5432/%s?schema=public\n' "$CI_DATABASE_USER" "$DB_PASSWORD" "$CI_DATABASE_NAME"
+            printf 'DIRECT_URL=postgresql://%s:%s@localhost:5432/%s?schema=public\n' "$CI_DATABASE_USER" "$DB_PASSWORD" "$CI_DATABASE_NAME"
+          } >> "$GITHUB_ENV"
+
+          # Run PostgreSQL inside the ephemeral GitHub-hosted runner.
+          # No Neon, staging, preview, or production connection is used.
+          docker run --detach --rm \
+            --name mt-arena-ci-postgres \
+            --env POSTGRES_USER="$CI_DATABASE_USER" \
+            --env POSTGRES_PASSWORD="$DB_PASSWORD" \
+            --env POSTGRES_DB="$CI_DATABASE_NAME" \
+            --publish 5432:5432 \
+            postgres:16 >/dev/null
+
+          for attempt in $(seq 1 30); do
+            if docker exec mt-arena-ci-postgres pg_isready -U "$CI_DATABASE_USER" -d "$CI_DATABASE_NAME" >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Disposable CI PostgreSQL did not become ready." >&2
+          exit 1
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -57,13 +88,13 @@ jobs:
 
       - name: Test legacy PUBG membership backfill on isolated temporary database
         env:
-          PGPASSWORD: mt_arena_ci_test_only
+          PGPASSWORD: ${{ env.CI_DATABASE_PASSWORD }}
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-          createdb --host=localhost --username=mt_arena_ci mt_arena_backfill_ci
-          TEST_DATABASE_URL="postgresql://mt_arena_ci:mt_arena_ci_test_only@localhost:5432/mt_arena_backfill_ci"
+          createdb --host=localhost --username="$CI_DATABASE_USER" mt_arena_backfill_ci
+          TEST_DATABASE_URL="postgresql://$CI_DATABASE_USER:$CI_DATABASE_PASSWORD@localhost:5432/mt_arena_backfill_ci"
 
           # Build the pre-backfill schema only on the disposable CI database.
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20261219183000_init/migration.sql
@@ -101,7 +132,11 @@ jobs:
         run: npm run test:tournaments
 
       - name: End-to-end smoke tests
-        env:
-          AUTH_OTP_SECRET: ci-only-dummy-auth-otp-secret-not-for-production
-          AUTH_RATE_LIMIT_MODE: ci-memory
         run: npm run test:e2e
+
+      - name: Stop disposable PostgreSQL
+        if: always()
+        shell: bash
+        run: |
+          set +x
+          docker stop mt-arena-ci-postgres >/dev/null 2>&1 || true
