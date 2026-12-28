@@ -14,35 +14,38 @@ export async function POST(request: Request) {
   if (typeof data.communityId !== "string" || typeof data.allowPublicProfile !== "boolean" || typeof data.allowImage !== "boolean") {
     return NextResponse.json({ error: "INVALID_CONSENT" }, { status: 400 });
   }
+  const communityId = data.communityId;
+  const allowPublicProfile = data.allowPublicProfile;
+  const allowImage = data.allowImage;
   try {
     const result = await prisma.$transaction(async (tx) => {
       const now = new Date();
       const previous = await tx.profileVisibilityConsent.findUnique({
-        where: { userId_communityId: { userId: user.id, communityId: data.communityId as string } },
+        where: { userId_communityId: { userId: user.id, communityId: communityId } },
       });
-      const withdrawingImage = previous?.allowImage === true && data.allowImage === false;
+      const withdrawingImage = previous?.allowImage === true && allowImage === false;
       const consent = await tx.profileVisibilityConsent.upsert({
-        where: { userId_communityId: { userId: user.id, communityId: data.communityId as string } },
+        where: { userId_communityId: { userId: user.id, communityId: communityId } },
         create: {
-          userId: user.id, communityId: data.communityId as string,
-          allowPublicProfile: data.allowPublicProfile, allowImage: data.allowImage,
-          consentedAt: data.allowImage || data.allowPublicProfile ? now : null,
+          userId: user.id, communityId: communityId,
+          allowPublicProfile: allowPublicProfile, allowImage: allowImage,
+          consentedAt: allowImage || allowPublicProfile ? now : null,
           withdrawnAt: null,
         },
         update: {
-          allowPublicProfile: data.allowPublicProfile, allowImage: data.allowImage,
-          consentedAt: data.allowImage || data.allowPublicProfile ? now : previous?.consentedAt,
-          withdrawnAt: withdrawingImage ? now : data.allowImage ? null : previous?.withdrawnAt,
+          allowPublicProfile: allowPublicProfile, allowImage: allowImage,
+          consentedAt: allowImage || allowPublicProfile ? now : previous?.consentedAt,
+          withdrawnAt: withdrawingImage ? now : allowImage ? null : previous?.withdrawnAt,
         },
       });
       if (withdrawingImage) {
         await tx.consentWithdrawalEvent.create({
-          data: { userId: user.id, communityId: data.communityId as string, imageVersion: previous?.imageVersion ?? null },
+          data: { userId: user.id, communityId: communityId, imageVersion: previous?.imageVersion ?? null },
         });
         await tx.scheduledMediaReference.updateMany({
           where: {
             userId: user.id,
-            communityId: data.communityId as string,
+            communityId: communityId,
             status: { in: ["DRAFT", "SCHEDULED", "PUBLISHING"] },
           },
           data: {
