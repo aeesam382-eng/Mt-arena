@@ -87,10 +87,9 @@ jobs:
         run: npm run prisma:generate
 
       - name: Test legacy PUBG membership backfill on isolated temporary database
-        env:
-          PGPASSWORD: ${{ env.CI_DATABASE_PASSWORD }}
         run: |
           set -euo pipefail
+          export PGPASSWORD="$CI_DATABASE_PASSWORD"
           sudo apt-get update
           sudo apt-get install -y postgresql-client
           createdb --host=localhost --username="$CI_DATABASE_USER" mt_arena_backfill_ci
