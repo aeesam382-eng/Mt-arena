@@ -138,7 +138,8 @@ model User {
   rewardPayoutBatchesApproved RewardPayoutBatch[] @relation("RewardBatchApprover")
   rewardPayoutItemsPrepared RewardPayoutItem[] @relation("RewardItemPreparer")
   rewardPayoutItemsApproved RewardPayoutItem[] @relation("RewardItemApprover")
-  rewardLedgerEntries RewardLedger[]
+  rewardLedgerEntries RewardLedger[] @relation("RewardRecipient")
+  createdRewardLedgerEntries RewardLedger[] @relation("RewardLedgerActor")
   taskProgressRows TaskProgress[]
   taskCompletions TaskCompletion[] @relation("TaskCompletionUser")
   taskReviews TaskCompletion[] @relation("TaskCompletionReviewer")
@@ -676,7 +677,7 @@ model RewardPayoutItem {
 }
 
 model RewardLedger {
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user User @relation("RewardRecipient", fields: [userId], references: [id], onDelete: Restrict)
   community Community @relation(fields: [communityId], references: [id], onDelete: Restrict)
   tournament Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
   correctionOf RewardLedger? @relation("RewardLedgerCorrection", fields: [correctionOfId], references: [id], onDelete: Restrict)
