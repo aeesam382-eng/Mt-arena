@@ -29,7 +29,8 @@ export async function POST(request:Request,{params}:{params:{id:string}}){
    const existing=await tx.tournamentEntryMember.findFirst({where:{tournamentId:t.id,userId:user.id},include:{entry:true}});
    if(existing&&existing.entry.status!=="WITHDRAWN")throw new Error("ALREADY_IN_TEAM");
    const used=await tx.tournamentEntry.count({where:{tournamentId:t.id,status:{in:["PENDING_ROSTER","REGISTERED"]}}});
-   const state=getTournamentRegistrationState({status:t.status,publishedAt:t.publishedAt,registrationOpensAt:t.registrationOpensAt,registrationClosesAt:t.registrationClosesAt,startsAt:t.startsAt,capacity:t.capacity,registeredEntries:used});
+   const activeReservations=await tx.championReservation.count({where:{targetTournamentId:t.id,status:{in:["RESERVED","CONFIRMED"]},expiresAt:{gt:new Date()}}});
+   const state=getTournamentRegistrationState({status:t.status,publishedAt:t.publishedAt,registrationOpensAt:t.registrationOpensAt,registrationClosesAt:t.registrationClosesAt,startsAt:t.startsAt,capacity:t.capacity,registeredEntries:used+activeReservations});
    if(state!=="OPEN")throw new Error(state);
    if(existing){await tx.tournamentEntryMember.delete({where:{id:existing.id}});}
    const created=await tx.tournamentEntry.create({data:{tournamentId:t.id,teamName:name,status:"PENDING_ROSTER"}});
