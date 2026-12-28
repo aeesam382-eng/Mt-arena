@@ -10,7 +10,7 @@ export async function POST(_: Request, { params }: { params: { id: string } }) {
 
   try {
     const snapshot = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw\`SELECT "id" FROM "Tournament" WHERE "id" = \${params.id} FOR UPDATE\`;
+      await tx.$queryRaw`SELECT "id" FROM "Tournament" WHERE "id" = ${params.id} FOR UPDATE`;
       const tournament = await tx.tournament.findUnique({ where: { id: params.id } });
       if (!tournament) throw new Error("TOURNAMENT_NOT_FOUND");
       if (tournament.status !== "PUBLISHED" && tournament.status !== "REGISTRATION_OPEN" && tournament.status !== "REGISTRATION_CLOSED") {
