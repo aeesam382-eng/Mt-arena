@@ -139,6 +139,7 @@ model User {
   rewardPayoutItemsPrepared RewardPayoutItem[] @relation("RewardItemPreparer")
   rewardPayoutItemsApproved RewardPayoutItem[] @relation("RewardItemApprover")
   rewardLedgerEntries RewardLedger[]
+  taskProgressRows TaskProgress[]
   taskCompletions TaskCompletion[] @relation("TaskCompletionUser")
   taskReviews TaskCompletion[] @relation("TaskCompletionReviewer")
   rewardReviews RewardReview[]
