@@ -141,11 +141,11 @@ model User {
   rewardPayoutItemsApproved RewardPayoutItem[] @relation("RewardItemApprover")
   rewardLedgerEntries RewardLedger[] @relation("RewardRecipient")
   createdRewardLedgerEntries RewardLedger[] @relation("RewardLedgerActor")
+  rewardReviewsAssigned RewardReview[] @relation("RewardReviewReviewer")
   taskProgressRows TaskProgress[]
   taskCompletions TaskCompletion[] @relation("TaskCompletionUser")
   scheduledMediaReferences ScheduledMediaReference[]
   taskReviews TaskCompletion[] @relation("TaskCompletionReviewer")
-  rewardReviews RewardReview[]
   visibilityConsents ProfileVisibilityConsent[]
   consentWithdrawalEvents ConsentWithdrawalEvent[]
 
@@ -782,7 +782,7 @@ model TaskCompletion {
 
 model RewardReview {
   payoutItem RewardPayoutItem @relation(fields: [payoutItemId], references: [id], onDelete: Restrict)
-  reviewer User? @relation(fields: [reviewerUserId], references: [id], onDelete: Restrict)
+  reviewer User? @relation("RewardReviewReviewer", fields: [reviewerUserId], references: [id], onDelete: Restrict)
   id               String             @id @default(cuid())
   payoutItemId     String             @map("payout_item_id")
   status           RewardReviewStatus  @default(PENDING)
