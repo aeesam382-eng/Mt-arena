@@ -26,7 +26,9 @@ export async function POST(_: Request,{params}:{params:{id:string}}){
     .map(other=>({tournamentId:other.id,title:other.titleEn,communityName:other.community.name,startsAt:other.startsAt.toISOString()}));
    const prior=await tx.tournamentEntryMember.findUnique({where:{tournamentId_userId:{tournamentId:t.id,userId:user.id}},include:{entry:true}});
    const count=await tx.tournamentEntry.count({where:{tournamentId:t.id,status:{in:["PENDING_ROSTER","REGISTERED"]}}});
-   const input={status:t.status,publishedAt:t.publishedAt,registrationOpensAt:t.registrationOpensAt,registrationClosesAt:t.registrationClosesAt,startsAt:t.startsAt,capacity:t.capacity,registeredEntries:count};
+   const now = new Date();
+   const activeReservations = await tx.championReservation.count({where:{targetTournamentId:t.id,status:{in:["RESERVED","CONFIRMED"]},expiresAt:{gt:now}}});
+   const input={status:t.status,publishedAt:t.publishedAt,registrationOpensAt:t.registrationOpensAt,registrationClosesAt:t.registrationClosesAt,startsAt:t.startsAt,capacity:t.capacity,registeredEntries:count+activeReservations};
    if(!canRegisterForTournament({tournament:input,existingEntryStatus:prior?.entry.status==="WITHDRAWN"?"WITHDRAWN":prior?.entry.status==="REGISTERED"?"REGISTERED":prior?.entry.status==="PENDING_ROSTER"?"PENDING_ROSTER":null}))return {error:getTournamentRegistrationState(input),status:409};
    if(prior?.entry.status==="WITHDRAWN"){
     const entry=await tx.tournamentEntry.update({where:{id:prior.entryId},data:{status:"REGISTERED"}});
