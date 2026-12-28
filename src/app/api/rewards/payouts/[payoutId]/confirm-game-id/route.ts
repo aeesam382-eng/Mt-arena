@@ -9,7 +9,7 @@ export async function POST(_: Request, { params }: { params: { payoutId: string 
   if (!user) return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
   try {
     const item = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw\`SELECT "id" FROM "reward_payout_items" WHERE "id" = \${params.payoutId} FOR UPDATE\`;
+      await tx.$queryRaw`SELECT "id" FROM "reward_payout_items" WHERE "id" = ${params.payoutId} FOR UPDATE`;
       const payout = await tx.rewardPayoutItem.findUnique({ where: { id: params.payoutId } });
       if (!payout || payout.userId !== user.id) throw new Error("PAYOUT_NOT_FOUND");
       if (payout.assetType !== "GAME_CURRENCY" || payout.status !== "PREPARED") throw new Error("PAYOUT_NOT_CONFIRMABLE");
