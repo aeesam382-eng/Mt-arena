@@ -201,7 +201,7 @@ jobs:
 
           # Confirm that both legacy winner shapes survived unchanged.
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
+          DO $$
           BEGIN
             IF NOT EXISTS (
               SELECT 1 FROM "champion_reservations"
@@ -221,7 +221,7 @@ jobs:
               RAISE EXCEPTION 'Legacy entry-winner reservation was not preserved';
             END IF;
           END
-          $;
+          $$;
           SQL
 
           # A valid NO_WINNER reservation must have neither winner reference.
@@ -241,7 +241,7 @@ jobs:
 
           # All four invalid shapes must fail specifically with check_violation.
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
+          DO $$
           DECLARE
             rejected_count INTEGER := 0;
           BEGIN
@@ -317,12 +317,12 @@ jobs:
               RAISE EXCEPTION 'Expected four check-constraint rejections, got %', rejected_count;
             END IF;
           END
-          $;
+          $$;
           SQL
 
           # Final state: two historical rows plus one valid NO_WINNER row.
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
+          DO $$
           BEGIN
             IF NOT EXISTS (
               SELECT 1 FROM "champion_reservations"
@@ -338,7 +338,7 @@ jobs:
               RAISE EXCEPTION 'Expected exactly three valid reservations after migration test';
             END IF;
           END
-          $;
+          $$;
           SQL
 
           {
