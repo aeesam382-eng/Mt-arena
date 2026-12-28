@@ -130,6 +130,7 @@ model User {
   tournamentEntries TournamentEntryMember[] @relation("TournamentEntryMemberUser")
   heroAwards HeroAward[]
   tournamentPerformances TournamentPerformance[]
+  recordedPerformances TournamentPerformance[] @relation("PerformanceRecorder")
   championReservations ChampionReservation[] @relation("ChampionReservationWinner")
   rewardPoliciesCreated RewardPolicy[]
   rewardPayouts RewardPayoutItem[]
@@ -532,6 +533,10 @@ model TournamentRewardSnapshot {
 }
 
 model HeroAward {
+  community Community @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  tournament Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+  entry TournamentEntry? @relation(fields: [entryId], references: [id], onDelete: Restrict)
   id             String        @id @default(cuid())
   idempotencyKey String        @unique @map("idempotency_key")
   communityId    String        @map("community_id")
@@ -552,6 +557,11 @@ model HeroAward {
 }
 
 model TournamentPerformance {
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  entry TournamentEntry? @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  recordedBy User? @relation("PerformanceRecorder", fields: [recordedByUserId], references: [id], onDelete: Restrict)
   id               String           @id @default(cuid())
   idempotencyKey   String           @unique @map("idempotency_key")
   tournamentId     String           @map("tournament_id")
