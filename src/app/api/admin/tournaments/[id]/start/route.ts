@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { adminApiAuthorization } from "@/lib/admin-authorization";
 import { prisma } from "@/lib/prisma";
 
@@ -31,9 +32,9 @@ export async function POST(_: Request, { params }: { params: { id: string } }) {
         data: {
           tournamentId: tournament.id,
           policyVersion: policy.version,
-          policySnapshot: raw,
-          mvpFormula: mvpFormula as object,
-          announcedRewards: announcedRewards as object,
+          policySnapshot: JSON.parse(JSON.stringify(raw)) as Prisma.InputJsonObject,
+          mvpFormula: JSON.parse(JSON.stringify(mvpFormula)) as Prisma.InputJsonObject,
+          announcedRewards: JSON.parse(JSON.stringify(announcedRewards)) as Prisma.InputJsonObject,
         },
       });
       await tx.tournament.update({ where: { id: tournament.id }, data: { status: "IN_PROGRESS" } });
