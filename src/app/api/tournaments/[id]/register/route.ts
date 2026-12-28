@@ -7,6 +7,7 @@ export async function POST(_: Request,{params}:{params:{id:string}}){
  const user=await getCurrentUser(); if(!user)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});
  try{
   const result=await prisma.$transaction(async tx=>{
+   await tx.$queryRaw`SELECT "id" FROM "Tournament" WHERE "id" = ${params.id} FOR UPDATE`;
    const t=await tx.tournament.findUnique({where:{id:params.id},include:{community:true}});
    if(!t)return {error:"NOT_FOUND",status:404};
    if(t.format!=="SOLO")return {error:"TEAM_TOURNAMENT_REQUIRES_TEAM",status:409};

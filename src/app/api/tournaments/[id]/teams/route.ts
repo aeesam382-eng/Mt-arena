@@ -9,6 +9,7 @@ export async function POST(request:Request,{params}:{params:{id:string}}){
  const name=typeof body.teamName==="string"?body.teamName.trim():"";if(!name||name.length>48)return NextResponse.json({error:"INVALID_TEAM_NAME"},{status:400});
  try{
   const entry=await prisma.$transaction(async tx=>{
+   await tx.$queryRaw`SELECT "id" FROM "Tournament" WHERE "id" = ${params.id} FOR UPDATE`;
    const t=await tx.tournament.findUnique({where:{id:params.id}});
    if(!t||t.format!=="TEAM"||!t.teamSize)throw new Error("INVALID_TOURNAMENT");
    const membership=await tx.communityMember.findUnique({where:{userId_communityId:{userId:user.id,communityId:t.communityId}}});

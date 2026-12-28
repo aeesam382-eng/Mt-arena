@@ -9,6 +9,9 @@ export async function POST(request:Request,{params}:{params:{entryId:string}}){
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return NextResponse.json({error:"INVALID_EMAIL"},{status:400});
  try{
   const invite=await prisma.$transaction(async tx=>{
+   const initial=await tx.tournamentEntry.findUnique({where:{id:params.entryId},select:{tournamentId:true}});
+   if(!initial)throw new Error("ENTRY_NOT_FOUND");
+   await tx.$queryRaw`SELECT "id" FROM "Tournament" WHERE "id" = ${initial.tournamentId} FOR UPDATE`;
    const entry=await tx.tournamentEntry.findUnique({where:{id:params.entryId},include:{tournament:true,members:true}});
    if(!entry)throw new Error("ENTRY_NOT_FOUND");
    if(!entry.members.some(m=>m.userId===user.id&&m.role==="CAPTAIN"&&m.status==="ACCEPTED"))throw new Error("CAPTAIN_ONLY");
@@ -26,6 +29,6 @@ export async function POST(request:Request,{params}:{params:{entryId:string}}){
    if(prior) return tx.tournamentEntryMember.update({where:{id:prior.id},data:{entryId:entry.id,role:"MEMBER",status:"INVITED",respondedAt:null}});
    return tx.tournamentEntryMember.create({data:{entryId:entry.id,tournamentId:entry.tournamentId,userId:target.id,role:"MEMBER",status:"INVITED"}});
   },{isolationLevel:"Serializable"});
-  return NextResponse.json({invite},{status:201});
+  return NextResponse.json({invite:{id:invite.id,status:invite.status,createdAt:invite.createdAt}},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch(e){const code=e instanceof Error?e.message:"INVITE_FAILED";return NextResponse.json({error:code},{status:code==="ENTRY_NOT_FOUND"||code==="MEMBER_NOT_FOUND"?404:code==="CAPTAIN_ONLY"?403:409});}
 }

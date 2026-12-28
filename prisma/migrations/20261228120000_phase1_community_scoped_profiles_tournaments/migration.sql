@@ -2,8 +2,7 @@
 -- No explicit BEGIN/COMMIT: Prisma Migrate controls migration execution.
 DROP INDEX IF EXISTS "user_game_profiles_user_id_game_slug_key";
 DROP INDEX IF EXISTS "user_game_profiles_game_slug_player_id_key";
-CREATE UNIQUE INDEX "user_game_profiles_user_id_community_id_key" ON "user_game_profiles"("user_id", "community_id");
-CREATE UNIQUE INDEX "user_game_profiles_community_id_player_id_key" ON "user_game_profiles"("community_id", "player_id");
+-- Community-scoped unique indexes were created by the Phase 2 migration.
 CREATE TYPE "TournamentFormat" AS ENUM ('SOLO','TEAM');
 CREATE TYPE "TournamentStatus" AS ENUM ('DRAFT','PUBLISHED','REGISTRATION_OPEN','REGISTRATION_CLOSED','IN_PROGRESS','COMPLETED','CANCELLED');
 CREATE TYPE "TournamentEntryStatus" AS ENUM ('PENDING_ROSTER','REGISTERED','WITHDRAWN','DISQUALIFIED');
