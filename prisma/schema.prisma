@@ -134,6 +134,7 @@ model User {
   championReservations ChampionReservation[] @relation("ChampionReservationWinner")
   rewardPoliciesCreated RewardPolicy[]
   rewardPayouts RewardPayoutItem[]
+  communityRewardPayouts RewardPayoutItem[]
   rewardPayoutBatchesPrepared RewardPayoutBatch[] @relation("RewardBatchPreparer")
   rewardPayoutBatchesApproved RewardPayoutBatch[] @relation("RewardBatchApprover")
   rewardPayoutItemsPrepared RewardPayoutItem[] @relation("RewardItemPreparer")
@@ -656,6 +657,7 @@ model RewardPayoutBatch {
 }
 
 model RewardPayoutItem {
+  community Community @relation(fields: [communityId], references: [id], onDelete: Restrict)
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
   gameProfile PlayerGameProfile? @relation(fields: [gameProfileId], references: [id], onDelete: Restrict)
   preparedBy User @relation("RewardItemPreparer", fields: [preparedById], references: [id], onDelete: Restrict)
@@ -663,6 +665,7 @@ model RewardPayoutItem {
   id                       String             @id @default(cuid())
   batchId                  String             @map("batch_id")
   userId                   String             @map("user_id")
+  communityId              String             @map("community_id")
   gameProfileId            String?            @map("game_profile_id")
   assetType                RewardAssetType    @map("asset_type")
   amount                   Decimal            @db.Decimal(18, 4)
