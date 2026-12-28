@@ -67,7 +67,7 @@ export default function ArenaHome({displayName,communities,metrics}:{displayName
        <div className="community-card-heading">
         <span className="community-card-badge-wrap"><img className={`community-card-badge ${slug==="free-fire"||slug==="fortnite"?"community-card-badge-inset":""} ${slug==="pubg-mobile"||slug==="call-of-duty-mobile"?"community-card-badge-safe":""} ${slug==="call-of-duty-mobile"?"community-card-badge-compact":""} ${slug==="free-fire"?"community-card-badge-free-fire":""}`} src={visual.badge} alt="" aria-hidden="true"/></span>
         <div className="community-card-title-group" dir={language==="ar"?"rtl":"ltr"}>
-         <h3 className={`community-card-name community-card-name-${slug}`}><strong className="community-name-first">{nameLead}</strong>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}{slug==="reflex-mobile"&&<span className="community-beta-badge">{labels.beta}</span>}</h3>
+         <h3 className={`community-card-name community-card-name-${slug}`}><strong className="community-name-first">{slug==="reflex-mobile"?"REFLEX":nameLead}</strong>{nameRest&&<> <span className="community-name-gold">{nameRest}</span></>}{slug==="reflex-mobile"&&<span className="community-beta-badge">{labels.beta}</span>}</h3>
          <span className="community-card-status">{labels.community}</span>
          {slug==="reflex-mobile"&&<span className="community-original-mark">{labels.mtOriginal}</span>}
          
