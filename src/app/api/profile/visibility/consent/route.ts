@@ -39,6 +39,18 @@ export async function POST(request: Request) {
         await tx.consentWithdrawalEvent.create({
           data: { userId: user.id, communityId: data.communityId as string, imageVersion: previous?.imageVersion ?? null },
         });
+        await tx.scheduledMediaReference.updateMany({
+          where: {
+            userId: user.id,
+            communityId: data.communityId as string,
+            status: { in: ["DRAFT", "SCHEDULED", "PUBLISHING"] },
+          },
+          data: {
+            status: "CANCELLED",
+            cancelledAt: now,
+            cancellationReason: "IMAGE_CONSENT_WITHDRAWN",
+          },
+        });
       }
       return consent;
     }, { isolationLevel: "Serializable" });
