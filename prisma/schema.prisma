@@ -668,6 +668,8 @@ model RewardPayoutItem {
   communityId              String             @map("community_id")
   gameProfileId            String?            @map("game_profile_id")
   assetType                RewardAssetType    @map("asset_type")
+  currencyCode             String?            @map("currency_code")
+  gameCurrencyName         String?            @map("game_currency_name")
   amount                   Decimal            @db.Decimal(18, 4)
   status                   RewardPayoutStatus @default(DRAFT)
   idempotencyKey           String             @unique @map("idempotency_key")
