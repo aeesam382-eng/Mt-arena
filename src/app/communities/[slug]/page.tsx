@@ -122,7 +122,7 @@ export default async function CommunityPage({ params }: { params: { slug: string
           {membership?.status === "ACTIVE" && profile && (
             <p className={styles.profileLink}><Link href={`/communities/${community.slug}/player`}>{t("communityProfile")} ↗</Link></p>
           )}
-          <section className={styles.features} aria-label={language === "en" ? "Community features preview" : language === "ar" ? "معاينة مزايا المجتمع" : language === "de" ? "Vorschau der Community-Funktionen" : language === "pt" ? "Prévia dos recursos da comunidade" : "समुदाय सुविधाओं का पूर्वावलोकन"}>
+          <section role="region" className={styles.features} aria-label={language === "en" ? "Community features preview" : language === "ar" ? "معاينة مزايا المجتمع" : language === "de" ? "Vorschau der Community-Funktionen" : language === "pt" ? "Prévia dos recursos da comunidade" : "समुदाय सुविधाओं का पूर्वावलोकन"}>
             {featurePreview[language].map((feature) => <article key={feature}><h2>{feature}</h2></article>)}
           </section>
           <section className={styles.features} aria-label={language === "ar" ? "البطولات" : "Tournaments"}>
