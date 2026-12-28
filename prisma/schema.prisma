@@ -134,7 +134,6 @@ model User {
   championReservations ChampionReservation[] @relation("ChampionReservationWinner")
   rewardPoliciesCreated RewardPolicy[]
   rewardPayouts RewardPayoutItem[]
-  communityRewardPayouts RewardPayoutItem[]
   rewardPayoutBatchesPrepared RewardPayoutBatch[] @relation("RewardBatchPreparer")
   rewardPayoutBatchesApproved RewardPayoutBatch[] @relation("RewardBatchApprover")
   rewardPayoutItemsPrepared RewardPayoutItem[] @relation("RewardItemPreparer")
