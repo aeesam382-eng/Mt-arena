@@ -10,6 +10,7 @@ CREATE TYPE "RewardPayoutStatus" AS ENUM ('DRAFT', 'PREPARED', 'APPROVED', 'PROC
 CREATE TYPE "RewardTaskCadence" AS ENUM ('DAILY', 'WEEKLY', 'ELITE');
 CREATE TYPE "TaskCompletionStatus" AS ENUM ('PENDING_REVIEW', 'APPROVED', 'REJECTED', 'AWARDED');
 CREATE TYPE "RewardReviewStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+CREATE TYPE "ScheduledContentStatus" AS ENUM ('DRAFT', 'SCHEDULED', 'PUBLISHING', 'PUBLISHED', 'CANCELLED');
 
 CREATE TABLE "community_hero_configs" (
   "id" TEXT NOT NULL,
@@ -367,3 +368,28 @@ CREATE INDEX "scheduled_media_references_status_scheduled_at_idx" ON "scheduled_
 
 -- Prevent any mutation of a posted reward entry or tournament policy snapshot.
 -- Corrections are appended as new ledger rows, never by rewriting the original.
+
+
+-- Exactly one MVP title may be issued for a tournament.
+CREATE UNIQUE INDEX "hero_awards_one_mvp_per_tournament_key"
+  ON "hero_awards"("tournament_id")
+  WHERE "type" = 'MVP' AND "tournament_id" IS NOT NULL;
+
+-- Freeze announced tournament reward and MVP policy snapshots after they are recorded.
+CREATE OR REPLACE FUNCTION mt_arena_reject_reward_snapshot_mutation() RETURNS trigger AS $$
+BEGIN
+  IF OLD."tournament_id" IS DISTINCT FROM NEW."tournament_id"
+     OR OLD."policy_version" IS DISTINCT FROM NEW."policy_version"
+     OR OLD."policy_snapshot" IS DISTINCT FROM NEW."policy_snapshot"
+     OR OLD."mvp_formula" IS DISTINCT FROM NEW."mvp_formula"
+     OR OLD."announced_rewards" IS DISTINCT FROM NEW."announced_rewards"
+     OR OLD."frozen_at" IS DISTINCT FROM NEW."frozen_at" THEN
+    RAISE EXCEPTION 'Tournament reward policy snapshots are frozen; create a new tournament policy version.';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS "tournament_reward_snapshots_immutable" ON "tournament_reward_snapshots";
+CREATE TRIGGER "tournament_reward_snapshots_immutable"
+BEFORE UPDATE OR DELETE ON "tournament_reward_snapshots"
+FOR EACH ROW EXECUTE FUNCTION mt_arena_reject_immutable_mutation();
