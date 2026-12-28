@@ -5,8 +5,9 @@ import { getTournamentRegistrationState } from "@/lib/tournaments";
 export const dynamic="force-dynamic";
 export async function POST(request:Request,{params}:{params:{id:string}}){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});
- let body:any;try{body=await request.json()}catch{return NextResponse.json({error:"INVALID_JSON"},{status:400})}
- const name=typeof body.teamName==="string"?body.teamName.trim():"";if(!name||name.length>48)return NextResponse.json({error:"INVALID_TEAM_NAME"},{status:400});
+ let body: unknown;try{body=await request.json()}catch{return NextResponse.json({error:"INVALID_JSON"},{status:400})}
+ const data=typeof body==="object"&&body!==null&&!Array.isArray(body)?body as Record<string,unknown>:{};
+ const name=typeof data.teamName==="string"?data.teamName.trim():"";if(!name||name.length>48)return NextResponse.json({error:"INVALID_TEAM_NAME"},{status:400});
  try{
   const entry=await prisma.$transaction(async tx=>{
    await tx.$queryRaw`SELECT "id" FROM "Tournament" WHERE "id" = ${params.id} FOR UPDATE`;
@@ -27,6 +28,6 @@ export async function POST(request:Request,{params}:{params:{id:string}}){
 }
 export async function GET(_:Request,{params}:{params:{id:string}}){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});
- const entry=await prisma.tournamentEntry.findFirst({where:{tournamentId:params.id,members:{some:{userId:user.id,status:"ACCEPTED"}}},include:{members:{include:{user:{select:{displayName:true,email:true}}}}}});
+ const entry=await prisma.tournamentEntry.findFirst({where:{tournamentId:params.id,members:{some:{userId:user.id,status:"ACCEPTED"}}},include:{members:{include:{user:{select:{id:true,displayName:true}}}}}});
  return NextResponse.json({entry},{headers:{"Cache-Control":"no-store"}});
 }

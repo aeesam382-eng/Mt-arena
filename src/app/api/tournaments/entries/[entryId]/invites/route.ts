@@ -4,8 +4,9 @@ import { prisma } from "@/lib/prisma";
 export const dynamic="force-dynamic";
 export async function POST(request:Request,{params}:{params:{entryId:string}}){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});
- let body:any;try{body=await request.json()}catch{return NextResponse.json({error:"INVALID_JSON"},{status:400})}
- const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
+ let body: unknown;try{body=await request.json()}catch{return NextResponse.json({error:"INVALID_JSON"},{status:400})}
+ const data=typeof body==="object"&&body!==null&&!Array.isArray(body)?body as Record<string,unknown>:{};
+ const email=typeof data.email==="string"?data.email.trim().toLowerCase():"";
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return NextResponse.json({error:"INVALID_EMAIL"},{status:400});
  try{
   const invite=await prisma.$transaction(async tx=>{
