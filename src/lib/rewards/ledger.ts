@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, RewardLedger } from "@prisma/client";
 
 export type RewardAssetType = "POINTS" | "CASH" | "GAME_CURRENCY";
 export type RewardPayoutEntryKind = "PAYOUT" | "REVERSAL";
@@ -112,7 +112,7 @@ export function validateRewardLedgerInput(input: RewardLedgerInput): void {
 export async function appendRewardLedgerEntry(
   transaction: Prisma.TransactionClient,
   input: RewardLedgerInput,
-): Promise<Prisma.RewardLedgerGetPayload<{}>> {
+): Promise<RewardLedger> {
   validateRewardLedgerInput(input);
 
   if (input.assetType === "POINTS") {
