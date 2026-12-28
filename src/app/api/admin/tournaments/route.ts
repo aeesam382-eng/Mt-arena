@@ -15,7 +15,7 @@ export async function POST(request:NextRequest){
  } catch {
   return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
  }
- const communitySlug=typeof body.communitySlug==="string"?body.communitySlug:"";
+ const communityId=typeof body.communityId==="string"?body.communityId:"";
  const titleEn=typeof body.titleEn==="string"?body.titleEn.trim():"";
  const titleAr=typeof body.titleAr==="string"?body.titleAr.trim():"";
  const descriptionEn=typeof body.descriptionEn==="string"?body.descriptionEn.trim():"";
@@ -25,7 +25,7 @@ export async function POST(request:NextRequest){
  const opens=body.registrationOpensAt?new Date(String(body.registrationOpensAt)):null;
  const closes=new Date(String(body.registrationClosesAt)),starts=new Date(String(body.startsAt));
  const publish=body.publish===true;
- if(!communitySlug||!titleEn||!titleAr||!descriptionEn||!descriptionAr||!format||!Number.isInteger(capacity)||capacity<1||(format==="TEAM"&&(!Number.isInteger(teamSize)||teamSize<2))||(format==="SOLO"&&teamSize!==null)||!Number.isFinite(closes.getTime())||!Number.isFinite(starts.getTime())||(opens&&!Number.isFinite(opens.getTime()))||(opens&&opens>=closes)||closes>=starts)return NextResponse.json({error:"INVALID_TOURNAMENT"},{status:400});
+ if(!communityId||!titleEn||!titleAr||!descriptionEn||!descriptionAr||!format||!Number.isInteger(capacity)||capacity<1||(format==="TEAM"&&(!Number.isInteger(teamSize)||teamSize<2))||(format==="SOLO"&&teamSize!==null)||!Number.isFinite(closes.getTime())||!Number.isFinite(starts.getTime())||(opens&&!Number.isFinite(opens.getTime()))||(opens&&opens>=closes)||closes>=starts)return NextResponse.json({error:"INVALID_TOURNAMENT"},{status:400});
  const community=await prisma.community.findFirst({where:{slug:communitySlug,isEnabled:true,game:{isEnabled:true}},select:{id:true}});
  if(!community)return NextResponse.json({error:"COMMUNITY_UNAVAILABLE"},{status:404});
  const actor=await getCurrentUser();if(!actor)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});

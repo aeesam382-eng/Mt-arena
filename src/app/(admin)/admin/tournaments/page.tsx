@@ -17,11 +17,11 @@ export default async function TournamentAdminPage(){
  const language=await getRequestLanguage(),t=(key:Parameters<typeof uiCopy>[1])=>uiCopy(language,key),copy=labels[language];
  const [tournaments,communities]=await Promise.all([
  prisma.tournament.findMany({orderBy:{createdAt:"desc"},include:{community:{select:{name:true,slug:true}},_count:{select:{entries:{where:{status:{in:["PENDING_ROSTER","REGISTERED"]}}}}}}}),
- prisma.community.findMany({where:{isEnabled:true,game:{isEnabled:true}},select:{slug:true,name:true},orderBy:{name:"asc"}})
+ prisma.community.findMany({select:{id:true,slug:true,name:true,isEnabled:true,game:{select:{name:true,isEnabled:true}}},orderBy:{name:"asc"}})
  ]);
  const statusLabel=(status:string)=>({DRAFT:copy.draft,PUBLISHED:copy.published,REGISTRATION_OPEN:copy.open,REGISTRATION_CLOSED:copy.closed,IN_PROGRESS:copy.running,COMPLETED:copy.done,CANCELLED:copy.cancelled}[status]??status);
  return <AdminShell active="tournaments" eyebrow={t("tournamentEyebrow")} title={t("tournamentTitle")} description={t("tournamentDesc")}>
- <TournamentCreateForm communities={communities} language={language}/>
+ <TournamentCreateForm communities={communities.map(community=>({id:community.id,slug:community.slug,name:community.name,isEnabled:community.isEnabled,gameName:community.game.name,gameEnabled:community.game.isEnabled}))} language={language}/>
  <section className={styles.toolbar}><div><strong>{t("tournamentList")}</strong><small>{tournaments.length} · {copy.mode}</small></div></section>
  <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>{t("tournamentName")}</th><th>{t("tournamentCommunity")}</th><th>{copy.mode}</th><th>{t("tournamentStatus")}</th><th>{copy.capacity}</th><th>{t("tournamentDate")}</th></tr></thead><tbody>
  {tournaments.map(item=><tr key={item.id}><td><strong>{language==="ar"?(item.titleAr??item.titleEn):item.titleEn}</strong></td><td>{item.community.name}</td><td>{item.format}</td><td><span className={`${styles.state} ${item.status==="DRAFT"?styles.draft:item.status==="REGISTRATION_OPEN"?styles.scheduled:styles.pending}`}>{statusLabel(item.status)}</span></td><td>{item._count.entries} / {item.capacity}</td><td>{item.startsAt.toLocaleString(language)}</td></tr>)}

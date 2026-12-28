@@ -39,6 +39,12 @@ export async function POST(request: Request, { params }: { params: { memberId: s
 
   try {
     const result = await prisma.$transaction(async (tx) => {
+      const inviteRef = await tx.tournamentEntryMember.findUnique({
+        where: { id: params.memberId },
+        select: { tournamentId: true, userId: true, status: true },
+      });
+      if (!inviteRef || inviteRef.userId !== user.id || inviteRef.status !== "INVITED") throw new Error("INVITE_NOT_FOUND");
+      await tx.$queryRaw`SELECT "id" FROM "Tournament" WHERE "id" = ${inviteRef.tournamentId} FOR UPDATE`;
       const invite = await tx.tournamentEntryMember.findUnique({
         where: { id: params.memberId },
         include: { entry: { include: { tournament: true, members: true } } },
@@ -52,6 +58,11 @@ export async function POST(request: Request, { params }: { params: { memberId: s
         where: { userId_communityId: { userId: user.id, communityId: invite.entry.tournament.communityId } },
       });
       if (!communityMember || communityMember.status !== "ACTIVE") throw new Error("ACTIVE_COMMUNITY_MEMBERSHIP_REQUIRED");
+      const profile = await tx.playerGameProfile.findUnique({
+        where: { userId_communityId: { userId: user.id, communityId: invite.entry.tournament.communityId } },
+        select: { id: true, isVerified: true },
+      });
+      if (!profile || !profile.isVerified) throw new Error("VERIFIED_GAME_PROFILE_REQUIRED");
 
       const otherEntry = await tx.tournamentEntryMember.findFirst({
         where: { tournamentId: invite.entry.tournamentId, userId: user.id, status: "ACCEPTED", entryId: { not: invite.entryId } },
