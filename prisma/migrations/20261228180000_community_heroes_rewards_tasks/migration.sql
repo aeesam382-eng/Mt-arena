@@ -383,8 +383,11 @@ CREATE UNIQUE INDEX "hero_awards_one_mvp_per_tournament_key"
   WHERE "type" = 'MVP' AND "tournament_id" IS NOT NULL;
 
 -- Freeze announced tournament reward and MVP policy snapshots after they are recorded.
-CREATE OR REPLACE FUNCTION mt_arena_reject_reward_snapshot_mutation() RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION mt_arena_reject_immutable_mutation() RETURNS trigger AS $
 BEGIN
+  IF TG_TABLE_NAME <> 'tournament_reward_snapshots' OR TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'This MT ARENA record is immutable; append a new version or correction instead.';
+  END IF;
   IF OLD."tournament_id" IS DISTINCT FROM NEW."tournament_id"
      OR OLD."policy_version" IS DISTINCT FROM NEW."policy_version"
      OR OLD."policy_snapshot" IS DISTINCT FROM NEW."policy_snapshot"
@@ -395,7 +398,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$ LANGUAGE plpgsql;
 DROP TRIGGER IF EXISTS "tournament_reward_snapshots_immutable" ON "tournament_reward_snapshots";
 CREATE TRIGGER "tournament_reward_snapshots_immutable"
 BEFORE UPDATE OR DELETE ON "tournament_reward_snapshots"
