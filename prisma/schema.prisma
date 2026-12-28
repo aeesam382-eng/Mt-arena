@@ -684,6 +684,7 @@ model RewardPayoutItem {
   metadata                 Json?
   createdAt                DateTime           @default(now()) @map("created_at")
   updatedAt                DateTime           @updatedAt @map("updated_at")
+  ledgerEntry              RewardLedger?
   batch                    RewardPayoutBatch   @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@index([userId, status, createdAt])
@@ -709,6 +710,8 @@ model RewardLedger {
   gameCurrencyName String?         @map("game_currency_name")
   reason           String
   correctionOfId   String?         @map("correction_of_id")
+  rewardPayoutItemId String?       @unique @map("reward_payout_item_id")
+  rewardPayoutItem RewardPayoutItem? @relation(fields: [rewardPayoutItemId], references: [id], onDelete: Restrict)
   createdByUserId  String          @map("created_by_user_id")
   createdAt        DateTime        @default(now()) @map("created_at")
 
