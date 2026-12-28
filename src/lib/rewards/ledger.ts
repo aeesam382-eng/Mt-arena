@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 
 export type RewardAssetType = "POINTS" | "CASH" | "GAME_CURRENCY";
@@ -5,6 +6,7 @@ export type RewardPayoutEntryKind = "PAYOUT" | "REVERSAL";
 
 export type RewardLedgerInput = {
   idempotencyKey: string;
+  ledgerEntryId?: string;
   userId: string;
   communityId: string;
   assetType: RewardAssetType;
@@ -138,6 +140,7 @@ export async function appendRewardLedgerEntry(
 
   return transaction.rewardLedger.create({
     data: {
+      id: input.ledgerEntryId ?? randomUUID(),
       idempotencyKey: input.idempotencyKey,
       userId: input.userId,
       communityId: input.communityId,
@@ -163,7 +166,7 @@ export async function appendRewardLedgerEntry(
  * refunds, proofs, and the complete item set remain auditable.
  */
 export function createCorrectionEntry(
-  original: RewardLedgerInput & { ledgerEntryId: string },
+  original: RewardLedgerInput,
   correction: {
     idempotencyKey: string;
     createdByUserId: string;
@@ -186,6 +189,7 @@ export function createCorrectionEntry(
   const sign = correctionUnits < 0n ? "-" : "";
   const result: RewardLedgerInput = {
     ...original,
+    ledgerEntryId: undefined,
     idempotencyKey: correction.idempotencyKey,
     createdByUserId: correction.createdByUserId,
     reason: correction.reason,
@@ -193,7 +197,7 @@ export function createCorrectionEntry(
       (absoluteUnits / DECIMAL_SCALE).toString() +
       "." +
       (absoluteUnits % DECIMAL_SCALE).toString().padStart(4, "0"),
-    correctionOfId: original.ledgerEntryId,
+    correctionOfId: original.ledgerEntryId!,
     payoutOperationId: null,
     rewardPayoutItemId: null,
     payoutEntryKind: null,
