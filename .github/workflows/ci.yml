@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, staging, feat/platform-i18n-foundation]
+    branches: [main, staging, feat/platform-i18n-foundation, feat/community-heroes-arena-media-studio]
 
 permissions:
   contents: read
