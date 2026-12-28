@@ -1045,3 +1045,6 @@ html[lang="hi"] .arena-hero.lobby-hero .arena-copy h1 {
 .community-play-button svg{display:block;width:15px;height:15px;flex:0 0 15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .community-play-button svg path[fill="currentColor"]{fill:currentColor;stroke:none}
 @media(max-width:639px){.community-card-actions{gap:6px;margin-top:12px}.community-card-actions .community-enter-button{flex-basis:58%;width:58%;max-width:58%}.community-play-button{flex-basis:38%;width:38%;max-width:38%;height:38px;min-height:38px;padding:0 5px;font-size:10px;gap:4px}}
+
+/* Accessible keyboard focus for the semantic community-card surface. */
+.community-card[role="link"]:focus-visible{outline:2px solid #D4AF37;outline-offset:3px;}
