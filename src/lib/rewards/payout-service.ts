@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma, type RewardPayoutOperation } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createFinalFingerprint, createIntentFingerprint, type PayoutIntentItem, type PayoutProofFingerprintInput, type RewardPayoutKind } from "./fingerprints";
-import { validateExternalTransferTransition, validatePayoutLedgerCompatibility, validatePayoutProofScope, validatePayoutScope, validateReversalScope, type ExternalTransferState, type PayoutProofInput } from "./payout-validation";
+import { validateExternalTransferTransition, validatePayoutLedgerCompatibility, validatePayoutProofScope, validatePayoutScope, validatePayoutCancellationTransition, validateReversalScope, type ExternalTransferState, type PayoutProofInput } from "./payout-validation";
 import { appendRewardLedgerEntry } from "./ledger";
 
 type Transaction = Prisma.TransactionClient;
@@ -224,5 +224,24 @@ export async function beginPayoutReversal(input: BeginPayoutReversalInput): Prom
     validateReversalScope({ operationKind: "REVERSAL", originalOperationId: original.id, originalOperationKind: original.kind, originalOperationStatus: original.status, originalItems: items, reversalItems: items });
     await lockPointsWallets(transaction, items);
     return createOperation(transaction, { executorUserId, batchId: original.batchId, operationKind: "REVERSAL", idempotencyKey, reason, reversalOfOperationId: original.id, items, currentOwnerUserId: ownerUserId });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
+
+
+export async function cancelPayoutOperation(input: { executorUserId: string; operationId: string; cancellationReason: string }): Promise<RewardPayoutOperation> {
+  const cancellationReason = requireText(input.cancellationReason, "PAYOUT_CANCELLATION_REASON_REQUIRED");
+  return prisma.$transaction(async (transaction) => {
+    const { ownerUserId, operation: scopedOperation } = await lockOperationScope(transaction, input.executorUserId, input.operationId);
+    await transaction.$queryRaw<Array<{ id: string }>>`SELECT id FROM reward_payout_operations WHERE id = ${scopedOperation.id} FOR UPDATE`;
+    const operation = await transaction.rewardPayoutOperation.findUnique({ where: { id: scopedOperation.id }, include: { batch: { include: { items: { orderBy: { id: "asc" } } } } } });
+    if (!operation) throw new Error("PAYOUT_OPERATION_NOT_FOUND");
+    if (operation.status === "CANCELLED") return operation;
+    if (operation.kind !== "PAYOUT") throw new Error("PAYOUT_CANCELLATION_KIND_NOT_SUPPORTED");
+    assertExpectedBatchAndItemStatuses(operation.kind, operation.batch.status, operation.batch.items);
+    validatePayoutCancellationTransition({ from: operation.status, to: "CANCELLED", externalTransferState: operation.externalTransferState });
+    const now = new Date();
+    await transaction.rewardPayoutItem.updateMany({ where: { batchId: operation.batchId, status: "PROCESSING" }, data: { status: "APPROVED", paidAt: null } });
+    await transaction.rewardPayoutBatch.update({ where: { id: operation.batchId }, data: { status: "APPROVED" } });
+    return transaction.rewardPayoutOperation.update({ where: { id: operation.id }, data: { status: "CANCELLED", cancelledAt: now, cancelledByUserId: ownerUserId, cancellationReason } });
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
