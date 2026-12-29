@@ -732,6 +732,7 @@ model RewardPayoutOperation {
   intentFingerprint        String                       @map("intent_fingerprint")
   finalFingerprint         String?                      @map("final_fingerprint")
   reason                   String
+  failureReason            String?                      @map("failure_reason")
   actorUserId              String                       @map("actor_user_id")
   completedByUserId        String?                      @map("completed_by_user_id")
   externalTransferState    RewardExternalTransferState  @map("external_transfer_state")
