@@ -215,7 +215,7 @@ export function createCorrectionEntry(
     createdByUserId: correction.createdByUserId,
     reason: correction.reason,
     amount: typeof original.amount === "number" ? Number(correctionAmount) : correctionAmount,
-    correctionOfId: original.ledgerEntryId ?? null,
+    correctionOfId: original.ledgerEntryId ?? original.idempotencyKey,
     walletId: original.assetType === "POINTS" ? resolvePointsWalletId(original) : original.walletId,
     payoutOperationId: null,
     rewardPayoutItemId: null,
