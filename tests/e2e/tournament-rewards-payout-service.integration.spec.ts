@@ -4,9 +4,11 @@ import { expect, test } from "@playwright/test";
 import {
   beginPayoutOperation,
   beginPayoutReversal,
+  cancelPayoutOperation,
   completePayoutOperation,
   failPayoutOperation,
   markPayoutExternalTransferStarted,
+  markPayoutExternalTransferUnknown,
 } from "../../src/lib/rewards/payout-service";
 
 const prisma = new PrismaClient();
@@ -538,5 +540,247 @@ test.describe("Reward payout service PostgreSQL integration", () => {
     });
 
     expect(secondOperations).toHaveLength(0);
+  });
+
+  test("cancels a PAYOUT before external transfer and restores the batch and items", async () => {
+    const fixture = await createFixture("GAME_CURRENCY", "250.0000");
+    const operation = await begin(fixture);
+
+    expect(operation.status).toBe("PROCESSING");
+    expect(operation.externalTransferState).toBe("NOT_STARTED");
+
+    const originalFailureReason =
+      "Preserve this pre-existing failure reason";
+    await prisma.rewardPayoutOperation.update({
+      where: { id: operation.id },
+      data: { failureReason: originalFailureReason },
+    });
+
+    await prisma.rewardPayoutItem.update({
+      where: { id: fixture.itemId },
+      data: { paidAt: new Date("2026-01-01T00:00:00.000Z") },
+    });
+
+    const cancellationReason =
+      "Integration test: cancel before external transfer";
+    const cancelled = await cancelPayoutOperation({
+      executorUserId: ownerId,
+      operationId: operation.id,
+      cancellationReason,
+    });
+
+    expect(cancelled.status).toBe("CANCELLED");
+    expect(cancelled.cancelledAt).toBeInstanceOf(Date);
+    expect(cancelled.cancelledByUserId).toBe(ownerId);
+    expect(cancelled.cancellationReason).toBe(cancellationReason);
+    expect(cancelled.failureReason).toBe(originalFailureReason);
+
+    const batch = await prisma.rewardPayoutBatch.findUniqueOrThrow({
+      where: { id: fixture.batchId },
+    });
+    const item = await prisma.rewardPayoutItem.findUniqueOrThrow({
+      where: { id: fixture.itemId },
+    });
+    const ledgerEntries = await prisma.rewardLedger.findMany({
+      where: { payoutOperationId: operation.id },
+    });
+
+    expect(batch.status).toBe("APPROVED");
+    expect(item.status).toBe("APPROVED");
+    expect(item.paidAt).toBeNull();
+    expect(ledgerEntries).toHaveLength(0);
+  });
+
+  test("returns the unchanged cancellation data when cancellation is repeated", async () => {
+    const fixture = await createFixture("GAME_CURRENCY");
+    const operation = await begin(fixture);
+    const cancellationReason = "Integration test: repeated cancellation";
+
+    const first = await cancelPayoutOperation({
+      executorUserId: ownerId,
+      operationId: operation.id,
+      cancellationReason,
+    });
+
+    const second = await cancelPayoutOperation({
+      executorUserId: ownerId,
+      operationId: operation.id,
+      cancellationReason: "A different reason must not overwrite the first",
+    });
+
+    expect(second.id).toBe(first.id);
+    expect(second.status).toBe(first.status);
+    expect(second.cancelledAt).toEqual(first.cancelledAt);
+    expect(second.cancelledByUserId).toBe(first.cancelledByUserId);
+    expect(second.cancellationReason).toBe(first.cancellationReason);
+    expect(second.failureReason).toBe(first.failureReason);
+
+    const batch = await prisma.rewardPayoutBatch.findUniqueOrThrow({
+      where: { id: fixture.batchId },
+    });
+    const item = await prisma.rewardPayoutItem.findUniqueOrThrow({
+      where: { id: fixture.itemId },
+    });
+
+    expect(batch.status).toBe("APPROVED");
+    expect(item.status).toBe("APPROVED");
+    expect(item.paidAt).toBeNull();
+  });
+
+  test("rejects cancellation after the external transfer has started", async () => {
+    const fixture = await createFixture("GAME_CURRENCY");
+    const operation = await begin(fixture);
+
+    await markPayoutExternalTransferStarted({
+      executorUserId: ownerId,
+      operationId: operation.id,
+    });
+
+    await expect(
+      cancelPayoutOperation({
+        executorUserId: ownerId,
+        operationId: operation.id,
+        cancellationReason: "Must not cancel a started transfer",
+      }),
+    ).rejects.toThrow(
+      "PAYOUT_CANCELLATION_EXTERNAL_TRANSFER_MAY_HAVE_OCCURRED",
+    );
+
+    const persisted = await prisma.rewardPayoutOperation.findUniqueOrThrow({
+      where: { id: operation.id },
+    });
+    expect(persisted.status).toBe("PROCESSING");
+    expect(persisted.externalTransferState).toBe("STARTED");
+    expect(persisted.cancelledAt).toBeNull();
+    expect(persisted.cancelledByUserId).toBeNull();
+    expect(persisted.cancellationReason).toBeNull();
+  });
+
+  test("rejects cancellation when the external transfer state is unknown", async () => {
+    const fixture = await createFixture("GAME_CURRENCY");
+    const operation = await begin(fixture);
+
+    await markPayoutExternalTransferStarted({
+      executorUserId: ownerId,
+      operationId: operation.id,
+    });
+    await markPayoutExternalTransferUnknown({
+      executorUserId: ownerId,
+      operationId: operation.id,
+    });
+
+    await expect(
+      cancelPayoutOperation({
+        executorUserId: ownerId,
+        operationId: operation.id,
+        cancellationReason: "Must not cancel an unknown transfer",
+      }),
+    ).rejects.toThrow(
+      "PAYOUT_CANCELLATION_EXTERNAL_TRANSFER_MAY_HAVE_OCCURRED",
+    );
+
+    const persisted = await prisma.rewardPayoutOperation.findUniqueOrThrow({
+      where: { id: operation.id },
+    });
+    expect(persisted.status).toBe("PROCESSING");
+    expect(persisted.externalTransferState).toBe("UNKNOWN");
+    expect(persisted.cancelledAt).toBeNull();
+    expect(persisted.cancelledByUserId).toBeNull();
+    expect(persisted.cancellationReason).toBeNull();
+  });
+
+  test("rejects cancellation by a user who is not the platform owner", async () => {
+    const fixture = await createFixture("GAME_CURRENCY");
+    const operation = await begin(fixture);
+    const otherUser = await prisma.user.create({
+      data: {
+        email: uniqueId("non-owner-cancel") + "@example.test",
+        displayName: "Non-owner cancellation attempt",
+      },
+    });
+
+    await expect(
+      cancelPayoutOperation({
+        executorUserId: otherUser.id,
+        operationId: operation.id,
+        cancellationReason: "Unauthorized cancellation attempt",
+      }),
+    ).rejects.toThrow("PAYOUT_EXECUTOR_NOT_CURRENT_OWNER");
+
+    const persisted = await prisma.rewardPayoutOperation.findUniqueOrThrow({
+      where: { id: operation.id },
+    });
+    const batch = await prisma.rewardPayoutBatch.findUniqueOrThrow({
+      where: { id: fixture.batchId },
+    });
+    const item = await prisma.rewardPayoutItem.findUniqueOrThrow({
+      where: { id: fixture.itemId },
+    });
+
+    expect(persisted.status).toBe("PROCESSING");
+    expect(persisted.cancelledAt).toBeNull();
+    expect(persisted.cancelledByUserId).toBeNull();
+    expect(persisted.cancellationReason).toBeNull();
+    expect(batch.status).toBe("PROCESSING");
+    expect(item.status).toBe("PROCESSING");
+  });
+
+  test("rejects cancellation when the cancellation reason is empty", async () => {
+    const fixture = await createFixture("GAME_CURRENCY");
+    const operation = await begin(fixture);
+
+    await expect(
+      cancelPayoutOperation({
+        executorUserId: ownerId,
+        operationId: operation.id,
+        cancellationReason: "   ",
+      }),
+    ).rejects.toThrow("PAYOUT_CANCELLATION_REASON_REQUIRED");
+
+    const persisted = await prisma.rewardPayoutOperation.findUniqueOrThrow({
+      where: { id: operation.id },
+    });
+    expect(persisted.status).toBe("PROCESSING");
+    expect(persisted.cancelledAt).toBeNull();
+    expect(persisted.cancelledByUserId).toBeNull();
+    expect(persisted.cancellationReason).toBeNull();
+  });
+
+  test("rejects cancellation of a REVERSAL operation", async () => {
+    const fixture = await createFixture("POINTS");
+    const payoutOperation = await begin(fixture);
+
+    const completed = await completePayoutOperation({
+      executorUserId: ownerId,
+      operationId: payoutOperation.id,
+      proofs: [],
+    });
+    expect(completed.status).toBe("COMPLETED");
+
+    const reversal = await beginPayoutReversal({
+      executorUserId: ownerId,
+      originalOperationId: payoutOperation.id,
+      idempotencyKey: uniqueId("cancel-reversal"),
+      reason: "Integration test: reversal cancellation rejection",
+    });
+    expect(reversal.kind).toBe("REVERSAL");
+    expect(reversal.status).toBe("PROCESSING");
+
+    await expect(
+      cancelPayoutOperation({
+        executorUserId: ownerId,
+        operationId: reversal.id,
+        cancellationReason: "A reversal must not be cancelled as a payout",
+      }),
+    ).rejects.toThrow("PAYOUT_CANCELLATION_KIND_NOT_SUPPORTED");
+
+    const persisted = await prisma.rewardPayoutOperation.findUniqueOrThrow({
+      where: { id: reversal.id },
+    });
+    expect(persisted.kind).toBe("REVERSAL");
+    expect(persisted.status).toBe("PROCESSING");
+    expect(persisted.cancelledAt).toBeNull();
+    expect(persisted.cancelledByUserId).toBeNull();
+    expect(persisted.cancellationReason).toBeNull();
   });
 });
