@@ -199,7 +199,6 @@ export function createCorrectionEntry(
   }
 
   validateRewardLedgerInput(original);
-  requireText(original.ledgerEntryId, "ORIGINAL_LEDGER_ENTRY_REQUIRED");
 
   const correctionUnits = -decimalToUnits(original.amount);
   const absoluteUnits = correctionUnits < 0n ? -correctionUnits : correctionUnits;
@@ -214,7 +213,7 @@ export function createCorrectionEntry(
       (absoluteUnits / DECIMAL_SCALE).toString() +
       "." +
       (absoluteUnits % DECIMAL_SCALE).toString().padStart(4, "0"),
-    correctionOfId: original.ledgerEntryId!,
+    correctionOfId: original.ledgerEntryId ?? null,
     walletId: original.assetType === "POINTS" ? resolvePointsWalletId(original) : original.walletId,
     payoutOperationId: null,
     rewardPayoutItemId: null,
