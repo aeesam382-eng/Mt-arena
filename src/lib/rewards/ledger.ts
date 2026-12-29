@@ -46,7 +46,7 @@ function requireText(value: string | null | undefined, code: string): void {
 
 /** Validates the append-only ledger row before any database operation. */
 export function validateRewardLedgerInput(input: RewardLedgerInput): void {
-  requireText(input.idempotencyKey, "INVALID_REWARD_IDEMPOTENCY_KEY");
+  requireText(input.idempotencyKey, "INVALID_REWARD_LEDGER_ENTRY");
   requireText(input.userId, "INVALID_REWARD_USER");
   requireText(input.communityId, "INVALID_REWARD_COMMUNITY");
   requireText(input.reason, "INVALID_REWARD_REASON");
