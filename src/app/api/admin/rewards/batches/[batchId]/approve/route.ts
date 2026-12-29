@@ -42,12 +42,12 @@ export async function POST(request: Request, { params }: RouteContext) {
     const batch = await prisma.$transaction(
       async (tx) => {
         // Lock and verify the single platform owner inside this transaction.
-        const owners = await tx.$queryRaw<Array<{ user_id: string }>>\`
+        const owners = await tx.$queryRaw<Array<{ user_id: string }>>`
           SELECT user_id
           FROM platform_owners
           WHERE singleton = TRUE
           FOR UPDATE
-        \`;
+        `;
 
         if (owners.length !== 1) {
           throw new Error("PLATFORM_OWNER_NOT_CONFIGURED");
@@ -60,25 +60,25 @@ export async function POST(request: Request, { params }: RouteContext) {
         }
 
         // Lock the batch before reading its current state.
-        const lockedBatches = await tx.$queryRaw<Array<{ id: string }>>\`
+        const lockedBatches = await tx.$queryRaw<Array<{ id: string }>>`
           SELECT id
           FROM reward_payout_batches
-          WHERE id = \${batchId}
+          WHERE id = ${batchId}
           FOR UPDATE
-        \`;
+        `;
 
         if (lockedBatches.length !== 1) {
           throw new Error("PAYOUT_BATCH_NOT_FOUND");
         }
 
         // Lock every item in a stable order to prevent concurrent changes.
-        await tx.$queryRaw<Array<{ id: string }>>\`
+        await tx.$queryRaw<Array<{ id: string }>>`
           SELECT id
           FROM reward_payout_items
-          WHERE batch_id = \${batchId}
+          WHERE batch_id = ${batchId}
           ORDER BY id
           FOR UPDATE
-        \`;
+        `;
 
         const current = await tx.rewardPayoutBatch.findUnique({
           where: { id: batchId },
