@@ -1,4 +1,4 @@
-import { describe, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   validateExternalTransferTransition,
   validatePayoutLedgerCompatibility,
@@ -85,7 +85,7 @@ function ledgerEntry(
   };
 }
 
-describe("payout validation: operation scope", () => {
+test.describe("payout validation: operation scope", () => {
   test("accepts a valid points payout owned by the current platform owner", () => {
     expect(() =>
       validatePayoutScope({
@@ -268,7 +268,7 @@ describe("payout validation: operation scope", () => {
   });
 });
 
-describe("payout validation: proof scope", () => {
+test.describe("payout validation: proof scope", () => {
   test("accepts a complete owner-verified cash payout proof", () => {
     expect(() =>
       validatePayoutProofScope({
@@ -417,7 +417,7 @@ describe("payout validation: proof scope", () => {
   });
 });
 
-describe("payout validation: external transfer transitions", () => {
+test.describe("payout validation: external transfer transitions", () => {
   test("allows NOT_STARTED to STARTED", () => {
     expect(() =>
       validateExternalTransferTransition({
@@ -507,7 +507,7 @@ describe("payout validation: external transfer transitions", () => {
   });
 });
 
-describe("payout validation: reversal scope", () => {
+test.describe("payout validation: reversal scope", () => {
   test("accepts an exact reversal of a completed payout", () => {
     const item = pointsItem();
 
@@ -646,7 +646,7 @@ describe("payout validation: reversal scope", () => {
   });
 });
 
-describe("payout validation: ledger compatibility", () => {
+test.describe("payout validation: ledger compatibility", () => {
   test("accepts one matching positive points payout ledger entry", () => {
     expect(() =>
       validatePayoutLedgerCompatibility({
