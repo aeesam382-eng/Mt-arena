@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Prisma, RewardLedger } from "@prisma/client";
 
 export type RewardAssetType = "POINTS" | "CASH" | "GAME_CURRENCY";
@@ -38,6 +38,19 @@ function decimalToUnits(value: number | string): bigint {
   return match[1] === "-" ? -units : units;
 }
 
+function derivePointsWalletId(userId: string, communityId: string): string {
+  const digest = createHash("md5").update(`${userId}:${communityId}`).digest("hex");
+  return `cpw_${digest}`;
+}
+
+function resolvePointsWalletId(input: Pick<RewardLedgerInput, "userId" | "communityId" | "walletId">): string {
+  const expectedWalletId = derivePointsWalletId(input.userId, input.communityId);
+  if (input.walletId != null && input.walletId !== expectedWalletId) {
+    throw new Error("POINTS_WALLET_SCOPE_MISMATCH");
+  }
+  return expectedWalletId;
+}
+
 function requireText(value: string | null | undefined, code: string): void {
   if (typeof value !== "string" || value.trim().length === 0) {
     throw new Error(code);
@@ -62,7 +75,7 @@ export function validateRewardLedgerInput(input: RewardLedgerInput): void {
     if (input.currencyCode != null || input.gameCurrencyName != null) {
       throw new Error("POINTS_MUST_BE_SEPARATE_ASSET");
     }
-    requireText(input.walletId, "POINTS_WALLET_REQUIRED");
+    resolvePointsWalletId(input);
   } else if (input.assetType === "CASH") {
     if (
       typeof input.currencyCode !== "string" ||
@@ -113,16 +126,20 @@ export async function appendRewardLedgerEntry(
   transaction: Prisma.TransactionClient,
   input: RewardLedgerInput,
 ): Promise<RewardLedger> {
-  validateRewardLedgerInput(input);
+  const entry: RewardLedgerInput = {
+    ...input,
+    walletId: input.assetType === "POINTS" ? resolvePointsWalletId(input) : input.walletId,
+  };
+  validateRewardLedgerInput(entry);
 
-  if (input.assetType === "POINTS") {
-    const walletId = input.walletId!;
+  if (entry.assetType === "POINTS") {
+    const walletId = entry.walletId!;
     const wallets = await transaction.$queryRaw<Array<{ id: string }>>`
       SELECT id
       FROM community_points_wallets
       WHERE id = ${walletId}
-        AND user_id = ${input.userId}
-        AND community_id = ${input.communityId}
+        AND user_id = ${entry.userId}
+        AND community_id = ${entry.communityId}
       FOR UPDATE
     `;
 
@@ -134,28 +151,28 @@ export async function appendRewardLedgerEntry(
       WHERE wallet_id = ${walletId}
     `;
     const currentBalance = decimalToUnits(balances[0]?.balance ?? "0");
-    const nextBalance = currentBalance + decimalToUnits(input.amount);
+    const nextBalance = currentBalance + decimalToUnits(entry.amount);
     if (nextBalance < 0n) throw new Error("INSUFFICIENT_POINTS_BALANCE");
   }
 
   return transaction.rewardLedger.create({
     data: {
-      id: input.ledgerEntryId ?? randomUUID(),
-      idempotencyKey: input.idempotencyKey,
-      userId: input.userId,
-      communityId: input.communityId,
-      assetType: input.assetType,
-      amount: input.amount,
-      reason: input.reason,
-      createdByUserId: input.createdByUserId,
-      currencyCode: input.currencyCode ?? null,
-      gameCurrencyName: input.gameCurrencyName ?? null,
-      tournamentId: input.tournamentId ?? null,
-      correctionOfId: input.correctionOfId ?? null,
-      walletId: input.walletId ?? null,
-      payoutOperationId: input.payoutOperationId ?? null,
-      rewardPayoutItemId: input.rewardPayoutItemId ?? null,
-      payoutEntryKind: input.payoutEntryKind ?? null,
+      id: entry.ledgerEntryId ?? randomUUID(),
+      idempotencyKey: entry.idempotencyKey,
+      userId: entry.userId,
+      communityId: entry.communityId,
+      assetType: entry.assetType,
+      amount: entry.amount,
+      reason: entry.reason,
+      createdByUserId: entry.createdByUserId,
+      currencyCode: entry.currencyCode ?? null,
+      gameCurrencyName: entry.gameCurrencyName ?? null,
+      tournamentId: entry.tournamentId ?? null,
+      correctionOfId: entry.correctionOfId ?? null,
+      walletId: entry.walletId ?? null,
+      payoutOperationId: entry.payoutOperationId ?? null,
+      rewardPayoutItemId: entry.rewardPayoutItemId ?? null,
+      payoutEntryKind: entry.payoutEntryKind ?? null,
     },
   });
 }
@@ -198,6 +215,7 @@ export function createCorrectionEntry(
       "." +
       (absoluteUnits % DECIMAL_SCALE).toString().padStart(4, "0"),
     correctionOfId: original.ledgerEntryId!,
+    walletId: original.assetType === "POINTS" ? resolvePointsWalletId(original) : original.walletId,
     payoutOperationId: null,
     rewardPayoutItemId: null,
     payoutEntryKind: null,
