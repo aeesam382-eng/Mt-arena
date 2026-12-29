@@ -17,7 +17,7 @@ const gameIds: string[] = [];
 const communityIds: string[] = [];
 
 let ownerId: string;
-let createdOwnerId: string | null = null;
+
 
 type AssetType = "POINTS" | "GAME_CURRENCY";
 
@@ -50,29 +50,50 @@ async function ensurePlatformOwner(): Promise<void> {
     return;
   }
 
-  const owner = await prisma.user.create({
-    data: {
-      email: `${uniqueId("payout-owner")}@example.test`,
-      displayName: "Payout integration owner",
-    },
+  ownerId = await prisma.$transaction(async (tx) => {
+    const owner = await tx.user.create({
+      data: {
+        email: `${uniqueId("payout-owner")}@example.test`,
+        displayName: "Payout integration owner",
+      },
+    });
+
+    await tx.$executeRaw`
+      INSERT INTO platform_owner_audits (
+        id,
+        action,
+        actor_user_id,
+        previous_owner_user_id,
+        new_owner_user_id,
+        reason,
+        source_reference
+      )
+      VALUES (
+        ${uniqueId("platform-owner-audit")},
+        'INITIAL_ASSIGNMENT',
+        NULL,
+        NULL,
+        ${owner.id},
+        'Initial platform owner for disposable payout integration database',
+        'tournament-rewards-payout-service.integration.spec.ts'
+      )
+    `;
+
+    await tx.$executeRaw`
+      INSERT INTO platform_owners (
+        singleton,
+        user_id,
+        assigned_at
+      )
+      VALUES (
+        TRUE,
+        ${owner.id},
+        NOW()
+      )
+    `;
+
+    return owner.id;
   });
-
-  ownerId = owner.id;
-  createdOwnerId = owner.id;
-  userIds.push(owner.id);
-
-  await prisma.$executeRaw`
-    INSERT INTO platform_owners (
-      singleton,
-      user_id,
-      assigned_at
-    )
-    VALUES (
-      TRUE,
-      ${owner.id},
-      NOW()
-    )
-  `;
 }
 
 async function createFixture(
@@ -271,14 +292,6 @@ test.describe("Reward payout service PostgreSQL integration", () => {
           id: { in: gameIds },
         },
       });
-    }
-
-    if (createdOwnerId) {
-      await prisma.$executeRaw`
-        DELETE FROM platform_owners
-        WHERE singleton = TRUE
-          AND user_id = ${createdOwnerId}
-      `;
     }
 
     if (userIds.length > 0) {
