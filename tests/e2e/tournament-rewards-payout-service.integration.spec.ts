@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
 import {
@@ -10,11 +10,6 @@ import {
 } from "../../src/lib/rewards/payout-service";
 
 const prisma = new PrismaClient();
-
-const batchIds: string[] = [];
-const userIds: string[] = [];
-const gameIds: string[] = [];
-const communityIds: string[] = [];
 
 let ownerId: string;
 
@@ -108,8 +103,6 @@ async function createFixture(
       displayName: "Payout integration recipient",
     },
   });
-  userIds.push(recipient.id);
-
   const game = await prisma.game.create({
     data: {
       slug: suffix,
@@ -117,8 +110,6 @@ async function createFixture(
       isEnabled: true,
     },
   });
-  gameIds.push(game.id);
-
   const community = await prisma.community.create({
     data: {
       gameId: game.id,
@@ -127,12 +118,12 @@ async function createFixture(
       isEnabled: true,
     },
   });
-  communityIds.push(community.id);
-
   if (assetType === "POINTS") {
     await prisma.communityPointsWallet.create({
       data: {
-        id: uniqueId("points-wallet"),
+        id: `cpw_${createHash("md5")
+          .update(`${recipient.id}:${community.id}`)
+          .digest("hex")}`,
         userId: recipient.id,
         communityId: community.id,
       },
@@ -149,8 +140,6 @@ async function createFixture(
       assetType,
     },
   });
-  batchIds.push(batch.id);
-
   const item = await prisma.rewardPayoutItem.create({
     data: {
       batchId: batch.id,
@@ -229,79 +218,6 @@ test.describe("Reward payout service PostgreSQL integration", () => {
   });
 
   test.afterAll(async () => {
-    if (batchIds.length > 0) {
-      const operations = await prisma.rewardPayoutOperation.findMany({
-        where: {
-          batchId: { in: batchIds },
-        },
-        select: { id: true },
-      });
-
-      const operationIds = operations.map((operation) => operation.id);
-
-      if (operationIds.length > 0) {
-        await prisma.rewardPayoutProof.deleteMany({
-          where: {
-            operationId: { in: operationIds },
-          },
-        });
-
-        await prisma.rewardLedger.deleteMany({
-          where: {
-            payoutOperationId: { in: operationIds },
-          },
-        });
-
-        await prisma.rewardPayoutOperation.deleteMany({
-          where: {
-            id: { in: operationIds },
-          },
-        });
-      }
-
-      await prisma.rewardPayoutItem.deleteMany({
-        where: {
-          batchId: { in: batchIds },
-        },
-      });
-
-      await prisma.rewardPayoutBatch.deleteMany({
-        where: {
-          id: { in: batchIds },
-        },
-      });
-    }
-
-    if (communityIds.length > 0) {
-      await prisma.communityPointsWallet.deleteMany({
-        where: {
-          communityId: { in: communityIds },
-        },
-      });
-
-      await prisma.community.deleteMany({
-        where: {
-          id: { in: communityIds },
-        },
-      });
-    }
-
-    if (gameIds.length > 0) {
-      await prisma.game.deleteMany({
-        where: {
-          id: { in: gameIds },
-        },
-      });
-    }
-
-    if (userIds.length > 0) {
-      await prisma.user.deleteMany({
-        where: {
-          id: { in: userIds },
-        },
-      });
-    }
-
     await prisma.$disconnect();
   });
 
@@ -529,8 +445,6 @@ test.describe("Reward payout service PostgreSQL integration", () => {
         displayName: "Non-owner payout executor",
       },
     });
-    userIds.push(otherUser.id);
-
     await expect(
       beginPayoutOperation({
         executorUserId: otherUser.id,
