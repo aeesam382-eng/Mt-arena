@@ -203,16 +203,18 @@ export function createCorrectionEntry(
   const correctionUnits = -decimalToUnits(original.amount);
   const absoluteUnits = correctionUnits < 0n ? -correctionUnits : correctionUnits;
   const sign = correctionUnits < 0n ? "-" : "";
+  const correctionAmount =
+    sign +
+    (absoluteUnits / DECIMAL_SCALE).toString() +
+    "." +
+    (absoluteUnits % DECIMAL_SCALE).toString().padStart(4, "0");
   const result: RewardLedgerInput = {
     ...original,
     ledgerEntryId: undefined,
     idempotencyKey: correction.idempotencyKey,
     createdByUserId: correction.createdByUserId,
     reason: correction.reason,
-    amount: sign +
-      (absoluteUnits / DECIMAL_SCALE).toString() +
-      "." +
-      (absoluteUnits % DECIMAL_SCALE).toString().padStart(4, "0"),
+    amount: typeof original.amount === "number" ? Number(correctionAmount) : correctionAmount,
     correctionOfId: original.ledgerEntryId ?? null,
     walletId: original.assetType === "POINTS" ? resolvePointsWalletId(original) : original.walletId,
     payoutOperationId: null,
