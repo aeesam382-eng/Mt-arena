@@ -739,10 +739,13 @@ model RewardPayoutOperation {
   noTransferVerifiedById   String?                      @map("no_transfer_verified_by_id")
   noTransferVerifiedAt     DateTime?                    @map("no_transfer_verified_at")
   legacyReviewReference    String?                      @map("legacy_review_reference")
+  reversalOfOperationId    String?                      @map("reversal_of_operation_id")
   createdAt                DateTime                     @default(now()) @map("created_at")
   updatedAt                DateTime                     @updatedAt @map("updated_at")
   completedAt              DateTime?                    @map("completed_at")
   batch                    RewardPayoutBatch            @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  originalOperation        RewardPayoutOperation?       @relation("RewardPayoutOperationReversal", fields: [reversalOfOperationId], references: [id], onDelete: Restrict)
+  reversalOperations       RewardPayoutOperation[]       @relation("RewardPayoutOperationReversal")
   actor                    User                         @relation("RewardPayoutOperationActor", fields: [actorUserId], references: [id], onDelete: Restrict)
   completedBy              User?                        @relation("RewardPayoutOperationCompleter", fields: [completedByUserId], references: [id], onDelete: Restrict)
   noTransferVerifiedBy     User?                        @relation("RewardPayoutOperationNoTransferVerifier", fields: [noTransferVerifiedById], references: [id], onDelete: Restrict)
@@ -750,6 +753,7 @@ model RewardPayoutOperation {
   proofs                   RewardPayoutProof[]
 
   @@index([status, createdAt])
+  @@index([reversalOfOperationId])
   @@map("reward_payout_operations")
 }
 
