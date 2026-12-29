@@ -155,6 +155,7 @@ model User {
   rewardPayoutOperationsActor RewardPayoutOperation[] @relation("RewardPayoutOperationActor")
   rewardPayoutOperationsCompleted RewardPayoutOperation[] @relation("RewardPayoutOperationCompleter")
   rewardPayoutOperationsNoTransferVerified RewardPayoutOperation[] @relation("RewardPayoutOperationNoTransferVerifier")
+  rewardPayoutOperationsCancelled RewardPayoutOperation[] @relation("RewardPayoutOperationCanceller")
   rewardPayoutProofs RewardPayoutProof[]
 
   @@index([status, createdAt])
@@ -733,8 +734,10 @@ model RewardPayoutOperation {
   finalFingerprint         String?                      @map("final_fingerprint")
   reason                   String
   failureReason            String?                      @map("failure_reason")
+  cancellationReason       String?                      @map("cancellation_reason")
   actorUserId              String                       @map("actor_user_id")
   completedByUserId        String?                      @map("completed_by_user_id")
+  cancelledByUserId        String?                      @map("cancelled_by_user_id")
   externalTransferState    RewardExternalTransferState  @map("external_transfer_state")
   noTransferEvidence       String?                      @map("no_transfer_evidence")
   noTransferVerifiedById   String?                      @map("no_transfer_verified_by_id")
@@ -744,17 +747,21 @@ model RewardPayoutOperation {
   createdAt                DateTime                     @default(now()) @map("created_at")
   updatedAt                DateTime                     @updatedAt @map("updated_at")
   completedAt              DateTime?                    @map("completed_at")
+  cancelledAt              DateTime?                    @map("cancelled_at")
   batch                    RewardPayoutBatch            @relation(fields: [batchId], references: [id], onDelete: Restrict)
   originalOperation        RewardPayoutOperation?       @relation("RewardPayoutOperationReversal", fields: [reversalOfOperationId], references: [id], onDelete: Restrict)
   reversalOperations       RewardPayoutOperation[]       @relation("RewardPayoutOperationReversal")
   actor                    User                         @relation("RewardPayoutOperationActor", fields: [actorUserId], references: [id], onDelete: Restrict)
   completedBy              User?                        @relation("RewardPayoutOperationCompleter", fields: [completedByUserId], references: [id], onDelete: Restrict)
+  cancelledBy              User?                        @relation("RewardPayoutOperationCanceller", fields: [cancelledByUserId], references: [id], onDelete: Restrict)
   noTransferVerifiedBy     User?                        @relation("RewardPayoutOperationNoTransferVerifier", fields: [noTransferVerifiedById], references: [id], onDelete: Restrict)
   ledgerEntries            RewardLedger[]
   proofs                   RewardPayoutProof[]
 
   @@index([status, createdAt])
   @@index([reversalOfOperationId])
+  @@index([cancelledByUserId, cancelledAt])
+  @@index([status, cancelledAt])
   @@map("reward_payout_operations")
 }
 
