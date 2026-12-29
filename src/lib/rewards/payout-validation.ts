@@ -50,6 +50,12 @@ export type ExternalTransferTransitionInput = {
   noTransferVerifiedAt?: Date | string | null;
 };
 
+export type PayoutCancellationTransitionInput = {
+  from: OriginalPayoutOperationStatus;
+  to: OriginalPayoutOperationStatus;
+  externalTransferState: ExternalTransferState;
+};
+
 export type ReversalScopeInput = {
   operationKind: RewardPayoutKind;
   originalOperationId: string;
@@ -341,6 +347,40 @@ export function validateExternalTransferTransition(
     ) {
       throw new Error("INVALID_NO_TRANSFER_VERIFIED_AT");
     }
+  }
+}
+
+/**
+ * Allows cancellation only before an external transfer may have occurred.
+ * This transition is independent of the existing external-transfer matrix.
+ */
+export function validatePayoutCancellationTransition(
+  input: PayoutCancellationTransitionInput,
+): void {
+  if (input.from !== "PROCESSING") {
+    throw new Error("PAYOUT_CANCELLATION_SOURCE_NOT_PROCESSING");
+  }
+  if (input.to !== "CANCELLED") {
+    throw new Error("PAYOUT_CANCELLATION_TARGET_NOT_CANCELLED");
+  }
+
+  const validStates: readonly string[] = [
+    "NOT_REQUIRED",
+    "NOT_STARTED",
+    "STARTED",
+    "UNKNOWN",
+    "NO_TRANSFER_CONFIRMED",
+    "COMPLETED",
+  ];
+  if (!validStates.includes(input.externalTransferState)) {
+    throw new Error("PAYOUT_CANCELLATION_INVALID_EXTERNAL_TRANSFER_STATE");
+  }
+  if (
+    input.externalTransferState === "STARTED" ||
+    input.externalTransferState === "UNKNOWN" ||
+    input.externalTransferState === "COMPLETED"
+  ) {
+    throw new Error("PAYOUT_CANCELLATION_EXTERNAL_TRANSFER_MAY_HAVE_OCCURRED");
   }
 }
 
