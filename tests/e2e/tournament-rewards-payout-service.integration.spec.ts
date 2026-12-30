@@ -52,6 +52,8 @@ async function ensurePlatformOwner(): Promise<void> {
       data: {
         email: `${uniqueId("payout-owner")}@example.test`,
         displayName: "Payout integration owner",
+        status: "ACTIVE",
+        emailVerifiedAt: new Date(),
       },
     });
 
