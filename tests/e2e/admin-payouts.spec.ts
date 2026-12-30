@@ -384,6 +384,116 @@ async function createTemporaryOwner(context: BrowserContext): Promise<OwnerFixtu
   }
 }
 
+async function ensureOwnerAdminNavigationAccess(userId: string): Promise<Cleanup> {
+  const existingTeamMember = await prisma.teamMember.findUnique({
+    where: { userId },
+    select: { id: true, isActive: true },
+  });
+
+  if (existingTeamMember && !existingTeamMember.isActive) {
+    throw new Error(
+      "PAYOUT_E2E_PLATFORM_OWNER_HAS_INACTIVE_TEAM_MEMBERSHIP",
+    );
+  }
+
+  const existingOwnerRole = await prisma.role.findUnique({
+    where: { key: "OWNER" },
+    select: { id: true },
+  });
+
+  if (existingTeamMember && existingOwnerRole) {
+    const existingOwnerRoleLink = await prisma.teamMemberRole.findUnique({
+      where: {
+        teamMemberId_roleId: {
+          teamMemberId: existingTeamMember.id,
+          roleId: existingOwnerRole.id,
+        },
+      },
+      select: { teamMemberId: true },
+    });
+
+    if (existingOwnerRoleLink) {
+      return async () => {};
+    }
+  }
+
+  let teamMemberId = existingTeamMember?.id;
+  let createdTeamMemberId: string | undefined;
+  let ownerRoleId = existingOwnerRole?.id;
+  let createdOwnerRoleId: string | undefined;
+  let ownerRoleLinkCreated = false;
+
+  const cleanup = async () => {
+    if (ownerRoleLinkCreated && teamMemberId && ownerRoleId) {
+      await prisma.teamMemberRole.deleteMany({
+        where: {
+          teamMemberId,
+          roleId: ownerRoleId,
+        },
+      });
+    }
+    if (createdTeamMemberId) {
+      await prisma.teamMember.deleteMany({
+        where: { id: createdTeamMemberId },
+      });
+    }
+    if (createdOwnerRoleId) {
+      await prisma.role.deleteMany({
+        where: { id: createdOwnerRoleId },
+      });
+    }
+  };
+
+  try {
+    if (!teamMemberId) {
+      const teamMember = await prisma.teamMember.create({
+        data: { userId, isActive: true },
+        select: { id: true },
+      });
+      teamMemberId = teamMember.id;
+      createdTeamMemberId = teamMember.id;
+    }
+
+    if (!ownerRoleId) {
+      const ownerRole = await prisma.role.create({
+        data: {
+          key: "OWNER",
+          name: "Temporary payout E2E owner",
+          isSystem: false,
+        },
+        select: { id: true },
+      });
+      ownerRoleId = ownerRole.id;
+      createdOwnerRoleId = ownerRole.id;
+    }
+
+    const ownerRoleLink = await prisma.teamMemberRole.findUnique({
+      where: {
+        teamMemberId_roleId: {
+          teamMemberId,
+          roleId: ownerRoleId,
+        },
+      },
+      select: { teamMemberId: true },
+    });
+
+    if (!ownerRoleLink) {
+      await prisma.teamMemberRole.create({
+        data: {
+          teamMemberId,
+          roleId: ownerRoleId,
+        },
+      });
+      ownerRoleLinkCreated = true;
+    }
+
+    return cleanup;
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
+}
+
 async function expectNoPayoutCollections(response: {
   status(): number;
   json(): Promise<unknown>;
@@ -465,11 +575,15 @@ test.describe("admin payout access", () => {
   }) => {
     const ownerContext = await browser.newContext();
     let owner: OwnerFixture | undefined;
+    let ownerAdminAccessCleanup: Cleanup | undefined;
     let originalLanguage: string | undefined;
     const nonGetRequests: string[] = [];
 
     try {
       owner = await createTemporaryOwner(ownerContext);
+      ownerAdminAccessCleanup = await ensureOwnerAdminNavigationAccess(
+        owner.userId,
+      );
 
       const ownerRecord = await prisma.platformOwner.findUnique({
         where: { singleton: true },
@@ -510,12 +624,17 @@ test.describe("admin payout access", () => {
           (await languageResponse.json()) as Record<string, unknown>;
         expect(languageBody.status).toBe("LANGUAGE_SAVED");
 
+        const adminResponse = await owner.page.goto("/admin");
+        expect(adminResponse?.status()).toBe(200);
+        await expect(
+          owner.page.locator('a[href="/admin/payouts"]'),
+        ).toBeVisible();
+
         const response = await owner.page.goto("/admin/payouts");
         expect(response?.status()).toBe(200);
 
         const html = await owner.page.locator("html").getAttribute("dir");
         expect(html).toBe(language === "ar" ? "rtl" : "ltr");
-        await expect(owner.page.locator('a[href="/admin/payouts"]')).toBeVisible();
 
         const apiResponse = await owner.page.evaluate(async (url: string) => {
           const response = await fetch(url, { method: "GET" });
@@ -556,10 +675,16 @@ test.describe("admin payout access", () => {
           );
         }
       } finally {
-        if (owner) {
-          await owner.cleanup();
-        } else {
-          await ownerContext.close();
+        try {
+          if (ownerAdminAccessCleanup) {
+            await ownerAdminAccessCleanup();
+          }
+        } finally {
+          if (owner) {
+            await owner.cleanup();
+          } else {
+            await ownerContext.close();
+          }
         }
       }
     }
