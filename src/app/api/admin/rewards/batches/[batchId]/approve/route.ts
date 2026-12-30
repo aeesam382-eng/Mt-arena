@@ -202,8 +202,15 @@ export async function POST(request: Request, { params }: RouteContext) {
       },
     );
 
+    const responseBatch = {
+      ...batch,
+      items: batch.items.map(
+        ({ userId: _userId, communityId: _communityId, ...item }) => item,
+      ),
+    };
+
     return NextResponse.json(
-      { batch },
+      { batch: responseBatch },
       {
         headers: { "Cache-Control": "no-store" },
       },
