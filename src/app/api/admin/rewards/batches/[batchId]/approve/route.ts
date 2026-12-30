@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth-session";
 import { isValidCsrfRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
+import { appendPayoutAuditLog } from "@/lib/rewards/audit-log";
 
 export const dynamic = "force-dynamic";
 
@@ -194,6 +195,19 @@ export async function POST(request: Request, { params }: RouteContext) {
         ) {
           throw new Error("PAYOUT_APPROVAL_VERIFICATION_FAILED");
         }
+
+        await appendPayoutAuditLog(tx, {
+          actorUserId: platformOwnerUserId,
+          action: "PAYOUT_BATCH_APPROVED",
+          targetType: "REWARD_PAYOUT_BATCH",
+          targetId: current.id,
+          outcome: "SUCCESS",
+          metadata: {
+            previousStatus: "PREPARED",
+            nextStatus: "APPROVED",
+            itemCount: current.items.length,
+          },
+        });
 
         return approved;
       },
