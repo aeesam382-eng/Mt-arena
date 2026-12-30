@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { expect, test, type BrowserContext, type Page, type Route } from "@playwright/test";
 
 const prisma = new PrismaClient();
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 const PAYOUT_API = "/api/admin/rewards/payouts";
 const OWNER_FIXTURE_ERROR =
   "PAYOUT_E2E_REQUIRES_AN_UNCONFIGURED_PLATFORM_OWNER_FIXTURE";
