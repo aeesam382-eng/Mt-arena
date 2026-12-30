@@ -10,6 +10,17 @@ type Operation = { id: string; batchId: string; kind: "PAYOUT" | "REVERSAL"; sta
 type Page<T> = { data: T[]; pagination: { page: number; limit: number; total: number; totalPages: number } };
 type Payload = { batches: Page<Batch>; items: Page<PayoutItem>; operations: Page<Operation> };
 type ProofDraft = { provider: string; externalReference: string; evidenceReference: string; amount: string };
+type CompleteProof = {
+  payoutItemId: string;
+  proofKind: "PAYOUT" | "REFUND";
+  provider: string;
+  assetType: PayoutItem["assetType"];
+  currencyCode: string | null;
+  gameCurrencyName: string | null;
+  externalReference: string;
+  evidenceReference: string;
+  amount: string | number;
+};
 
 const PAGE_SIZE = 100;
 const COPY = {
@@ -83,7 +94,10 @@ const COPY = {
   }
 } as const;
 
-const SAFE_ERRORS: Record<string, keyof typeof COPY.en> = {
+type PayoutCopy = { [Key in keyof typeof COPY.en]: string };
+const COPY_BY_LANGUAGE: Record<"ar" | "en", PayoutCopy> = COPY;
+
+const SAFE_ERRORS: Record<string, keyof PayoutCopy> = {
   UNAUTHENTICATED: "loadError", NOT_PLATFORM_OWNER: "loadError",
   PLATFORM_OWNER_NOT_CONFIGURED: "loadError", PLATFORM_OWNER_AUTH_CHECK_FAILED: "loadError",
   INVALID_CSRF_REQUEST: "failed", PAYOUT_EXECUTOR_NOT_CURRENT_OWNER: "loadError",
@@ -110,13 +124,13 @@ function dateText(value: string | null, locale: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
-function assetText(value: string, t: typeof COPY.en) {
+function assetText(value: string, t: PayoutCopy) {
   if (value === "POINTS") return t.points;
   if (value === "CASH") return t.cash;
   if (value === "GAME_CURRENCY") return t.gameCurrency;
   return "—";
 }
-function statusText(value: string, t: typeof COPY.en) {
+function statusText(value: string, t: PayoutCopy) {
   if (value === "COMPLETED") return t.completed;
   if (value === "FAILED") return t.failedStatus;
   if (value === "CANCELLED") return t.cancelled;
@@ -126,7 +140,7 @@ function statusText(value: string, t: typeof COPY.en) {
 export default function AdminPayoutsPanel() {
   const { language } = useLanguage();
   const rtl = language === "ar";
-  const t = rtl ? COPY.ar : COPY.en;
+  const t: PayoutCopy = rtl ? COPY_BY_LANGUAGE.ar : COPY_BY_LANGUAGE.en;
   const [batches, setBatches] = useState<Batch[]>([]);
   const [items, setItems] = useState<PayoutItem[]>([]);
   const [operations, setOperations] = useState<Operation[]>([]);
@@ -248,7 +262,7 @@ export default function AdminPayoutsPanel() {
     if (!operationItems.length || !items.some((item) => item.batchId === operation.batchId)) {
       setError(t.allItemsNotLoaded); return;
     }
-    const proofs = [];
+    const proofs: CompleteProof[] = [];
     for (const item of operationItems.filter((entry) => entry.assetType !== "POINTS")) {
       const draft = drafts[item.id];
       if (!draft || !draft.provider.trim() || !draft.externalReference.trim() ||
