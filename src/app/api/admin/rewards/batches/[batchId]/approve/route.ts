@@ -204,8 +204,12 @@ export async function POST(request: Request, { params }: RouteContext) {
 
     const responseBatch = {
       ...batch,
-      items: batch.items.map(
-        ({ userId: _userId, communityId: _communityId, ...item }) => item,
+      items: batch.items.map((item) =>
+        Object.fromEntries(
+          Object.entries(item).filter(
+            ([key]) => key !== "userId" && key !== "communityId",
+          ),
+        ),
       ),
     };
 
