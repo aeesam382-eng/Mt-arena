@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type {
+  Prisma,
   RewardPayoutOperationStatus,
   RewardPayoutStatus,
 } from "@prisma/client";
@@ -14,6 +15,21 @@ export const dynamic = "force-dynamic";
 const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_NUMBER = 10_000;
+const MAX_AUDIT_LOGS = 30;
+const STALE_PROCESSING_THRESHOLD_MINUTES = 15;
+const STALE_PROCESSING_THRESHOLD_MS =
+  STALE_PROCESSING_THRESHOLD_MINUTES * 60 * 1000;
+
+const SAFE_AUDIT_METADATA_KEYS = new Set([
+  "operationKind",
+  "nextStatus",
+  "itemCount",
+  "previousTransferState",
+  "nextTransferState",
+  "previousStatus",
+  "failureCode",
+  "proofCount",
+]);
 
 const PAYOUT_STATUSES = new Set<RewardPayoutStatus>([
   "DRAFT",
@@ -50,6 +66,40 @@ type QueryResult<T> = {
   data: T[];
   pagination: PaginationResult;
 };
+
+type SafeAuditMetadata = Record<
+  string,
+  string | number | boolean | null
+>;
+
+function getSafeAuditMetadata(
+  metadata: Prisma.JsonValue | null,
+): SafeAuditMetadata {
+  if (
+    metadata === null ||
+    Array.isArray(metadata) ||
+    typeof metadata !== "object"
+  ) {
+    return {};
+  }
+
+  const safeMetadata: SafeAuditMetadata = {};
+
+  for (const key of SAFE_AUDIT_METADATA_KEYS) {
+    const value = metadata[key];
+
+    if (
+      value === null ||
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+    ) {
+      safeMetadata[key] = value;
+    }
+  }
+
+  return safeMetadata;
+}
 
 function errorResponse(code: string, status: number): NextResponse {
   return NextResponse.json(
@@ -246,6 +296,10 @@ export async function GET(request: Request) {
       ? { status: operationStatus }
       : {};
 
+    const staleProcessingBefore = new Date(
+      Date.now() - STALE_PROCESSING_THRESHOLD_MS,
+    );
+
     const [
       batches,
       batchTotal,
@@ -253,6 +307,10 @@ export async function GET(request: Request) {
       itemTotal,
       operations,
       operationTotal,
+      auditLogs,
+      staleProcessingCount,
+      failedCount,
+      unknownCount,
     ] = await Promise.all([
       prisma.rewardPayoutBatch.findMany({
         where: batchWhere,
@@ -332,6 +390,53 @@ export async function GET(request: Request) {
       prisma.rewardPayoutOperation.count({
         where: operationWhere,
       }),
+
+      prisma.auditLog.findMany({
+        where: {
+          action: {
+            startsWith: "PAYOUT_",
+          },
+          targetType: {
+            in: [
+              "REWARD_PAYOUT_OPERATION",
+              "REWARD_PAYOUT_BATCH",
+            ],
+          },
+        },
+        select: {
+          action: true,
+          outcome: true,
+          targetType: true,
+          metadata: true,
+          createdAt: true,
+        },
+        orderBy: [
+          { createdAt: "desc" },
+          { id: "desc" },
+        ],
+        take: MAX_AUDIT_LOGS,
+      }),
+
+      prisma.rewardPayoutOperation.count({
+        where: {
+          status: "PROCESSING",
+          updatedAt: {
+            lt: staleProcessingBefore,
+          },
+        },
+      }),
+
+      prisma.rewardPayoutOperation.count({
+        where: {
+          status: "FAILED",
+        },
+      }),
+
+      prisma.rewardPayoutOperation.count({
+        where: {
+          externalTransferState: "UNKNOWN",
+        },
+      }),
     ]);
 
     const responseItems = items.map((item) => ({
@@ -349,10 +454,25 @@ export async function GET(request: Request) {
         item.gamePlayerIdConfirmedAt !== null,
     }));
 
+    const responseAuditLogs = auditLogs.map((auditLog) => ({
+      event: auditLog.action,
+      outcome: auditLog.outcome,
+      createdAt: auditLog.createdAt,
+      targetType: auditLog.targetType,
+      metadata: getSafeAuditMetadata(auditLog.metadata),
+    }));
+
     const result: {
       batches: QueryResult<(typeof batches)[number]>;
       items: QueryResult<(typeof responseItems)[number]>;
       operations: QueryResult<(typeof operations)[number]>;
+      auditLogs: typeof responseAuditLogs;
+      monitoring: {
+        staleProcessingCount: number;
+        staleProcessingThresholdMinutes: number;
+        failedCount: number;
+        unknownCount: number;
+      };
     } = {
       batches: {
         data: batches,
@@ -377,6 +497,14 @@ export async function GET(request: Request) {
           operationPagination.limit,
           operationTotal,
         ),
+      },
+      auditLogs: responseAuditLogs,
+      monitoring: {
+        staleProcessingCount,
+        staleProcessingThresholdMinutes:
+          STALE_PROCESSING_THRESHOLD_MINUTES,
+        failedCount,
+        unknownCount,
       },
     };
 
