@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { createFinalFingerprint, createIntentFingerprint, type PayoutIntentItem, type PayoutProofFingerprintInput, type RewardPayoutKind } from "./fingerprints";
 import { validateExternalTransferTransition, validatePayoutLedgerCompatibility, validatePayoutProofScope, validatePayoutScope, validatePayoutCancellationTransition, validateReversalScope, type ExternalTransferState, type PayoutProofInput } from "./payout-validation";
 import { appendRewardLedgerEntry } from "./ledger";
+import { appendPayoutAuditLog } from "./audit-log";
 
 type Transaction = Prisma.TransactionClient;
 type OperationWithRelations = RewardPayoutOperation & { batch: { id: string; status: string; items: Array<{ id: string; batchId: string; userId: string; communityId: string; assetType: "POINTS" | "CASH" | "GAME_CURRENCY"; currencyCode: string | null; gameCurrencyName: string | null; amount: Prisma.Decimal; status: string; paidAt: Date | null }> } };
@@ -88,7 +89,20 @@ async function updateTransferState(input: MarkPayoutExternalTransferInput, nextS
     assertOperationProcessing(operation);
     validateExternalTransferTransition({ from: operation.externalTransferState, to: nextState });
     if (operation.externalTransferState === "NOT_REQUIRED") throw new Error("EXTERNAL_TRANSFER_NOT_REQUIRED");
-    return transaction.rewardPayoutOperation.update({ where: { id: operation.id }, data: { externalTransferState: nextState } });
+    const updated = await transaction.rewardPayoutOperation.update({ where: { id: operation.id }, data: { externalTransferState: nextState } });
+    await appendPayoutAuditLog(transaction, {
+      actorUserId: input.executorUserId,
+      action: nextState === "STARTED" ? "PAYOUT_EXTERNAL_TRANSFER_STARTED" : "PAYOUT_EXTERNAL_TRANSFER_UNKNOWN",
+      targetType: "REWARD_PAYOUT_OPERATION",
+      targetId: operation.id,
+      outcome: "SUCCESS",
+      metadata: {
+        operationKind: operation.kind,
+        previousTransferState: operation.externalTransferState,
+        nextTransferState: nextState,
+      },
+    });
+    return updated;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 export async function beginPayoutOperation(input: BeginPayoutOperationInput): Promise<RewardPayoutOperation> {
@@ -123,6 +137,18 @@ export async function beginPayoutOperation(input: BeginPayoutOperationInput): Pr
     if (operation.status !== "PROCESSING") return operation;
     await transaction.rewardPayoutBatch.update({ where: { id: batchId }, data: { status: "PROCESSING" } });
     await transaction.rewardPayoutItem.updateMany({ where: { batchId, status: "APPROVED" }, data: { status: "PROCESSING" } });
+    await appendPayoutAuditLog(transaction, {
+      actorUserId: ownerUserId,
+      action: "PAYOUT_OPERATION_STARTED",
+      targetType: "REWARD_PAYOUT_OPERATION",
+      targetId: operation.id,
+      outcome: "SUCCESS",
+      metadata: {
+        operationKind: "PAYOUT",
+        nextStatus: "PROCESSING",
+        itemCount: items.length,
+      },
+    });
     return operation;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
@@ -138,13 +164,26 @@ export async function confirmNoPayoutTransfer(input: ConfirmNoPayoutTransferInpu
     const { ownerUserId, operation } = await lockOperationScope(transaction, input.executorUserId, input.operationId);
     assertOperationProcessing(operation);
     validateExternalTransferTransition({ from: operation.externalTransferState, to: "NO_TRANSFER_CONFIRMED", noTransferEvidence: evidence, noTransferVerifiedById: ownerUserId, noTransferVerifiedAt: new Date() });
-    return transaction.rewardPayoutOperation.update({ where: { id: operation.id }, data: { externalTransferState: "NO_TRANSFER_CONFIRMED", noTransferEvidence: evidence, noTransferVerifiedById: ownerUserId, noTransferVerifiedAt: new Date() } });
+    const updated = await transaction.rewardPayoutOperation.update({ where: { id: operation.id }, data: { externalTransferState: "NO_TRANSFER_CONFIRMED", noTransferEvidence: evidence, noTransferVerifiedById: ownerUserId, noTransferVerifiedAt: new Date() } });
+    await appendPayoutAuditLog(transaction, {
+      actorUserId: ownerUserId,
+      action: "PAYOUT_NO_TRANSFER_CONFIRMED",
+      targetType: "REWARD_PAYOUT_OPERATION",
+      targetId: operation.id,
+      outcome: "SUCCESS",
+      metadata: {
+        operationKind: operation.kind,
+        previousTransferState: operation.externalTransferState,
+        nextTransferState: "NO_TRANSFER_CONFIRMED",
+      },
+    });
+    return updated;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 export async function failPayoutOperation(input: FailPayoutOperationInput): Promise<RewardPayoutOperation> {
   const failureReason = requireText(input.failureReason, "PAYOUT_FAILURE_REASON_REQUIRED");
   return prisma.$transaction(async (transaction) => {
-    const { operation } = await lockOperationScope(transaction, input.executorUserId, input.operationId);
+    const { ownerUserId, operation } = await lockOperationScope(transaction, input.executorUserId, input.operationId);
     if (operation.status === "FAILED") return operation;
     assertOperationProcessing(operation);
     assertNoTransferStateCanFail(operation.externalTransferState);
@@ -154,6 +193,19 @@ export async function failPayoutOperation(input: FailPayoutOperationInput): Prom
     await transaction.$executeRaw`UPDATE reward_payout_operations SET status = 'FAILED', failure_reason = ${failureReason}, updated_at = NOW() WHERE id = ${operation.id} AND status = 'PROCESSING'`;
     const failed = await transaction.rewardPayoutOperation.findUnique({ where: { id: operation.id } });
     if (!failed || failed.status !== "FAILED") throw new Error("PAYOUT_FAILURE_UPDATE_FAILED");
+    await appendPayoutAuditLog(transaction, {
+      actorUserId: ownerUserId,
+      action: "PAYOUT_OPERATION_FAILED",
+      targetType: "REWARD_PAYOUT_OPERATION",
+      targetId: operation.id,
+      outcome: "FAILURE",
+      metadata: {
+        operationKind: operation.kind,
+        previousStatus: "PROCESSING",
+        nextStatus: "FAILED",
+        failureCode: "OPERATION_FAILED",
+      },
+    });
     return failed;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
@@ -188,7 +240,20 @@ export async function completePayoutOperation(input: CompletePayoutOperationInpu
     const nextStatus = operation.kind === "PAYOUT" ? "PAID" : "APPROVED";
     await transaction.rewardPayoutItem.updateMany({ where: { batchId: operation.batchId, status: operation.kind === "PAYOUT" ? "PROCESSING" : "PAID" }, data: { status: nextStatus, paidAt: operation.kind === "PAYOUT" ? now : null } });
     await transaction.rewardPayoutBatch.update({ where: { id: operation.batchId }, data: { status: nextStatus } });
-    return transaction.rewardPayoutOperation.update({ where: { id: operation.id }, data: { status: "COMPLETED", externalTransferState: finalTransferState, completedByUserId: ownerUserId, completedAt: now, finalFingerprint } });
+    const completed = await transaction.rewardPayoutOperation.update({ where: { id: operation.id }, data: { status: "COMPLETED", externalTransferState: finalTransferState, completedByUserId: ownerUserId, completedAt: now, finalFingerprint } });
+    await appendPayoutAuditLog(transaction, {
+      actorUserId: ownerUserId,
+      action: "PAYOUT_OPERATION_COMPLETED",
+      targetType: "REWARD_PAYOUT_OPERATION",
+      targetId: operation.id,
+      outcome: "SUCCESS",
+      metadata: {
+        operationKind: operation.kind,
+        nextStatus: "COMPLETED",
+        proofCount: input.proofs.length,
+      },
+    });
+    return completed;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 export async function beginPayoutReversal(input: BeginPayoutReversalInput): Promise<RewardPayoutOperation> {
@@ -223,7 +288,19 @@ export async function beginPayoutReversal(input: BeginPayoutReversalInput): Prom
     if (existingReversal) throw new Error("ACTIVE_REVERSAL_ALREADY_EXISTS");
     validateReversalScope({ operationKind: "REVERSAL", originalOperationId: original.id, originalOperationKind: original.kind, originalOperationStatus: original.status, originalItems: items, reversalItems: items });
     await lockPointsWallets(transaction, items);
-    return createOperation(transaction, { executorUserId, batchId: original.batchId, operationKind: "REVERSAL", idempotencyKey, reason, reversalOfOperationId: original.id, items, currentOwnerUserId: ownerUserId });
+    const reversal = await createOperation(transaction, { executorUserId, batchId: original.batchId, operationKind: "REVERSAL", idempotencyKey, reason, reversalOfOperationId: original.id, items, currentOwnerUserId: ownerUserId });
+    await appendPayoutAuditLog(transaction, {
+      actorUserId: ownerUserId,
+      action: "PAYOUT_REVERSAL_STARTED",
+      targetType: "REWARD_PAYOUT_OPERATION",
+      targetId: reversal.id,
+      outcome: "SUCCESS",
+      metadata: {
+        operationKind: "REVERSAL",
+        nextStatus: "PROCESSING",
+      },
+    });
+    return reversal;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
@@ -242,6 +319,19 @@ export async function cancelPayoutOperation(input: { executorUserId: string; ope
     const now = new Date();
     await transaction.rewardPayoutItem.updateMany({ where: { batchId: operation.batchId, status: "PROCESSING" }, data: { status: "APPROVED", paidAt: null } });
     await transaction.rewardPayoutBatch.update({ where: { id: operation.batchId }, data: { status: "APPROVED" } });
-    return transaction.rewardPayoutOperation.update({ where: { id: operation.id }, data: { status: "CANCELLED", cancelledAt: now, cancelledByUserId: ownerUserId, cancellationReason } });
+    const cancelled = await transaction.rewardPayoutOperation.update({ where: { id: operation.id }, data: { status: "CANCELLED", cancelledAt: now, cancelledByUserId: ownerUserId, cancellationReason } });
+    await appendPayoutAuditLog(transaction, {
+      actorUserId: ownerUserId,
+      action: "PAYOUT_OPERATION_CANCELLED",
+      targetType: "REWARD_PAYOUT_OPERATION",
+      targetId: operation.id,
+      outcome: "SUCCESS",
+      metadata: {
+        operationKind: "PAYOUT",
+        previousStatus: "PROCESSING",
+        nextStatus: "CANCELLED",
+      },
+    });
+    return cancelled;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
