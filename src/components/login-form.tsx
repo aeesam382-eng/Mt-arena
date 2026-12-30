@@ -4,6 +4,18 @@ import { FormEvent, useState } from "react";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { uiCopy } from "@/lib/ui-copy";
 
+function getSafeNextPath(): string {
+  const raw = new URLSearchParams(window.location.search).get("next");
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\") || raw.includes("://")) return "/";
+  try {
+    const target = new URL(raw, window.location.origin);
+    if ((target.protocol !== "http:" && target.protocol !== "https:") || target.origin !== window.location.origin) return "/";
+    return target.pathname + target.search + target.hash;
+  } catch {
+    return "/";
+  }
+}
+
 export default function LoginForm() {
   const { language } = useLanguage();
   const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
@@ -44,7 +56,7 @@ export default function LoginForm() {
       });
       const result = await response.json();
       if (!response.ok || result.status !== "VERIFIED") throw new Error(t("verifyError"));
-      window.location.assign("/");
+      window.location.assign(getSafeNextPath());
     } catch (caught) {
       setError(true);
       setMessage(caught instanceof Error ? caught.message : t("verifyError"));
