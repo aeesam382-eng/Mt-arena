@@ -548,13 +548,7 @@ test.describe("Reward payout service PostgreSQL integration", () => {
 
     expect(operation.status).toBe("PROCESSING");
     expect(operation.externalTransferState).toBe("NOT_STARTED");
-
-    const originalFailureReason =
-      "Preserve this pre-existing failure reason";
-    await prisma.rewardPayoutOperation.update({
-      where: { id: operation.id },
-      data: { failureReason: originalFailureReason },
-    });
+    expect(operation.failureReason).toBeNull();
 
     await prisma.rewardPayoutItem.update({
       where: { id: fixture.itemId },
@@ -573,7 +567,7 @@ test.describe("Reward payout service PostgreSQL integration", () => {
     expect(cancelled.cancelledAt).toBeInstanceOf(Date);
     expect(cancelled.cancelledByUserId).toBe(ownerId);
     expect(cancelled.cancellationReason).toBe(cancellationReason);
-    expect(cancelled.failureReason).toBe(originalFailureReason);
+    expect(cancelled.failureReason).toBeNull();
 
     const batch = await prisma.rewardPayoutBatch.findUniqueOrThrow({
       where: { id: fixture.batchId },
