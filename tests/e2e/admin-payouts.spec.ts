@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page, type Route } from "@playwright/test";
 
 const prisma = new PrismaClient();
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
@@ -253,10 +253,9 @@ async function createIdentity(
   }
 }
 
-type OwnerFixture = {
+type OwnerFixture = IdentityFixture & {
   identity: IdentityFixture;
   auditId: string;
-  cleanup: Cleanup;
 };
 
 async function createTemporaryOwner(context: BrowserContext): Promise<OwnerFixture> {
@@ -291,6 +290,7 @@ async function createTemporaryOwner(context: BrowserContext): Promise<OwnerFixtu
     auditCreated = true;
 
     return {
+      ...identity,
       identity,
       auditId,
       cleanup: async () => {
@@ -404,7 +404,7 @@ test.describe("admin payout access", () => {
 
     try {
       owner = await createTemporaryOwner(ownerContext);
-      await owner.page.route("**/api/admin/rewards/**", async (route) => {
+      await owner.page.route("**/api/admin/rewards/**", async (route: Route) => {
         const request = route.request();
         if (request.method() !== "GET") {
           nonGetRequests.push(request.method());
@@ -430,7 +430,7 @@ test.describe("admin payout access", () => {
         expect(html).toBe(language === "ar" ? "rtl" : "ltr");
         await expect(owner.page.locator('a[href="/admin/payouts"]')).toBeVisible();
 
-        const apiResponse = await owner.page.evaluate(async (url) => {
+        const apiResponse = await owner.page.evaluate(async (url: string) => {
           const response = await fetch(url, { method: "GET" });
           return {
             status: response.status,
