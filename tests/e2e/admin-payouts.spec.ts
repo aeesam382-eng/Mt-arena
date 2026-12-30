@@ -253,18 +253,83 @@ async function createIdentity(
   }
 }
 
+async function createExistingOwnerSession(
+  context: BrowserContext,
+  userId: string,
+): Promise<OwnerFixture> {
+  const sessionToken = randomBytes(32).toString("hex");
+  let sessionId: string | undefined;
+
+  const cleanup = async () => {
+    if (sessionId) {
+      await prisma.session.deleteMany({
+        where: { id: sessionId },
+      });
+    }
+    await context.clearCookies();
+    await context.close();
+  };
+
+  try {
+    const session = await prisma.session.create({
+      data: {
+        userId,
+        tokenHash: createHash("sha256")
+          .update(sessionToken)
+          .digest("hex"),
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+      select: { id: true },
+    });
+    sessionId = session.id;
+
+    await context.addCookies([
+      {
+        name: "mtarena_session",
+        value: sessionToken,
+        url: BASE_URL,
+        httpOnly: true,
+        sameSite: "Lax",
+        secure: BASE_URL.startsWith("https://"),
+      },
+    ]);
+
+    const page = await context.newPage();
+
+    const identity: IdentityFixture = {
+      userId,
+      sessionToken,
+      context,
+      page,
+      cleanup,
+    };
+
+    return {
+      ...identity,
+      identity,
+      cleanup,
+    };
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
+}
+
 type OwnerFixture = IdentityFixture & {
   identity: IdentityFixture;
-  auditId: string;
+  auditId?: string;
 };
 
 async function createTemporaryOwner(context: BrowserContext): Promise<OwnerFixture> {
   const existingOwner = await prisma.platformOwner.findUnique({
     where: { singleton: true },
-    select: { singleton: true },
+    select: { userId: true },
   });
   if (existingOwner) {
-    throw new Error(OWNER_FIXTURE_ERROR);
+    return createExistingOwnerSession(
+      context,
+      existingOwner.userId,
+    );
   }
 
   const identity = await createIdentity(context, { withAdminAccess: false });
