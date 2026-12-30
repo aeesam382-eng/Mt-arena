@@ -8,7 +8,27 @@ type Batch = { id: string; batchKey: string; status: string; assetType: string; 
 type PayoutItem = { id: string; batchId: string; assetType: "POINTS" | "CASH" | "GAME_CURRENCY"; currencyCode: string | null; gameCurrencyName: string | null; amount: string | number; status: string; paidAt: string | null; createdAt: string; updatedAt: string; gamePlayerIdConfirmed: boolean };
 type Operation = { id: string; batchId: string; kind: "PAYOUT" | "REVERSAL"; status: string; externalTransferState: string; createdAt: string; updatedAt: string; completedAt: string | null; cancelledAt: string | null };
 type Page<T> = { data: T[]; pagination: { page: number; limit: number; total: number; totalPages: number } };
-type Payload = { batches: Page<Batch>; items: Page<PayoutItem>; operations: Page<Operation> };
+type SafeAuditMetadata = Record<string, string | number | boolean | null>;
+type AuditLog = {
+  event: string;
+  outcome: string;
+  createdAt: string;
+  targetType: string;
+  metadata: SafeAuditMetadata;
+};
+type Monitoring = {
+  staleProcessingCount: number;
+  staleProcessingThresholdMinutes: number;
+  failedCount: number;
+  unknownCount: number;
+};
+type Payload = {
+  batches: Page<Batch>;
+  items: Page<PayoutItem>;
+  operations: Page<Operation>;
+  monitoring: Monitoring;
+  auditLogs: AuditLog[];
+};
 type ProofDraft = { provider: string; externalReference: string; evidenceReference: string; amount: string };
 type CompleteProof = {
   payoutItemId: string;
@@ -56,7 +76,20 @@ const COPY = {
     batchCount: "الدفعات", itemCount: "العناصر", operationCount: "العمليات", transferState: "حالة التحويل الخارجي",
     proofItem: "العنصر", points: "نقاط", cash: "نقد", gameCurrency: "عملة داخل اللعبة",
     payout: "صرف", reversal: "عكس", completed: "مكتملة", failedStatus: "فاشلة", cancelled: "ملغاة",
-    noData: "لا توجد بيانات.", refreshHint: "يتم جلب جميع صفحات الدفعات والعناصر والعمليات. تُعطّل الإجراءات إذا لم يكتمل التحميل."
+    noData: "لا توجد بيانات.", refreshHint: "يتم جلب جميع صفحات الدفعات والعناصر والعمليات. تُعطّل الإجراءات إذا لم يكتمل التحميل.",
+    monitoring: "مراقبة عمليات الصرف",
+    pendingOperations: "عمليات عالقة",
+    staleThreshold: "حد التعليق بالدقائق",
+    failedOperations: "عمليات فاشلة",
+    unknownOperations: "تحويلات بحالة غير معروفة",
+    monitoringWarning: "توجد عمليات تحتاج إلى مراجعة.",
+    auditLog: "سجل التدقيق",
+    auditEvent: "الحدث",
+    auditOutcome: "النتيجة",
+    auditTime: "الوقت",
+    auditTarget: "نوع الهدف",
+    auditMetadata: "البيانات الآمنة",
+    noAuditLogs: "لا توجد سجلات تدقيق لعرضها."
   },
   en: {
     eyebrow: "MT ARENA · PLATFORM ADMIN", title: "Payout operations",
@@ -90,7 +123,20 @@ const COPY = {
     batchCount: "Batches", itemCount: "Items", operationCount: "Operations", transferState: "External transfer state",
     proofItem: "Item", points: "Points", cash: "Cash", gameCurrency: "In-game currency",
     payout: "Payout", reversal: "Reversal", completed: "Completed", failedStatus: "Failed", cancelled: "Cancelled",
-    noData: "No data.", refreshHint: "Every batch, item, and operation page is fetched. Actions remain disabled if loading is incomplete."
+    noData: "No data.", refreshHint: "Every batch, item, and operation page is fetched. Actions remain disabled if loading is incomplete.",
+    monitoring: "Payout monitoring",
+    pendingOperations: "Stale operations",
+    staleThreshold: "Stale threshold (minutes)",
+    failedOperations: "Failed operations",
+    unknownOperations: "Unknown transfer states",
+    monitoringWarning: "Operations requiring review were found.",
+    auditLog: "Audit log",
+    auditEvent: "Event",
+    auditOutcome: "Outcome",
+    auditTime: "Time",
+    auditTarget: "Target type",
+    auditMetadata: "Safe metadata",
+    noAuditLogs: "There are no audit records to display."
   }
 } as const;
 
@@ -144,6 +190,8 @@ export default function AdminPayoutsPanel() {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [items, setItems] = useState<PayoutItem[]>([]);
   const [operations, setOperations] = useState<Operation[]>([]);
+  const [monitoring, setMonitoring] = useState<Monitoring | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [allLoaded, setAllLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -173,6 +221,8 @@ export default function AdminPayoutsPanel() {
     });
     if (!response.ok) throw new Error("READ_FAILED");
     const payload = await response.json() as Payload;
+    setMonitoring(payload.monitoring);
+    setAuditLogs(payload.auditLogs);
     const result = payload[kind];
     if (!validPage<T>(result, page)) throw new Error("INVALID_PAGE");
     return result;
@@ -213,6 +263,7 @@ export default function AdminPayoutsPanel() {
       setBatches(b); setItems(i); setOperations(o); setAllLoaded(true);
     } catch (caught) {
       setBatches([]); setItems([]); setOperations([]); setAllLoaded(false);
+      setMonitoring(null); setAuditLogs([]);
       setError(caught instanceof Error && caught.message === "PAGINATION_CHANGED" ? t.paginationChanged : t.loadError);
     } finally {
       setLoading(false);
@@ -413,6 +464,86 @@ export default function AdminPayoutsPanel() {
               {operationAction(operation)}
             </article>;
           })}
+      </section>
+
+      <section className={styles.section} aria-labelledby="payout-monitoring-heading">
+        <div className={styles.sectionHeading}>
+          <h2 id="payout-monitoring-heading">{t.monitoring}</h2>
+        </div>
+        {monitoring && (
+          <>
+            {(monitoring.staleProcessingCount > 0 ||
+              monitoring.failedCount > 0 ||
+              monitoring.unknownCount > 0) && (
+              <p className={styles.error} role="status">
+                {t.monitoringWarning}
+              </p>
+            )}
+            <div className={styles.formGrid}>
+              <div className={styles.item}>
+                <strong>{t.pendingOperations}</strong>
+                <p className={styles.sectionDescription}>
+                  {monitoring.staleProcessingCount}
+                </p>
+                <p className={styles.sectionDescription}>
+                  {t.staleThreshold}: {monitoring.staleProcessingThresholdMinutes}
+                </p>
+              </div>
+              <div className={styles.item}>
+                <strong>{t.failedOperations}</strong>
+                <p className={styles.sectionDescription}>
+                  {monitoring.failedCount}
+                </p>
+              </div>
+              <div className={styles.item}>
+                <strong>{t.unknownOperations}</strong>
+                <p className={styles.sectionDescription}>
+                  {monitoring.unknownCount}
+                </p>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className={styles.section} aria-labelledby="payout-audit-heading">
+        <div className={styles.sectionHeading}>
+          <h2 id="payout-audit-heading">{t.auditLog}</h2>
+          <span className={styles.status}>{auditLogs.length}</span>
+        </div>
+        {!auditLogs.length && !loading ? (
+          <p className={styles.empty}>{t.noAuditLogs}</p>
+        ) : auditLogs.length > 0 ? (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>{t.auditEvent}</th>
+                  <th>{t.auditOutcome}</th>
+                  <th>{t.auditTime}</th>
+                  <th>{t.auditTarget}</th>
+                  <th>{t.auditMetadata}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditLogs.map((log, index) => {
+                  const metadataText = Object.entries(log.metadata)
+                    .map(([key, value]) => `${key}: ${String(value)}`)
+                    .join(" · ");
+                  return (
+                    <tr key={`${log.createdAt}-${log.event}-${index}`}>
+                      <td>{log.event}</td>
+                      <td>{log.outcome}</td>
+                      <td>{dateText(log.createdAt, rtl ? "ar" : "en")}</td>
+                      <td>{log.targetType}</td>
+                      <td>{metadataText || "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </section>
     </main>
   );
