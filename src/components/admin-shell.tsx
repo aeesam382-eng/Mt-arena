@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import styles from "./admin-shell.module.css";
 import { getRequestLanguage } from "@/lib/request-language";
 import { uiCopy } from "@/lib/ui-copy";
+import { requireCurrentPlatformOwner } from "@/lib/rewards/payout-authorization";
 
 type AdminSection = "overview" | "tournaments" | "business" | "team";
 type Props = { active: AdminSection; eyebrow: string; title: string; description: string; children: ReactNode };
@@ -14,12 +15,24 @@ const navigation: { href: string; label: string; key: AdminSection }[] = [
 ];
 export async function AdminShell({ active, eyebrow, title, description, children }: Props) {
   const language = await getRequestLanguage();
+  let isPlatformOwner = false;
+  try {
+    await requireCurrentPlatformOwner();
+    isPlatformOwner = true;
+  } catch {
+    // Keep payout navigation hidden when ownership cannot be verified.
+  }
   const t = (key: Parameters<typeof uiCopy>[1]) => uiCopy(language, key);
   return <main className={styles.page}>
     <aside className={styles.sidebar}>
       <Link href="/" className={styles.brand} aria-label={t("adminBackToArena")}><span><strong>MT ARENA</strong><small>{t("adminFooterLabel")}</small></span></Link>
       <div className={styles.ownerLabel}><span /> {t("adminWorkspaceLabel")}</div>
-      <nav className={styles.nav} aria-label={t("adminNavigationLabel")}>{navigation.map(item => <Link key={item.key} href={item.href} className={active === item.key ? styles.activeLink : styles.navLink} aria-current={active === item.key ? "page" : undefined}><span className={styles.navDot} aria-hidden="true" />{t(item.label as Parameters<typeof uiCopy>[1])}</Link>)}</nav>
+      <nav className={styles.nav} aria-label={t("adminNavigationLabel")}>{navigation.map(item => <Link key={item.key} href={item.href} className={active === item.key ? styles.activeLink : styles.navLink} aria-current={active === item.key ? "page" : undefined}><span className={styles.navDot} aria-hidden="true" />{t(item.label as Parameters<typeof uiCopy>[1])}</Link>)}
+        {isPlatformOwner ? <Link href="/admin/payouts" className={styles.navLink}>
+          <span className={styles.navDot} aria-hidden="true" />
+          {language === "ar" ? "إدارة الصرف" : "Payout management"}
+        </Link> : null}
+      </nav>
       <div className={styles.sidebarNote}><strong>{t("adminPreview")}</strong><p>{t("adminNoActions")}</p></div>
       <Link href="/" className={styles.homeLink}>← {t("adminBackToArena")}</Link>
     </aside>
