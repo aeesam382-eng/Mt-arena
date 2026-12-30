@@ -27,10 +27,11 @@ function isIsolatedCiDatabase(): boolean {
 }
 
 test.beforeEach(() => {
-  test.skip(
-    !isIsolatedCiDatabase(),
-    "Payout E2E tests require CI=true and the isolated localhost mt_arena_ci database.",
-  );
+  if (!isIsolatedCiDatabase()) {
+    throw new Error(
+      "PAYOUT_E2E_REFUSED_UNSAFE_DATABASE: tests require CI=true and the isolated localhost mt_arena_ci database.",
+    );
+  }
 });
 
 type Cleanup = () => Promise<void>;
@@ -685,6 +686,268 @@ test.describe("admin payout access", () => {
           } else {
             await ownerContext.close();
           }
+        }
+      }
+    }
+  });
+});
+
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function assertNoPrivatePayoutIdentifiers(value: unknown): void {
+  if (Array.isArray(value)) {
+    for (const entry of value) assertNoPrivatePayoutIdentifiers(entry);
+    return;
+  }
+  if (!isRecord(value)) return;
+  for (const [key, nested] of Object.entries(value)) {
+    expect(key).not.toBe("userId");
+    expect(key).not.toBe("communityId");
+    assertNoPrivatePayoutIdentifiers(nested);
+  }
+}
+
+async function readPayoutResponse(
+  response: { status(): number; json(): Promise<unknown> },
+  expectedStatus: number,
+  expectedError?: string,
+): Promise<Record<string, unknown>> {
+  expect(response.status()).toBe(expectedStatus);
+  const parsed: unknown = await response.json();
+  assertNoPrivatePayoutIdentifiers(parsed);
+  if (!isRecord(parsed)) throw new Error("PAYOUT_E2E_EXPECTED_JSON_OBJECT_RESPONSE");
+  if (expectedError !== undefined) expect(parsed.error).toBe(expectedError);
+  return parsed;
+}
+
+async function postPayout(
+  page: Page,
+  path: string,
+  data: Record<string, unknown>,
+) {
+  return page.request.post(path, {
+    data,
+    headers: {
+      "content-type": "application/json",
+      origin: new URL(BASE_URL).origin,
+      "sec-fetch-site": "same-origin",
+      "x-mt-arena-csrf": "1",
+    },
+  });
+}
+
+test.describe("platform owner payout lifecycle", () => {
+  test("completes a marked external payout through the real owner APIs", async ({ browser }) => {
+    const existingOwner = await prisma.platformOwner.findUnique({
+      where: { singleton: true },
+      select: { userId: true },
+    });
+    if (!existingOwner) {
+      throw new Error("PAYOUT_E2E_REQUIRES_AN_EXISTING_PLATFORM_OWNER: refusing to create a temporary owner referenced by immutable payout records.");
+    }
+    const community = await prisma.community.findFirst({
+      where: { isEnabled: true },
+      select: { id: true },
+    });
+    if (!community) throw new Error("PAYOUT_E2E_REQUIRES_AN_ENABLED_COMMUNITY_FIXTURE");
+
+    const ownerContext = await browser.newContext();
+    const nonOwnerContext = await browser.newContext();
+    let owner: OwnerFixture | undefined;
+    let nonOwner: IdentityFixture | undefined;
+    let batchId: string | undefined;
+    let itemId: string | undefined;
+    let operationId: string | undefined;
+    const marker = `MT_ARENA_E2E_PAYOUT_${randomUUID()}`;
+
+    try {
+      owner = await createExistingOwnerSession(ownerContext, existingOwner.userId);
+      nonOwner = await createIdentity(nonOwnerContext, { withAdminAccess: true });
+
+      const batch = await prisma.rewardPayoutBatch.create({
+        data: {
+          batchKey: `${marker}:BATCH`,
+          status: "PREPARED",
+          preparedById: existingOwner.userId,
+          assetType: "CASH",
+        },
+        select: { id: true },
+      });
+      batchId = batch.id;
+
+      const item = await prisma.rewardPayoutItem.create({
+        data: {
+          batchId: batch.id,
+          userId: existingOwner.userId,
+          communityId: community.id,
+          assetType: "CASH",
+          currencyCode: "USD",
+          gameCurrencyName: null,
+          amount: "1.0000",
+          status: "PREPARED",
+          idempotencyKey: `${marker}:ITEM`,
+          preparedById: existingOwner.userId,
+          metadata: { testOnly: true, testMarker: marker },
+        },
+        select: { id: true },
+      });
+      itemId = item.id;
+
+      const approvePath = `/api/admin/rewards/batches/${batch.id}/approve`;
+      const deniedApproval = await postPayout(nonOwner.page, approvePath, {});
+      await readPayoutResponse(deniedApproval, 403, "PAYOUT_EXECUTOR_NOT_CURRENT_OWNER");
+
+      const approval = await postPayout(owner.page, approvePath, {});
+      const approvalBody = await readPayoutResponse(approval, 200);
+      expect(approvalBody).toHaveProperty("batch");
+      const approvedBatch = await prisma.rewardPayoutBatch.findUnique({
+        where: { id: batch.id }, select: { status: true },
+      });
+      const approvedItem = await prisma.rewardPayoutItem.findUnique({
+        where: { id: item.id }, select: { status: true },
+      });
+      expect(approvedBatch?.status).toBe("APPROVED");
+      expect(approvedItem?.status).toBe("APPROVED");
+
+      const repeatedApproval = await postPayout(owner.page, approvePath, {});
+      await readPayoutResponse(repeatedApproval, 409, "PAYOUT_BATCH_NOT_PREPARED");
+
+      const executePath = `/api/admin/rewards/batches/${batch.id}/execute`;
+      const executeBody = {
+        idempotencyKey: `${marker}:EXECUTION`,
+        reason: `${marker}: external payout E2E test`,
+      };
+      const deniedExecution = await postPayout(nonOwner.page, executePath, executeBody);
+      await readPayoutResponse(deniedExecution, 403, "PAYOUT_EXECUTOR_NOT_CURRENT_OWNER");
+
+      const execution = await postPayout(owner.page, executePath, executeBody);
+      const executionBody = await readPayoutResponse(execution, 200);
+      if (!isRecord(executionBody.operation) || typeof executionBody.operation.id !== "string") {
+        throw new Error("PAYOUT_E2E_EXECUTION_DID_NOT_RETURN_AN_OPERATION");
+      }
+      operationId = executionBody.operation.id;
+
+      const processingBatch = await prisma.rewardPayoutBatch.findUnique({
+        where: { id: batch.id }, select: { status: true },
+      });
+      const processingItem = await prisma.rewardPayoutItem.findUnique({
+        where: { id: item.id }, select: { status: true },
+      });
+      const processingOperation = await prisma.rewardPayoutOperation.findUnique({
+        where: { id: operationId }, select: { status: true, externalTransferState: true },
+      });
+      expect(processingBatch?.status).toBe("PROCESSING");
+      expect(processingItem?.status).toBe("PROCESSING");
+      expect(processingOperation?.status).toBe("PROCESSING");
+      expect(processingOperation?.externalTransferState).toBe("NOT_STARTED");
+
+      const transferPath = `/api/admin/rewards/operations/${operationId}/external-transfer-started`;
+      const deniedTransfer = await postPayout(nonOwner.page, transferPath, {});
+      await readPayoutResponse(deniedTransfer, 403, "PAYOUT_EXECUTOR_NOT_CURRENT_OWNER");
+      const transfer = await postPayout(owner.page, transferPath, {});
+      const transferBody = await readPayoutResponse(transfer, 200);
+      expect(transferBody).toHaveProperty("operation");
+
+      const startedOperation = await prisma.rewardPayoutOperation.findUnique({
+        where: { id: operationId }, select: { status: true, externalTransferState: true },
+      });
+      expect(startedOperation?.status).toBe("PROCESSING");
+      expect(startedOperation?.externalTransferState).toBe("STARTED");
+
+      const completePath = `/api/admin/rewards/operations/${operationId}/complete`;
+      const proof = {
+        payoutItemId: item.id,
+        proofKind: "PAYOUT",
+        provider: "MT_ARENA_E2E_TEST",
+        assetType: "CASH",
+        currencyCode: "USD",
+        gameCurrencyName: null,
+        externalReference: `${marker}:EXTERNAL_TRANSFER`,
+        evidenceReference: `${marker}:VERIFIED_EVIDENCE`,
+        amount: "1.0000",
+      };
+      const deniedCompletion = await postPayout(nonOwner.page, completePath, { proofs: [proof] });
+      await readPayoutResponse(deniedCompletion, 403, "PAYOUT_EXECUTOR_NOT_CURRENT_OWNER");
+
+      const missingProof = await postPayout(owner.page, completePath, { proofs: [] });
+      await readPayoutResponse(missingProof, 409, "MISSING_REQUIRED_PAYOUT_PROOF");
+      const stillProcessing = await prisma.rewardPayoutOperation.findUnique({
+        where: { id: operationId }, select: { status: true, externalTransferState: true },
+      });
+      expect(stillProcessing?.status).toBe("PROCESSING");
+      expect(stillProcessing?.externalTransferState).toBe("STARTED");
+      expect(await prisma.rewardPayoutProof.count({ where: { operationId } })).toBe(0);
+      expect(await prisma.rewardLedger.count({ where: { payoutOperationId: operationId } })).toBe(0);
+
+      const completion = await postPayout(owner.page, completePath, { proofs: [proof] });
+      const completionBody = await readPayoutResponse(completion, 200);
+      expect(completionBody).toHaveProperty("operation");
+
+      const paidBatch = await prisma.rewardPayoutBatch.findUnique({
+        where: { id: batch.id }, select: { status: true },
+      });
+      const paidItem = await prisma.rewardPayoutItem.findUnique({
+        where: { id: item.id }, select: { status: true, paidAt: true },
+      });
+      const completedOperation = await prisma.rewardPayoutOperation.findUnique({
+        where: { id: operationId },
+        select: { status: true, externalTransferState: true, completedAt: true, completedByUserId: true },
+      });
+      expect(paidBatch?.status).toBe("PAID");
+      expect(paidItem?.status).toBe("PAID");
+      expect(paidItem?.paidAt instanceof Date).toBe(true);
+      expect(completedOperation?.status).toBe("COMPLETED");
+      expect(completedOperation?.externalTransferState).toBe("COMPLETED");
+      expect(completedOperation?.completedAt instanceof Date).toBe(true);
+      expect(completedOperation?.completedByUserId === existingOwner.userId).toBe(true);
+
+      const storedProofs = await prisma.rewardPayoutProof.findMany({
+        where: { operationId },
+        select: {
+          proofKind: true,
+          provider: true,
+          externalReference: true,
+          evidenceReference: true,
+          verifiedByUserId: true,
+        },
+      });
+      expect(storedProofs.length).toBe(1);
+      expect(storedProofs[0]?.proofKind).toBe("PAYOUT");
+      expect(storedProofs[0]?.provider).toBe("MT_ARENA_E2E_TEST");
+      expect(storedProofs[0]?.externalReference === proof.externalReference).toBe(true);
+      expect(storedProofs[0]?.evidenceReference === proof.evidenceReference).toBe(true);
+      expect(storedProofs[0]?.verifiedByUserId === existingOwner.userId).toBe(true);
+      expect(await prisma.rewardLedger.count({
+        where: { payoutOperationId: operationId, rewardPayoutItemId: item.id },
+      })).toBe(1);
+
+      const repeatedCompletion = await postPayout(owner.page, completePath, { proofs: [proof] });
+      await readPayoutResponse(repeatedCompletion, 409, "PAYOUT_OPERATION_NOT_PROCESSING");
+      expect(await prisma.rewardPayoutProof.count({ where: { operationId } })).toBe(1);
+      expect(await prisma.rewardLedger.count({ where: { payoutOperationId: operationId } })).toBe(1);
+    } finally {
+      try {
+        if (batchId) {
+          const existingOperation = await prisma.rewardPayoutOperation.findFirst({
+            where: { batchId }, select: { id: true },
+          });
+          if (!existingOperation) {
+            if (itemId) {
+              await prisma.rewardPayoutItem.deleteMany({ where: { id: itemId, batchId } });
+            }
+            await prisma.rewardPayoutBatch.deleteMany({ where: { id: batchId } });
+          }
+        }
+      } finally {
+        try {
+          if (nonOwner) await nonOwner.cleanup();
+          else await nonOwnerContext.close();
+        } finally {
+          if (owner) await owner.cleanup();
+          else await ownerContext.close();
         }
       }
     }
