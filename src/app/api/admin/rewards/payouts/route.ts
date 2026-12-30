@@ -337,8 +337,6 @@ export async function GET(request: Request) {
     const responseItems = items.map((item) => ({
       id: item.id,
       batchId: item.batchId,
-      userId: item.userId,
-      communityId: item.communityId,
       assetType: item.assetType,
       currencyCode: item.currencyCode,
       gameCurrencyName: item.gameCurrencyName,
