@@ -1,0 +1,456 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+
+const prisma = new PrismaClient();
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
+const PAYOUT_API = "/api/admin/rewards/payouts";
+const OWNER_FIXTURE_ERROR =
+  "PAYOUT_E2E_REQUIRES_AN_UNCONFIGURED_PLATFORM_OWNER_FIXTURE";
+
+function isIsolatedCiDatabase(): boolean {
+  if (process.env.CI !== "true") return false;
+  const raw = process.env.DATABASE_URL;
+  if (!raw) return false;
+
+  try {
+    const url = new URL(raw);
+    const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
+    return (
+      ["localhost", "127.0.0.1", "::1"].includes(hostname) &&
+      database === "mt_arena_ci"
+    );
+  } catch {
+    return false;
+  }
+}
+
+test.beforeEach(() => {
+  test.skip(
+    !isIsolatedCiDatabase(),
+    "Payout E2E tests require CI=true and the isolated localhost mt_arena_ci database.",
+  );
+});
+
+type Cleanup = () => Promise<void>;
+
+type IdentityFixture = {
+  userId: string;
+  sessionToken: string;
+  context: BrowserContext;
+  page: Page;
+  cleanup: Cleanup;
+};
+
+async function createIdentity(
+  context: BrowserContext,
+  options: { withAdminAccess: boolean },
+): Promise<IdentityFixture> {
+  const created: {
+    userId?: string;
+    sessionId?: string;
+    communityMemberId?: string;
+    teamMemberId?: string;
+    teamMemberRoleCreated?: boolean;
+    rolePermissionCreated?: boolean;
+    roleCreated?: boolean;
+    permissionCreated?: boolean;
+    roleId?: string;
+    permissionId?: string;
+  } = {};
+
+  const email = `payout-e2e-${randomUUID()}@example.invalid`;
+  const sessionToken = randomBytes(32).toString("hex");
+
+  try {
+    const user = await prisma.user.create({
+      data: {
+        email,
+        displayName: "Payout E2E Fixture",
+        status: "ACTIVE",
+        emailVerifiedAt: new Date(),
+      },
+      select: { id: true },
+    });
+    created.userId = user.id;
+
+    const community = await prisma.community.findFirst({
+      where: { isEnabled: true },
+      select: { id: true },
+    });
+    if (!community) {
+      throw new Error("PAYOUT_E2E_REQUIRES_AN_ENABLED_COMMUNITY_FIXTURE");
+    }
+
+    const membership = await prisma.communityMember.create({
+      data: {
+        userId: user.id,
+        communityId: community.id,
+        role: "MEMBER",
+        status: "ACTIVE",
+      },
+      select: { id: true },
+    });
+    created.communityMemberId = membership.id;
+
+    if (options.withAdminAccess) {
+      let role = await prisma.role.findUnique({ where: { key: "ADMIN" } });
+      if (!role) {
+        role = await prisma.role.create({
+          data: {
+            key: "ADMIN",
+            name: "E2E Admin",
+            isSystem: false,
+          },
+        });
+        created.roleCreated = true;
+      }
+      created.roleId = role.id;
+
+      let permission = await prisma.permission.findUnique({
+        where: { key: "admin.access" },
+      });
+      if (!permission) {
+        permission = await prisma.permission.create({
+          data: { key: "admin.access", description: "E2E admin access" },
+        });
+        created.permissionCreated = true;
+      }
+      created.permissionId = permission.id;
+
+      const existingRolePermission = await prisma.rolePermission.findUnique({
+        where: {
+          roleId_permissionId: {
+            roleId: role.id,
+            permissionId: permission.id,
+          },
+        },
+      });
+      if (!existingRolePermission) {
+        await prisma.rolePermission.create({
+          data: { roleId: role.id, permissionId: permission.id },
+        });
+        created.rolePermissionCreated = true;
+      }
+
+      const teamMember = await prisma.teamMember.create({
+        data: { userId: user.id, isActive: true },
+        select: { id: true },
+      });
+      created.teamMemberId = teamMember.id;
+
+      await prisma.teamMemberRole.create({
+        data: { teamMemberId: teamMember.id, roleId: role.id },
+      });
+      created.teamMemberRoleCreated = true;
+    }
+
+    const session = await prisma.session.create({
+      data: {
+        userId: user.id,
+        tokenHash: createHash("sha256").update(sessionToken).digest("hex"),
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+      select: { id: true },
+    });
+    created.sessionId = session.id;
+
+    await context.addCookies([
+      {
+        name: "mtarena_session",
+        value: sessionToken,
+        url: BASE_URL,
+        httpOnly: true,
+        sameSite: "Lax",
+        secure: BASE_URL.startsWith("https://"),
+      },
+    ]);
+
+    const page = await context.newPage();
+
+    const cleanup = async () => {
+      if (created.sessionId) {
+        await prisma.session.deleteMany({ where: { id: created.sessionId } });
+      }
+      if (created.teamMemberId) {
+        if (created.teamMemberRoleCreated && created.roleId) {
+          await prisma.teamMemberRole.deleteMany({
+            where: {
+              teamMemberId: created.teamMemberId,
+              roleId: created.roleId,
+            },
+          });
+        }
+        await prisma.teamMember.deleteMany({
+          where: { id: created.teamMemberId },
+        });
+      }
+      if (created.communityMemberId) {
+        await prisma.communityMember.deleteMany({
+          where: { id: created.communityMemberId },
+        });
+      }
+      if (created.userId) {
+        await prisma.user.deleteMany({ where: { id: created.userId } });
+      }
+      if (created.rolePermissionCreated && created.roleId && created.permissionId) {
+        await prisma.rolePermission.deleteMany({
+          where: {
+            roleId: created.roleId,
+            permissionId: created.permissionId,
+          },
+        });
+      }
+      if (created.permissionCreated && created.permissionId) {
+        await prisma.permission.deleteMany({
+          where: { id: created.permissionId },
+        });
+      }
+      if (created.roleCreated && created.roleId) {
+        await prisma.role.deleteMany({ where: { id: created.roleId } });
+      }
+      await context.clearCookies();
+      await context.close();
+    };
+
+    return { userId: user.id, sessionToken, context, page, cleanup };
+  } catch (error) {
+    if (created.sessionId) {
+      await prisma.session.deleteMany({ where: { id: created.sessionId } });
+    }
+    if (created.teamMemberId) {
+      if (created.teamMemberRoleCreated && created.roleId) {
+        await prisma.teamMemberRole.deleteMany({
+          where: { teamMemberId: created.teamMemberId, roleId: created.roleId },
+        });
+      }
+      await prisma.teamMember.deleteMany({ where: { id: created.teamMemberId } });
+    }
+    if (created.communityMemberId) {
+      await prisma.communityMember.deleteMany({
+        where: { id: created.communityMemberId },
+      });
+    }
+    if (created.userId) {
+      await prisma.user.deleteMany({ where: { id: created.userId } });
+    }
+    if (created.rolePermissionCreated && created.roleId && created.permissionId) {
+      await prisma.rolePermission.deleteMany({
+        where: {
+          roleId: created.roleId,
+          permissionId: created.permissionId,
+        },
+      });
+    }
+    if (created.permissionCreated && created.permissionId) {
+      await prisma.permission.deleteMany({ where: { id: created.permissionId } });
+    }
+    if (created.roleCreated && created.roleId) {
+      await prisma.role.deleteMany({ where: { id: created.roleId } });
+    }
+    throw error;
+  }
+}
+
+type OwnerFixture = {
+  identity: IdentityFixture;
+  auditId: string;
+  cleanup: Cleanup;
+};
+
+async function createTemporaryOwner(context: BrowserContext): Promise<OwnerFixture> {
+  const existingOwner = await prisma.platformOwner.findUnique({
+    where: { singleton: true },
+    select: { singleton: true },
+  });
+  if (existingOwner) {
+    throw new Error(OWNER_FIXTURE_ERROR);
+  }
+
+  const identity = await createIdentity(context, { withAdminAccess: false });
+  const auditId = randomUUID();
+  let ownerCreated = false;
+  let auditCreated = false;
+
+  try {
+    await prisma.platformOwner.create({
+      data: { singleton: true, userId: identity.userId },
+    });
+    ownerCreated = true;
+
+    await prisma.platformOwnerAudit.create({
+      data: {
+        id: auditId,
+        action: "E2E_TEMPORARY_OWNER_ASSIGNED",
+        newOwnerUserId: identity.userId,
+        reason: "Isolated payout E2E fixture",
+        sourceReference: "tests/e2e/admin-payouts.spec.ts",
+      },
+    });
+    auditCreated = true;
+
+    return {
+      identity,
+      auditId,
+      cleanup: async () => {
+        if (auditCreated) {
+          await prisma.platformOwnerAudit.deleteMany({ where: { id: auditId } });
+        }
+        if (ownerCreated) {
+          await prisma.platformOwner.deleteMany({
+            where: { singleton: true, userId: identity.userId },
+          });
+        }
+        await identity.cleanup();
+      },
+    };
+  } catch (error) {
+    if (auditCreated) {
+      await prisma.platformOwnerAudit.deleteMany({ where: { id: auditId } });
+    }
+    if (ownerCreated) {
+      await prisma.platformOwner.deleteMany({
+        where: { singleton: true, userId: identity.userId },
+      });
+    }
+    await identity.cleanup();
+    throw error;
+  }
+}
+
+async function expectNoPayoutCollections(response: {
+  status(): number;
+  json(): Promise<unknown>;
+}) {
+  const body = (await response.json()) as Record<string, unknown>;
+  expect(body).not.toHaveProperty("batches");
+  expect(body).not.toHaveProperty("items");
+  expect(body).not.toHaveProperty("operations");
+}
+
+async function expectPaginationCollection(value: unknown) {
+  expect(value).toEqual(
+    expect.objectContaining({
+      data: expect.any(Array),
+      pagination: expect.objectContaining({
+        page: expect.any(Number),
+        limit: expect.any(Number),
+        total: expect.any(Number),
+        totalPages: expect.any(Number),
+      }),
+    }),
+  );
+}
+
+test.describe("admin payout access", () => {
+  test("unauthenticated visitors receive 404 for the page and 401 for the API", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      const pageResponse = await page.goto("/admin/payouts");
+      expect(pageResponse?.status()).toBe(404);
+
+      const apiResponse = await page.request.get(PAYOUT_API);
+      expect(apiResponse.status()).toBe(401);
+      await expectNoPayoutCollections(apiResponse);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("an admin who is not the platform owner cannot access payouts", async ({
+    browser,
+  }) => {
+    const ownerContext = await browser.newContext();
+    const adminContext = await browser.newContext();
+    let owner: OwnerFixture | undefined;
+    let admin: IdentityFixture | undefined;
+
+    try {
+      owner = await createTemporaryOwner(ownerContext);
+      admin = await createIdentity(adminContext, { withAdminAccess: true });
+
+      const adminHome = await admin.page.goto("/admin");
+      expect(adminHome?.status()).toBe(200);
+      await expect(admin.page.locator('a[href="/admin/payouts"]')).toHaveCount(0);
+
+      const pageResponse = await admin.page.goto("/admin/payouts");
+      expect(pageResponse?.status()).toBe(404);
+
+      const apiResponse = await admin.page.request.get(PAYOUT_API);
+      expect(apiResponse.status()).toBe(403);
+      const body = (await apiResponse.json()) as Record<string, unknown>;
+      expect(body.code).toBe("NOT_PLATFORM_OWNER");
+      expect(body).not.toHaveProperty("batches");
+      expect(body).not.toHaveProperty("items");
+      expect(body).not.toHaveProperty("operations");
+    } finally {
+      if (admin) await admin.cleanup();
+      if (owner) await owner.cleanup();
+      else await ownerContext.close();
+      if (!admin) await adminContext.close();
+    }
+  });
+
+  test("the platform owner sees the payout page in Arabic and English and only GET is used", async ({
+    browser,
+  }) => {
+    const ownerContext = await browser.newContext();
+    let owner: OwnerFixture | undefined;
+    const nonGetRequests: string[] = [];
+
+    try {
+      owner = await createTemporaryOwner(ownerContext);
+      await owner.page.route("**/api/admin/rewards/**", async (route) => {
+        const request = route.request();
+        if (request.method() !== "GET") {
+          nonGetRequests.push(request.method());
+          await route.abort();
+          return;
+        }
+        await route.continue();
+      });
+
+      for (const language of ["ar", "en"] as const) {
+        await owner.context.addCookies([
+          {
+            name: "mtarena_language",
+            value: language,
+            url: BASE_URL,
+          },
+        ]);
+
+        const response = await owner.page.goto("/admin/payouts");
+        expect(response?.status()).toBe(200);
+
+        const html = await owner.page.locator("html").getAttribute("dir");
+        expect(html).toBe(language === "ar" ? "rtl" : "ltr");
+        await expect(owner.page.locator('a[href="/admin/payouts"]')).toBeVisible();
+
+        const apiResponse = await owner.page.evaluate(async (url) => {
+          const response = await fetch(url, { method: "GET" });
+          return {
+            status: response.status,
+            body: (await response.json()) as Record<string, unknown>,
+          };
+        }, PAYOUT_API);
+        expect(apiResponse.status).toBe(200);
+        await expectPaginationCollection(apiResponse.body.batches);
+        await expectPaginationCollection(apiResponse.body.items);
+        await expectPaginationCollection(apiResponse.body.operations);
+      }
+
+      expect(nonGetRequests).toEqual([]);
+    } finally {
+      if (owner) await owner.cleanup();
+      else await ownerContext.close();
+    }
+  });
+});
+
+test.afterAll(async () => {
+  await prisma.$disconnect();
+});
