@@ -448,7 +448,7 @@ test.describe("admin payout access", () => {
       const apiResponse = await admin.page.request.get(PAYOUT_API);
       expect(apiResponse.status()).toBe(403);
       const body = (await apiResponse.json()) as Record<string, unknown>;
-      expect(body.code).toBe("NOT_PLATFORM_OWNER");
+      expect(body.error).toBe("NOT_PLATFORM_OWNER");
       expect(body).not.toHaveProperty("batches");
       expect(body).not.toHaveProperty("items");
       expect(body).not.toHaveProperty("operations");
@@ -465,10 +465,31 @@ test.describe("admin payout access", () => {
   }) => {
     const ownerContext = await browser.newContext();
     let owner: OwnerFixture | undefined;
+    let originalLanguage: string | undefined;
     const nonGetRequests: string[] = [];
 
     try {
       owner = await createTemporaryOwner(ownerContext);
+
+      const ownerRecord = await prisma.platformOwner.findUnique({
+        where: { singleton: true },
+        select: {
+          user: {
+            select: { preferredLanguage: true },
+          },
+        },
+      });
+      originalLanguage = ownerRecord?.user.preferredLanguage;
+
+      if (
+        typeof originalLanguage !== "string" ||
+        originalLanguage.length === 0
+      ) {
+        throw new Error(
+          "PAYOUT_E2E_COULD_NOT_READ_ORIGINAL_OWNER_LANGUAGE",
+        );
+      }
+
       await owner.page.route("**/api/admin/rewards/**", async (route: Route) => {
         const request = route.request();
         if (request.method() !== "GET") {
@@ -480,13 +501,14 @@ test.describe("admin payout access", () => {
       });
 
       for (const language of ["ar", "en"] as const) {
-        await owner.context.addCookies([
-          {
-            name: "mtarena_language",
-            value: language,
-            url: BASE_URL,
-          },
-        ]);
+        const languageResponse = await owner.page.request.patch(
+          "/api/account/language",
+          { data: { language } },
+        );
+        expect(languageResponse.status()).toBe(200);
+        const languageBody =
+          (await languageResponse.json()) as Record<string, unknown>;
+        expect(languageBody.status).toBe("LANGUAGE_SAVED");
 
         const response = await owner.page.goto("/admin/payouts");
         expect(response?.status()).toBe(200);
@@ -510,8 +532,36 @@ test.describe("admin payout access", () => {
 
       expect(nonGetRequests).toEqual([]);
     } finally {
-      if (owner) await owner.cleanup();
-      else await ownerContext.close();
+      try {
+        if (owner && originalLanguage !== undefined) {
+          const restoreResponse = await owner.page.request.patch(
+            "/api/account/language",
+            { data: { language: originalLanguage } },
+          );
+          expect(restoreResponse.status()).toBe(200);
+          const restoreBody =
+            (await restoreResponse.json()) as Record<string, unknown>;
+          expect(restoreBody.status).toBe("LANGUAGE_SAVED");
+
+          const restoredOwner = await prisma.platformOwner.findUnique({
+            where: { singleton: true },
+            select: {
+              user: {
+                select: { preferredLanguage: true },
+              },
+            },
+          });
+          expect(restoredOwner?.user.preferredLanguage).toBe(
+            originalLanguage,
+          );
+        }
+      } finally {
+        if (owner) {
+          await owner.cleanup();
+        } else {
+          await ownerContext.close();
+        }
+      }
     }
   });
 });
