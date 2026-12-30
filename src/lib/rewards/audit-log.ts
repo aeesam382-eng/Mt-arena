@@ -32,6 +32,7 @@ type PayoutOperationStatus =
   | "CANCELLED";
 
 type PayoutBatchStatus =
+  | "PREPARED"
   | "APPROVED"
   | "PROCESSING"
   | "PAID"
