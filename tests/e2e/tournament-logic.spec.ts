@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { canRegisterForTournament, getTournamentRegistrationState, isTournamentRosterComplete, type TournamentRegistrationInput } from "../../src/lib/tournaments";
+import { canRegisterForTournament, getTournamentRegistrationState, isTournamentRosterComplete, type TournamentRegistrationInput } from "../../src/lib/tournaments/registration-service";
 
 const now = new Date("2026-12-28T12:00:00.000Z");
 function tournament(overrides: Partial<TournamentRegistrationInput> = {}): TournamentRegistrationInput {

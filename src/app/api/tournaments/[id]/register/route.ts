@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
-import { canRegisterForTournament, getTournamentRegistrationState } from "@/lib/tournaments";
+import { canRegisterForTournament, getTournamentRegistrationState } from "@/lib/tournaments/registration-service";
 export const dynamic = "force-dynamic";
 export async function POST(_: Request,{params}:{params:{id:string}}){
  const user=await getCurrentUser(); if(!user)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});

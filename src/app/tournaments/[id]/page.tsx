@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth-session";
 import { getRequestLanguage } from "@/lib/request-language";
 import { prisma } from "@/lib/prisma";
-import { getTournamentRegistrationState } from "@/lib/tournaments";
+import { getTournamentRegistrationState } from "@/lib/tournaments/registration-service";
 
 export const dynamic = "force-dynamic";
 
