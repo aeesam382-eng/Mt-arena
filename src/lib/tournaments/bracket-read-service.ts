@@ -291,3 +291,319 @@ export async function readTournamentBracket(
     rounds: Array.from(roundsMap.values()),
   };
 }
+
+type AdminBracketParticipantSlot =
+  | {
+      kind: "ENTRY";
+      participant: {
+        entryId: string;
+        seed: number;
+        displayName: string;
+      };
+    }
+  | { kind: "BYE" | "TBD" };
+
+type AdminBracketResultView = {
+  resultId: string;
+  status: "PROPOSED" | "APPROVED";
+  winnerEntryId: string;
+  winnerDisplayName: string;
+  resolutionType: "NORMAL" | "WALKOVER" | "DISQUALIFICATION";
+  resolutionReason: string | null;
+  entryAPoints: number | null;
+  entryBPoints: number | null;
+  submittedAt: Date;
+  decidedAt: Date | null;
+};
+
+export async function readTournamentBracketForAdmin(
+  tournamentId: string,
+  actorId: string,
+) {
+  const normalizedTournamentId = tournamentId.trim();
+  const normalizedActorId = actorId.trim();
+
+  if (!normalizedTournamentId || !normalizedActorId) {
+    return null;
+  }
+
+  // Authorize before reading any administrative tournament data.
+  // Platform ownership is an explicit bypass; otherwise the actor needs
+  // the dedicated tournament-results permission.
+  let authorized = false;
+  try {
+    const platformOwner = await prisma.platformOwner.findUnique({
+      where: { singleton: true },
+      select: { userId: true },
+    });
+
+    authorized =
+      platformOwner?.userId === normalizedActorId ||
+      await (async () => {
+        const { hasAdminPermission } = await import("@/lib/admin-authorization");
+        return hasAdminPermission(
+          normalizedActorId,
+          "tournaments.results.manage",
+        );
+      })();
+  } catch {
+    return null;
+  }
+
+  if (!authorized) {
+    return null;
+  }
+
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: normalizedTournamentId },
+    select: {
+      id: true,
+      champion: {
+        select: {
+          winnerEntryId: true,
+          confirmedAt: true,
+          winnerEntry: {
+            select: {
+              teamName: true,
+              members: {
+                where: { status: "ACCEPTED" },
+                orderBy: { createdAt: "asc" },
+                select: {
+                  user: { select: { displayName: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      brackets: {
+        where: { status: "ACTIVE" },
+        take: 1,
+        select: {
+          formatSnapshot: true,
+          seedingSnapshot: true,
+          matches: {
+            orderBy: [
+              { roundNumber: "asc" },
+              { matchNumber: "asc" },
+            ],
+            select: {
+              id: true,
+              roundNumber: true,
+              matchNumber: true,
+              status: true,
+              entryAId: true,
+              entryBId: true,
+              winnerEntryId: true,
+              startedAt: true,
+              completedAt: true,
+              nextMatchId: true,
+              nextSlot: true,
+              entryA: {
+                select: {
+                  teamName: true,
+                  members: {
+                    where: { status: "ACCEPTED" },
+                    orderBy: { createdAt: "asc" },
+                    select: {
+                      user: { select: { displayName: true } },
+                    },
+                  },
+                },
+              },
+              entryB: {
+                select: {
+                  teamName: true,
+                  members: {
+                    where: { status: "ACCEPTED" },
+                    orderBy: { createdAt: "asc" },
+                    select: {
+                      user: { select: { displayName: true } },
+                    },
+                  },
+                },
+              },
+              results: {
+                where: {
+                  status: { in: ["PROPOSED", "APPROVED"] },
+                },
+                orderBy: { createdAt: "desc" },
+                select: {
+                  id: true,
+                  status: true,
+                  resolutionType: true,
+                  resolutionReason: true,
+                  winnerEntryId: true,
+                  entryAPoints: true,
+                  entryBPoints: true,
+                  submittedAt: true,
+                  decidedAt: true,
+                  activeApprovalKey: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const bracket = tournament?.brackets[0];
+  if (!tournament || !bracket) {
+    return null;
+  }
+
+  const seeds = createSeedMap(bracket.seedingSnapshot);
+  const roundsMap = new Map<number, {
+    roundNumber: number;
+    matches: Array<{
+      id: string;
+      roundNumber: number;
+      matchNumber: number;
+      status: string;
+      slotA: AdminBracketParticipantSlot;
+      slotB: AdminBracketParticipantSlot;
+      winnerEntryId: string | null;
+      winnerDisplayName: string | null;
+      startedAt: Date | null;
+      completedAt: Date | null;
+      nextMatchId: string | null;
+      nextSlot: number | null;
+      proposedResult: AdminBracketResultView | null;
+      approvedResult: AdminBracketResultView | null;
+    }>;
+  }>();
+
+  for (const match of bracket.matches) {
+    let round = roundsMap.get(match.roundNumber);
+    if (!round) {
+      round = { roundNumber: match.roundNumber, matches: [] };
+      roundsMap.set(match.roundNumber, round);
+    }
+
+    const missingKind = match.status === "BYE" ? "BYE" : "TBD";
+    const createAdminSlot = (
+      entryId: string | null,
+      entry: EntrySnapshot | null,
+    ): AdminBracketParticipantSlot => {
+      if (entryId === null) {
+        return { kind: missingKind };
+      }
+      if (!entry) {
+        throw new Error("TOURNAMENT_BRACKET_ENTRY_DATA_INVALID");
+      }
+
+      const seed = seeds.get(entryId);
+      if (seed === undefined) {
+        throw new Error("TOURNAMENT_BRACKET_SEED_DATA_INVALID");
+      }
+
+      return {
+        kind: "ENTRY",
+        participant: {
+          entryId,
+          seed,
+          displayName: getParticipantDisplayName(
+            entry,
+            bracket.formatSnapshot,
+            "en",
+          ),
+        },
+      };
+    };
+
+    const slotA = createAdminSlot(match.entryAId, match.entryA);
+    const slotB = createAdminSlot(match.entryBId, match.entryB);
+    const winnerEntry =
+      match.winnerEntryId === match.entryAId && match.entryAId !== null
+        ? match.entryA
+        : match.winnerEntryId === match.entryBId && match.entryBId !== null
+          ? match.entryB
+          : null;
+    const validWinnerEntryId =
+      winnerEntry === null ? null : match.winnerEntryId;
+
+    const mapResult = (
+      result: (typeof match.results)[number] | undefined,
+    ): AdminBracketResultView | null => {
+      if (!result) return null;
+      const winnerParticipant =
+        result.winnerEntryId === match.entryAId && match.entryA
+          ? match.entryA
+          : result.winnerEntryId === match.entryBId && match.entryB
+            ? match.entryB
+            : null;
+      if (!winnerParticipant) return null;
+
+      return {
+        resultId: result.id,
+        status: result.status,
+        winnerEntryId: result.winnerEntryId,
+        winnerDisplayName: getParticipantDisplayName(
+          winnerParticipant,
+          bracket.formatSnapshot,
+          "en",
+        ),
+        resolutionType: result.resolutionType,
+        resolutionReason: result.resolutionReason,
+        entryAPoints: result.entryAPoints,
+        entryBPoints: result.entryBPoints,
+        submittedAt: result.submittedAt,
+        decidedAt: result.decidedAt,
+      };
+    };
+
+    const proposedResult = mapResult(
+      match.results.find((result) => result.status === "PROPOSED"),
+    );
+    const approvedResult = mapResult(
+      match.results.find(
+        (result) =>
+          result.status === "APPROVED" &&
+          result.activeApprovalKey === "ACTIVE",
+      ),
+    );
+
+    round.matches.push({
+      id: match.id,
+      roundNumber: match.roundNumber,
+      matchNumber: match.matchNumber,
+      status: match.status,
+      slotA,
+      slotB,
+      winnerEntryId: validWinnerEntryId,
+      winnerDisplayName: winnerEntry
+        ? getParticipantDisplayName(
+            winnerEntry,
+            bracket.formatSnapshot,
+            "en",
+          )
+        : null,
+      startedAt: match.startedAt,
+      completedAt: match.completedAt,
+      nextMatchId: match.nextMatchId,
+      nextSlot: match.nextSlot,
+      proposedResult,
+      approvedResult,
+    });
+  }
+
+  const champion = tournament.champion
+    ? {
+        winnerEntryId: tournament.champion.winnerEntryId,
+        winnerDisplayName: getParticipantDisplayName(
+          tournament.champion.winnerEntry,
+          bracket.formatSnapshot,
+          "en",
+        ),
+        confirmedAt: tournament.champion.confirmedAt,
+      }
+    : null;
+
+  return {
+    tournamentId: tournament.id,
+    rounds: Array.from(roundsMap.values()),
+    champion,
+  };
+}
+
