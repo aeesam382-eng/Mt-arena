@@ -7,8 +7,8 @@ type Invite={id:string;entry:{teamName:string|null;tournament:{titleEn:string;ti
 type Entry={id:string;teamName:string|null;members:{id:string;role:string;status:string;user:{displayName:string}}[]};
 type UiLanguage="en"|"ar";
 const copy:Record<UiLanguage,Record<string,string>>={
-en:{title:"Tournaments",subtitle:"Live competitions across MT ARENA communities.",solo:"SOLO",team:"TEAM",capacity:"Capacity",entries:"Entries",starts:"Starts",register:"Register",withdraw:"Withdraw",teamName:"Team name",createTeam:"Create team & reserve slot",inviteEmail:"Invite member by email",sendInvite:"Send invite",invites:"Team invitations",accept:"Accept",decline:"Decline",empty:"No open tournaments right now.",success:"Done.",error:"Action could not be completed.",roster:"Team roster",pending:"Pending",scheduleConflict:"Schedule overlap — registration remains available",details:"View tournament details"},
-ar:{title:"البطولات",subtitle:"منافسات عبر مجتمعات MT ARENA.",solo:"فردي",team:"فرق",capacity:"السعة",entries:"الفرق / التسجيلات",starts:"تبدأ",register:"سجّل",withdraw:"انسحب",teamName:"اسم الفريق",createTeam:"إنشاء فريق وحجز مكانه",inviteEmail:"دعوة عضو بالبريد",sendInvite:"إرسال الدعوة",invites:"دعوات الفرق",accept:"قبول",decline:"رفض",empty:"لا توجد بطولات مفتوحة حالياً.",success:"تمت العملية.",error:"تعذر تنفيذ العملية.",roster:"أعضاء الفريق",pending:"قيد الانتظار",scheduleConflict:"تعارض في موعد البطولة — التسجيل ما زال متاحاً",details:"تفاصيل البطولة"},
+en:{title:"Tournaments",subtitle:"Live competitions across MT ARENA communities.",solo:"SOLO",team:"TEAM",capacity:"Capacity",entries:"Entries",starts:"Starts",register:"Register",withdraw:"Withdraw",teamName:"Team name",createTeam:"Create team & reserve slot",inviteEmail:"Invite member by email",sendInvite:"Send invite",invites:"Team invitations",accept:"Accept",decline:"Decline",empty:"No open tournaments right now.",success:"Done.",error:"Action could not be completed.",roster:"Team roster",pending:"Pending",scheduleConflict:"Schedule overlap — registration remains available",details:"View tournament details",totalTournaments:"Tournaments",soloTournaments:"Solo competitions",teamTournaments:"Team competitions",totalEntries:"Total registrations",full:"Full",teamSize:"Team size"},
+ar:{title:"البطولات",subtitle:"منافسات عبر مجتمعات MT ARENA.",solo:"فردي",team:"فرق",capacity:"السعة",entries:"الفرق / التسجيلات",starts:"تبدأ",register:"سجّل",withdraw:"انسحب",teamName:"اسم الفريق",createTeam:"إنشاء فريق وحجز مكانه",inviteEmail:"دعوة عضو بالبريد",sendInvite:"إرسال الدعوة",invites:"دعوات الفرق",accept:"قبول",decline:"رفض",empty:"لا توجد بطولات مفتوحة حالياً.",success:"تمت العملية.",error:"تعذر تنفيذ العملية.",roster:"أعضاء الفريق",pending:"قيد الانتظار",scheduleConflict:"تعارض في موعد البطولة — التسجيل ما زال متاحاً",details:"تفاصيل البطولة",totalTournaments:"البطولات",soloTournaments:"بطولات فردية",teamTournaments:"بطولات الفرق",totalEntries:"إجمالي التسجيلات",full:"مكتملة المقاعد",teamSize:"حجم الفريق"},
 };
 export default function TournamentHub({initialTournaments,language,isLoggedIn}:{initialTournaments:Tournament[];language:Language;isLoggedIn:boolean}){
  const activeLanguage:UiLanguage=language==="ar"?"ar":"en";
@@ -28,15 +28,70 @@ export default function TournamentHub({initialTournaments,language,isLoggedIn}:{
   try{const res=await fetch(url,{method,headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});const data=await res.json();if(!res.ok)throw new Error(data.error??t("error"));setNotice(data.scheduleConflicts?.length?`${t("scheduleConflict")}: ${data.scheduleConflicts.map((item:{communityName:string;title:string})=>`${item.communityName} / ${item.title}`).join(", ")}`:t("success"));if(url.endsWith("/teams")&&data.entry)setEntries(v=>({...v,[key]:data.entry}));await refresh();const fresh=await fetch("/api/tournaments",{cache:"no-store"});if(fresh.ok){const d=await fresh.json();setTournaments(d.tournaments??[]);}}
   catch(e){setNotice(e instanceof Error?e.message:t("error"));}finally{setBusy(null);}
  }
- return <section className="hub" dir={activeLanguage==="ar"?"rtl":"ltr"} lang={activeLanguage}>
- <header><p>MT ARENA / COMPETITIVE</p><h1>{t("title")}</h1><span>{t("subtitle")}</span></header>
- {notice&&<p role="status" className="notice">{notice}</p>}
- {isLoggedIn&&invitations.length>0&&<section className="invites"><h2>{t("invites")}</h2>{invitations.map(inv=><article key={inv.id}><span>{activeLanguage==="ar"?(inv.entry.tournament.titleAr??inv.entry.tournament.titleEn):inv.entry.tournament.titleEn} · {inv.entry.tournament.community.name}</span><button onClick={()=>void act(inv.id,"/api/tournaments/invites/"+inv.id,"POST",{accept:true})}>{t("accept")}</button><button className="secondary" onClick={()=>void act(inv.id,"/api/tournaments/invites/"+inv.id,"POST",{accept:false})}>{t("decline")}</button></article>)}</section>}
- <div className="cards">{tournaments.map(item=><article className="card" key={item.id}><small>{item.community.name} · {item.format}</small><h2><Link href={`/tournaments/${item.id}`} aria-label={`${t("details")}: ${activeLanguage==="ar"?(item.titleAr??item.titleEn):item.titleEn}`}>{activeLanguage==="ar"?(item.titleAr??item.titleEn):item.titleEn}</Link></h2><p>{activeLanguage==="ar"?(item.descriptionAr??item.descriptionEn):item.descriptionEn}</p>
- <div className="stats"><span>{t("capacity")}: <b>{item.capacity}</b></span><span>{t("entries")}: <b>{item._count.entries}</b></span><span>{t("starts")}: <b>{new Date(item.startsAt).toLocaleString(activeLanguage)}</b></span></div>
- {isLoggedIn&&item.format==="SOLO"&&<div className="actions"><button disabled={busy===item.id} onClick={()=>void act(item.id,"/api/tournaments/"+item.id+"/register","POST")}>{t("register")}</button><button className="secondary" disabled={busy===item.id} onClick={()=>void act(item.id,"/api/tournaments/"+item.id+"/register","DELETE")}>{t("withdraw")}</button></div>}
- {isLoggedIn&&item.format==="TEAM"&&<div className="teamActions">{!entries[item.id]?<><input value={teamNames[item.id]??""} onChange={e=>setTeamNames(v=>({...v,[item.id]:e.target.value}))} placeholder={t("teamName")}/><button disabled={busy===item.id} onClick={()=>void act(item.id,"/api/tournaments/"+item.id+"/teams","POST",{teamName:teamNames[item.id]??""})}>{t("createTeam")}</button></>:<><h3>{t("roster")}: {entries[item.id].teamName}</h3>{entries[item.id].members.map(m=><span key={m.id}>{m.user.displayName} · {m.status==="INVITED"?t("pending"):m.role}</span>)}<input value={emails[item.id]??""} onChange={e=>setEmails(v=>({...v,[item.id]:e.target.value}))} placeholder={t("inviteEmail")}/><button className="secondary" disabled={busy===item.id} onClick={()=>void act(item.id,"/api/tournaments/entries/"+entries[item.id].id+"/invites","POST",{email:emails[item.id]??""})}>{t("sendInvite")}</button></>}</div>}
- </article>)}</div>{tournaments.length===0&&<p className="empty">{t("empty")}</p>}
- <style jsx>{`.hub{max-width:1100px;margin:0 auto;padding:32px 20px;color:#f5f7fc}.hub header{padding:28px 0 34px;border-bottom:1px solid #ffffff22}.hub header p,.card>small{color:#d4af37;font-size:10px;letter-spacing:.14em}.hub h1{font-size:clamp(32px,6vw,56px);color:#f5d76e;margin:10px 0}.hub header span,.card p{color:#aab7ca;line-height:1.8}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-top:24px}.card,.invites{padding:20px;border:1px solid #ffffff22;border-radius:12px;background:linear-gradient(145deg,#171923,#0a0a0c)}.card h2{font-size:20px;margin:12px 0}.card h2 a{color:inherit;text-decoration:underline;text-decoration-color:#d4af37;text-underline-offset:4px}.stats{display:grid;gap:7px;padding:14px 0;color:#aab7ca;font-size:12px}.stats b{color:#f5d76e}.actions,.teamActions{display:grid;gap:8px;margin-top:10px}.teamActions input{padding:10px;border:1px solid #ffffff33;border-radius:7px;background:#0a0a0c;color:white}.hub button{padding:10px 12px;border:0;border-radius:7px;background:#d4af37;color:#111;font-weight:800}.hub button:disabled{opacity:.5}.hub button.secondary{background:transparent;border:1px solid #d4af3788;color:#f5d76e}.invites{margin-top:20px}.invites article{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #ffffff18}.invites article span{flex:1}.notice{padding:10px;color:#f5d76e}.empty{padding:35px;color:#aab7ca;text-align:center}`}</style>
+ const totalEntries=tournaments.reduce((sum,item)=>sum+item._count.entries,0);
+ const soloCount=tournaments.filter(item=>item.format==="SOLO").length;
+ const teamCount=tournaments.filter(item=>item.format==="TEAM").length;
+
+ return <section className="tournament-shell" dir={activeLanguage==="ar"?"rtl":"ltr"} lang={activeLanguage}>
+   <header className="tournament-panel">
+     <div className="tournament-panel-header"><div>
+       <p className="tournament-eyebrow">MT ARENA / COMPETITIVE</p>
+       <h1 className="tournament-section-title">{t("title")}</h1>
+       <p className="tournament-description">{t("subtitle")}</p>
+     </div></div>
+     <div className="tournament-panel-body"><div className="tournament-admin-grid">
+       <div className="tournament-stat-card"><strong className="tournament-stat-value">{tournaments.length}</strong><span className="tournament-stat-label">{t("totalTournaments")}</span></div>
+       <div className="tournament-stat-card"><strong className="tournament-stat-value">{soloCount}</strong><span className="tournament-stat-label">{t("soloTournaments")}</span></div>
+       <div className="tournament-stat-card"><strong className="tournament-stat-value">{teamCount}</strong><span className="tournament-stat-label">{t("teamTournaments")}</span></div>
+       <div className="tournament-stat-card"><strong className="tournament-stat-value">{totalEntries}</strong><span className="tournament-stat-label">{t("totalEntries")}</span></div>
+     </div></div>
+   </header>
+   {notice&&<p role="status" className="tournament-review-state is-pending">{notice}</p>}
+   {isLoggedIn&&invitations.length>0&&<section className="tournament-panel">
+     <div className="tournament-panel-header"><h2 className="tournament-section-title">{t("invites")}</h2></div>
+     <div className="tournament-panel-body">{invitations.map(inv=><article className="tournament-direction-row" key={inv.id}>
+       <span>{activeLanguage==="ar"?(inv.entry.tournament.titleAr??inv.entry.tournament.titleEn):inv.entry.tournament.titleEn}{" · "}{inv.entry.tournament.community.name}</span>
+       <button className="tournament-button tournament-button-primary" onClick={()=>void act(inv.id,"/api/tournaments/invites/"+inv.id,"POST",{accept:true})}>{t("accept")}</button>
+       <button className="tournament-button tournament-button-secondary" onClick={()=>void act(inv.id,"/api/tournaments/invites/"+inv.id,"POST",{accept:false})}>{t("decline")}</button>
+     </article>)}</div>
+   </section>}
+   <div className="tournament-grid">
+     {tournaments.map(item=>{
+       const isFull=item._count.entries>=item.capacity;
+       const title=activeLanguage==="ar"?(item.titleAr??item.titleEn):item.titleEn;
+       return <article className="tournament-card" key={item.id}>
+         <div className="tournament-card-header"><div>
+           <p className="tournament-eyebrow">{item.community.name}</p>
+           <h2 className="tournament-section-title"><Link href={`/tournaments/${item.id}`} aria-label={`${t("details")}: ${title}`}>{title}</Link></h2>
+         </div><div className="tournament-direction-row">
+           <span className="tournament-badge">{item.format==="SOLO"?t("solo"):t("team")}</span>
+           {isFull&&<span className="tournament-badge tournament-badge-full">{t("full")}</span>}
+         </div></div>
+         <div className="tournament-card-body">
+           <p className="tournament-description">{activeLanguage==="ar"?(item.descriptionAr??item.descriptionEn):item.descriptionEn}</p>
+           <div className="tournament-stat-card"><span className="tournament-stat-label">{t("capacity")}</span><strong className="tournament-stat-value">{item._count.entries} / {item.capacity}</strong><span className="tournament-stat-label">{t("entries")}</span></div>
+           {item.teamSize&&<p className="tournament-muted">{t("teamSize")}: {item.teamSize}</p>}
+           <div className="tournament-direction-row"><span className="tournament-muted">{t("starts")}</span><time dateTime={item.startsAt}>{new Date(item.startsAt).toLocaleString(activeLanguage)}</time></div>
+           <Link className="tournament-button tournament-button-secondary" href={`/tournaments/${item.id}`}>{t("details")}</Link>
+           {isLoggedIn&&item.format==="SOLO"&&<div className="tournament-direction-row">
+             <button className="tournament-button tournament-button-primary" disabled={busy===item.id} onClick={()=>void act(item.id,"/api/tournaments/"+item.id+"/register","POST")}>{t("register")}</button>
+             <button className="tournament-button tournament-button-secondary" disabled={busy===item.id} onClick={()=>void act(item.id,"/api/tournaments/"+item.id+"/register","DELETE")}>{t("withdraw")}</button>
+           </div>}
+           {isLoggedIn&&item.format==="TEAM"&&<div className="tournament-form">
+             {!entries[item.id]?<>
+               <input className="tournament-input" value={teamNames[item.id]??""} onChange={e=>setTeamNames(v=>({...v,[item.id]:e.target.value}))} placeholder={t("teamName")}/>
+               <button className="tournament-button tournament-button-primary" disabled={busy===item.id} onClick={()=>void act(item.id,"/api/tournaments/"+item.id+"/teams","POST",{teamName:teamNames[item.id]??""})}>{t("createTeam")}</button>
+             </>:<>
+               <h3 className="tournament-section-title">{t("roster")}: {entries[item.id].teamName}</h3>
+               {entries[item.id].members.map(m=><span key={m.id}>{m.user.displayName} · {m.status==="INVITED"?t("pending"):m.role}</span>)}
+               <input className="tournament-input" value={emails[item.id]??""} onChange={e=>setEmails(v=>({...v,[item.id]:e.target.value}))} placeholder={t("inviteEmail")}/>
+               <button className="tournament-button tournament-button-secondary" disabled={busy===item.id} onClick={()=>void act(item.id,"/api/tournaments/entries/"+entries[item.id].id+"/invites","POST",{email:emails[item.id]??""})}>{t("sendInvite")}</button>
+             </>}
+           </div>}
+         </div>
+       </article>;
+     })}
+   </div>
+   {tournaments.length===0&&<p className="tournament-table-empty">{t("empty")}</p>}
  </section>;
 }
