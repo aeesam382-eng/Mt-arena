@@ -33,6 +33,7 @@ type Fixture = {
 };
 
 type AdminActor = { userId: string; teamMemberId: string; roleId: string };
+type OwnerActor = { userId: string; temporary: null | { teamMemberId: string; roleId: string } };
 
 function db(): PrismaClient {
   if (!prisma) throw new Error("The isolated local mt_arena_ci database is required.");
@@ -153,6 +154,57 @@ async function cleanupAdminActor(actor: AdminActor): Promise<void> {
   await client.user.delete({ where: { id: actor.userId } });
 }
 
+async function findOrCreateCiOwner(): Promise<OwnerActor> {
+  const client = db();
+  const existing = await client.teamMember.findFirst({
+    where: {
+      isActive: true,
+      roles: { some: { role: { key: "OWNER" } } },
+      user: { status: "ACTIVE", emailVerifiedAt: { not: null } },
+    },
+    select: { userId: true },
+  });
+  if (existing) return { userId: existing.userId, temporary: null };
+
+  let ownerRole = await client.role.findUnique({ where: { key: "OWNER" }, select: { id: true } });
+  if (!ownerRole) {
+    ownerRole = await client.role.create({
+      data: { key: "OWNER", name: "Owner", isSystem: true },
+      select: { id: true },
+    });
+  }
+  const suffix = randomUUID().replace(/-/g, "");
+  const user = await client.user.create({
+    data: {
+      email: "entry-admin-ci-owner-" + suffix + "@example.test",
+      displayName: "Isolated CI owner fixture",
+      status: "ACTIVE",
+      emailVerifiedAt: new Date(),
+    },
+  });
+  const teamMember = await client.teamMember.create({
+    data: { userId: user.id, isActive: true },
+  });
+  await client.teamMemberRole.create({
+    data: { teamMemberId: teamMember.id, roleId: ownerRole.id },
+  });
+  return {
+    userId: user.id,
+    temporary: { teamMemberId: teamMember.id, roleId: ownerRole.id },
+  };
+}
+
+async function cleanupCiOwner(owner: OwnerActor): Promise<void> {
+  if (!owner.temporary) return;
+  const client = db();
+  await client.teamMemberRole.deleteMany({
+    where: { teamMemberId: owner.temporary.teamMemberId, roleId: owner.temporary.roleId },
+  });
+  await client.teamMember.delete({ where: { id: owner.temporary.teamMemberId } });
+  await client.session.deleteMany({ where: { userId: owner.userId } });
+  await client.user.delete({ where: { id: owner.userId } });
+}
+
 async function signIn(context: BrowserContext, userId: string): Promise<string> {
   const session = createSessionToken();
   const created = await db().session.create({
@@ -186,7 +238,7 @@ async function submitAction(
     "content-type": "application/json",
   };
   if (includeCsrf) headers["x-mt-arena-csrf"] = "1";
-  return page.request.post("/api/admin/tournament-entries/" + encodeURIComponent(entryId) + "/status", {
+  return page.request.post("http://localhost:3000/api/admin/tournament-entries/" + encodeURIComponent(entryId) + "/status", {
     headers,
     data: action === "DISQUALIFY" ? { action, reason } : { action },
   });
@@ -259,22 +311,12 @@ test.describe("tournament entry administration API and public visibility", () =>
     }
   });
 
-  test("the existing OWNER role can manage entries without creating or changing an owner", async ({ page, context }) => {
+  test("an existing CI owner or isolated temporary OWNER fixture can manage entries", async ({ page, context }) => {
     const fixture = await createFixture();
-    const owner = await db().teamMember.findFirst({
-      where: {
-        isActive: true,
-        roles: { some: { role: { key: "OWNER" } } },
-        user: { status: "ACTIVE", emailVerifiedAt: { not: null } },
-      },
-      select: { userId: true },
-    });
-    if (!owner) {
-      await cleanupFixture(fixture);
-      throw new Error("CI owner fixture is missing: expected an active, verified user with an existing OWNER role.");
-    }
+    let owner: OwnerActor | null = null;
     let sessionId = "";
     try {
+      owner = await findOrCreateCiOwner();
       sessionId = await signIn(context, owner.userId);
       const response = await submitAction(page, fixture.entryId, "DISQUALIFY", "OWNER authorization integration test");
       expect(response.status()).toBe(200);
@@ -284,6 +326,7 @@ test.describe("tournament entry administration API and public visibility", () =>
       ]);
     } finally {
       if (sessionId) await cleanupSession(context, sessionId);
+      if (owner) await cleanupCiOwner(owner);
       await cleanupFixture(fixture);
     }
   });
@@ -430,7 +473,11 @@ test.describe("tournament entry administration API and public visibility", () =>
     try {
       await db().tournament.update({
         where: { id: fixture.tournamentId },
-        data: { startsAt: new Date(Date.now() - 1_000) },
+        data: {
+          registrationOpensAt: new Date(Date.now() - 3_600_000),
+          registrationClosesAt: new Date(Date.now() - 1_800_000),
+          startsAt: new Date(Date.now() - 1_000),
+        },
       });
       await createDisqualificationHistory(fixture, "REGISTERED");
       sessionId = await signIn(context, actor.userId);
@@ -479,7 +526,7 @@ test.describe("tournament entry administration API and public visibility", () =>
           targetTournamentId: fixture.tournamentId,
           communityId: fixture.communityId,
           slotNumber: 1,
-          rosterUserIds: [],
+          rosterUserIds: [fixture.playerId],
           status: "RESERVED",
           expiresAt: new Date(Date.now() + 3_600_000),
         },
@@ -514,7 +561,7 @@ test.describe("tournament entry administration API and public visibility", () =>
       adminSessionId = "";
 
       ownerSessionId = await signIn(context, fixture.playerId);
-      await page.goto("/tournaments/" + encodeURIComponent(fixture.tournamentId));
+      await page.goto("http://localhost:3000/tournaments/" + encodeURIComponent(fixture.tournamentId));
       await expect(page.getByText(reason, { exact: false })).toBeVisible();
 
       await cleanupSession(context, ownerSessionId);
