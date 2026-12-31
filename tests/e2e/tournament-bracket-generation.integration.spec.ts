@@ -39,7 +39,6 @@ type AdminActor = {
 
 type CiPlatformOwner = {
   userId: string;
-  temporary: boolean;
 };
 
 function db(): PrismaClient {
@@ -238,35 +237,65 @@ async function findOrCreateCiPlatformOwner(): Promise<CiPlatformOwner> {
     where: { singleton: true },
     select: { userId: true },
   });
-  if (existing) return { userId: existing.userId, temporary: false };
+  if (existing) return { userId: existing.userId };
 
-  const suffix = randomUUID().replace(/-/g, "");
-  const user = await client.user.create({
-    data: {
-      email: "bracket-ci-platform-owner-" + suffix + "@example.test",
-      displayName: "Isolated CI platform owner",
-      status: "ACTIVE",
-      emailVerifiedAt: new Date(),
-    },
-  });
-  await client.platformOwner.create({
-    data: { singleton: true, userId: user.id },
-  });
-  return { userId: user.id, temporary: true };
+  try {
+    const userId = await client.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('mt_arena_ci_platform_owner_initialization'))`;
+
+      const ownerAfterLock = await tx.platformOwner.findUnique({
+        where: { singleton: true },
+        select: { userId: true },
+      });
+      if (ownerAfterLock) return ownerAfterLock.userId;
+
+      const user = await tx.user.create({
+        data: {
+          email: "bracket-ci-platform-owner-" + randomUUID().replace(/-/g, "") + "@example.test",
+          displayName: "Isolated CI platform owner",
+          status: "ACTIVE",
+          emailVerifiedAt: new Date(),
+        },
+        select: { id: true },
+      });
+
+      await tx.$executeRaw`
+        INSERT INTO platform_owner_audits (
+          id, action, actor_user_id, previous_owner_user_id,
+          new_owner_user_id, reason, source_reference
+        )
+        VALUES (
+          ${"bracket-owner-audit-" + randomUUID().replace(/-/g, "")},
+          'INITIAL_ASSIGNMENT', NULL, NULL, ${user.id},
+          'Initial platform owner for isolated bracket integration tests',
+          'tournament-bracket-generation.integration.spec.ts'
+        )
+      `;
+
+      await tx.platformOwner.create({
+        data: { singleton: true, userId: user.id },
+      });
+      return user.id;
+    });
+    return { userId };
+  } catch (error) {
+    const isUniqueConflict = error !== null &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "P2002";
+    if (!isUniqueConflict) throw error;
+
+    const concurrentOwner = await client.platformOwner.findUnique({
+      where: { singleton: true },
+      select: { userId: true },
+    });
+    if (concurrentOwner) return { userId: concurrentOwner.userId };
+    throw error;
+  }
 }
 
-async function cleanupCiPlatformOwner(owner: CiPlatformOwner): Promise<void> {
-  if (!owner.temporary) return;
-  const client = db();
-  await client.platformOwner.deleteMany({
-    where: { singleton: true, userId: owner.userId },
-  });
-  await client.session.deleteMany({
-    where: { userId: owner.userId },
-  });
-  await client.user.delete({
-    where: { id: owner.userId },
-  });
+async function cleanupCiPlatformOwner(_owner: CiPlatformOwner): Promise<void> {
+  // The owner row and its initial audit are immutable, permanent records.
 }
 
 async function withAdminFixture(
