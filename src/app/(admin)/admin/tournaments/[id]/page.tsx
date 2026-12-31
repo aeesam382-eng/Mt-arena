@@ -45,6 +45,25 @@ const copy = {
     sections: "Management sections",
     building: "Under construction",
     entriesSection: "Entries",
+    registered: "Registered",
+    pendingRoster: "Completing roster",
+    withdrawn: "Withdrawn",
+    disqualified: "Disqualified",
+    teamName: "Team",
+    noTeamName: "No team name",
+    registeredAt: "Registration date",
+    members: "Team members",
+    captain: "Captain",
+    member: "Member",
+    accepted: "Accepted",
+    invited: "Invited",
+    declined: "Invitation declined",
+    registeredCount: "Registered entries",
+    pendingRosterCount: "Entries completing roster",
+    withdrawnCount: "Withdrawn entries",
+    acceptedMembers: "Accepted members",
+    invitedMembers: "Invited members",
+    noEntries: "No entries have been submitted for this tournament yet.",
     matches: "Matches",
     bracket: "Bracket",
     winners: "Winners",
@@ -87,6 +106,25 @@ const copy = {
     sections: "أقسام الإدارة",
     building: "قيد البناء",
     entriesSection: "المشاركات",
+    registered: "مسجل",
+    pendingRoster: "قيد اكتمال الفريق",
+    withdrawn: "منسحب",
+    disqualified: "مستبعد",
+    teamName: "الفريق",
+    noTeamName: "لم يُحدد اسم للفريق",
+    registeredAt: "تاريخ التسجيل",
+    members: "أعضاء الفريق",
+    captain: "قائد",
+    member: "عضو",
+    accepted: "مقبول",
+    invited: "مدعو",
+    declined: "مرفوض الدعوة",
+    registeredCount: "التسجيلات المسجلة",
+    pendingRosterCount: "التسجيلات قيد الاكتمال",
+    withdrawnCount: "التسجيلات المنسحبة",
+    acceptedMembers: "الأعضاء المقبولون",
+    invitedMembers: "الأعضاء المدعوون",
+    noEntries: "لا توجد مشاركات في هذه البطولة حتى الآن.",
     matches: "المباريات",
     bracket: "البراكت",
     winners: "الفائزون",
@@ -111,24 +149,26 @@ export default async function TournamentAdminDetailsPage({
       community: {
         select: { name: true },
       },
-      _count: {
-        select: {
-          entries: {
-            where: { status: "REGISTERED" },
-          },
-        },
-      },
       entries: {
-        where: { status: "REGISTERED" },
         select: {
-          _count: {
+          id: true,
+          teamName: true,
+          status: true,
+          createdAt: true,
+          members: {
             select: {
-              members: {
-                where: { status: "ACCEPTED" },
+              id: true,
+              role: true,
+              status: true,
+              user: {
+                select: {
+                  displayName: true,
+                },
               },
             },
           },
         },
+        orderBy: { createdAt: "desc" },
       },
     },
   });
@@ -137,6 +177,26 @@ export default async function TournamentAdminDetailsPage({
     notFound();
   }
 
+  const registeredEntriesCount = tournament.entries.filter(
+    (entry) => entry.status === "REGISTERED",
+  ).length;
+  const pendingRosterCount = tournament.entries.filter(
+    (entry) => entry.status === "PENDING_ROSTER",
+  ).length;
+  const withdrawnCount = tournament.entries.filter(
+    (entry) => entry.status === "WITHDRAWN",
+  ).length;
+  const acceptedMembersCount = tournament.entries.reduce(
+    (total, entry) =>
+      total + entry.members.filter((member) => member.status === "ACCEPTED").length,
+    0,
+  );
+  const invitedMembersCount = tournament.entries.reduce(
+    (total, entry) =>
+      total + entry.members.filter((member) => member.status === "INVITED").length,
+    0,
+  );
+
   const registrationState = getTournamentRegistrationState({
     status: tournament.status,
     publishedAt: tournament.publishedAt,
@@ -144,7 +204,7 @@ export default async function TournamentAdminDetailsPage({
     registrationClosesAt: tournament.registrationClosesAt,
     startsAt: tournament.startsAt,
     capacity: tournament.capacity,
-    registeredEntries: tournament._count.entries,
+    registeredEntries: registeredEntriesCount,
   }, now);
 
   const statusLabels: Record<string, string> = {
@@ -165,10 +225,23 @@ export default async function TournamentAdminDetailsPage({
     CLOSED: labels.closed,
   };
 
-  const participantCount = tournament.entries.reduce(
-    (total, entry) => total + entry._count.members,
-    0,
-  );
+  const entryStatusLabels: Record<string, string> = {
+    REGISTERED: labels.registered,
+    PENDING_ROSTER: labels.pendingRoster,
+    WITHDRAWN: labels.withdrawn,
+    DISQUALIFIED: labels.disqualified,
+  };
+
+  const memberRoleLabels: Record<string, string> = {
+    CAPTAIN: labels.captain,
+    MEMBER: labels.member,
+  };
+
+  const memberStatusLabels: Record<string, string> = {
+    ACCEPTED: labels.accepted,
+    INVITED: labels.invited,
+    DECLINED: labels.declined,
+  };
 
   const date = (value: Date | null) =>
     value
@@ -194,7 +267,6 @@ export default async function TournamentAdminDetailsPage({
       : tournament.rulesEn;
 
   const sections = [
-    { title: labels.entriesSection },
     { title: labels.matches },
     { title: labels.bracket },
     { title: labels.winners },
@@ -231,12 +303,12 @@ export default async function TournamentAdminDetailsPage({
 
           <article className={styles.metric}>
             <span>{labels.entries}</span>
-            <strong>{tournament._count.entries}</strong>
+            <strong>{registeredEntriesCount}</strong>
           </article>
 
           <article className={styles.metric}>
             <span>{labels.participants}</span>
-            <strong>{participantCount}</strong>
+            <strong>{acceptedMembersCount}</strong>
           </article>
         </section>
 
@@ -263,7 +335,7 @@ export default async function TournamentAdminDetailsPage({
 
               <div>
                 <h3>{labels.capacity}</h3>
-                <p>{tournament._count.entries} / {tournament.capacity}</p>
+                <p>{registeredEntriesCount} / {tournament.capacity}</p>
               </div>
 
               {tournament.format === "TEAM" && (
@@ -327,6 +399,80 @@ export default async function TournamentAdminDetailsPage({
                 {rules || labels.noRules}
               </p>
             </article>
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <div className={styles.panel}>
+            <p className={styles.eyebrow}>
+              {labels.entriesSection}
+            </p>
+
+            <div className={styles.metrics}>
+              <article className={styles.metric}>
+                <span>{labels.registeredCount}</span>
+                <strong>{registeredEntriesCount}</strong>
+              </article>
+              <article className={styles.metric}>
+                <span>{labels.pendingRosterCount}</span>
+                <strong>{pendingRosterCount}</strong>
+              </article>
+              <article className={styles.metric}>
+                <span>{labels.withdrawnCount}</span>
+                <strong>{withdrawnCount}</strong>
+              </article>
+              <article className={styles.metric}>
+                <span>{labels.acceptedMembers}</span>
+                <strong>{acceptedMembersCount}</strong>
+              </article>
+              <article className={styles.metric}>
+                <span>{labels.invitedMembers}</span>
+                <strong>{invitedMembersCount}</strong>
+              </article>
+            </div>
+
+            {tournament.entries.length === 0 ? (
+              <p className={styles.disclaimer}>
+                {labels.noEntries}
+              </p>
+            ) : (
+              <div className={styles.offerGrid}>
+                {tournament.entries.map((entry) => (
+                  <article className={styles.offer} key={entry.id}>
+                    <h3>{entryStatusLabels[entry.status]}</h3>
+
+                    {entry.teamName && (
+                      <p>
+                        <strong>{labels.teamName}: </strong>
+                        {entry.teamName}
+                      </p>
+                    )}
+
+                    <p>
+                      <strong>{labels.registeredAt}: </strong>
+                      {date(entry.createdAt)}
+                    </p>
+
+                    <h4>{labels.members}</h4>
+                    {entry.members.length === 0 ? (
+                      <p className={styles.disclaimer}>—</p>
+                    ) : (
+                      <ul>
+                        {entry.members.map((member) => (
+                          <li key={member.id}>
+                            <strong>{member.user.displayName}</strong>
+                            {" — "}
+                            {memberRoleLabels[member.role]}
+                            {" — "}
+                            {memberStatusLabels[member.status]}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
