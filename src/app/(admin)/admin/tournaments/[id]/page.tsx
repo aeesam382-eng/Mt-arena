@@ -7,9 +7,15 @@ import { hasAdminPermission } from "@/lib/admin-authorization";
 import { TournamentEntryAction } from "@/components/tournaments/tournament-entry-action";
 import { TournamentBracketAdminActions } from "@/components/tournaments/tournament-bracket-admin-actions";
 import TournamentBracketView from "@/components/tournaments/tournament-bracket-view";
+import AdminMatchResults, {
+  type AdminTournamentBracketData,
+} from "@/components/tournaments/admin-match-results";
 import { prisma } from "@/lib/prisma";
 import { getTournamentRegistrationState } from "@/lib/tournaments/registration-service";
-import { readTournamentBracket } from "@/lib/tournaments/bracket-read-service";
+import {
+  readTournamentBracket,
+  readTournamentBracketForAdmin,
+} from "@/lib/tournaments/bracket-read-service";
 
 export const dynamic = "force-dynamic";
 
@@ -243,6 +249,18 @@ export default async function TournamentAdminDetailsPage({
     startedMatchCount = startedCount;
   } catch {
     bracketReadFailed = true;
+  }
+
+  let adminBracketView: AdminTournamentBracketData | null = null;
+  if (currentUser) {
+    try {
+      adminBracketView = (await readTournamentBracketForAdmin(
+        params.id,
+        currentUser.id,
+      )) as AdminTournamentBracketData | null;
+    } catch {
+      adminBracketView = null;
+    }
   }
 
   const hasActiveBracket = !bracketReadFailed && bracketView !== null;
@@ -519,6 +537,10 @@ export default async function TournamentAdminDetailsPage({
               />
             )}
           </>
+        )}
+
+        {adminBracketView && (
+          <AdminMatchResults language={language} data={adminBracketView} />
         )}
 
         <section className="tournament-admin-grid">
