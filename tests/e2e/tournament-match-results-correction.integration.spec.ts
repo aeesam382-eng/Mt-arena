@@ -45,6 +45,7 @@ type Fixture = {
   payoutBatchId?: string;
   payoutItemId?: string;
   rewardLedgerId?: string;
+  walletId?: string;
 };
 
 function db(): PrismaClient {
@@ -251,6 +252,9 @@ async function cleanupFixture(fixture: Fixture): Promise<void> {
   }
   if (fixture.rewardLedgerId) {
     await client.rewardLedger.deleteMany({ where: { id: fixture.rewardLedgerId } });
+  }
+  if (fixture.walletId) {
+    await client.communityPointsWallet.deleteMany({ where: { id: fixture.walletId } });
   }
   if (fixture.payoutItemId) {
     await client.rewardPayoutItem.deleteMany({ where: { id: fixture.payoutItemId } });
@@ -505,7 +509,8 @@ test("correction is rejected when a ChampionReservation is linked to the source 
         targetTournamentId: target.id,
         communityId: fixture.communityId,
         slotNumber: 1,
-        rosterUserIds: [],
+        winningUserId: fixture.creatorId,
+        rosterUserIds: [fixture.creatorId],
         status: "RESERVED",
         expiresAt: new Date(now.getTime() + 300_000),
       },
@@ -548,6 +553,16 @@ test("correction is rejected when a RewardPayoutItem is linked through the tourn
     });
     fixture.payoutItemId = payoutItem.id;
 
+    const wallet = await db().communityPointsWallet.create({
+      data: {
+        id: "cpw_" + randomUUID().replace(/-/g, ""),
+        userId: fixture.creatorId,
+        communityId: fixture.communityId,
+      },
+      select: { id: true },
+    });
+    fixture.walletId = wallet.id;
+
     const ledger = await db().rewardLedger.create({
       data: {
         idempotencyKey: suffix + "-ledger",
@@ -556,6 +571,7 @@ test("correction is rejected when a RewardPayoutItem is linked through the tourn
         tournamentId: fixture.tournamentId,
         assetType: "POINTS",
         amount: 25,
+        walletId: wallet.id,
         reason: "Tournament reward payout correction guard fixture",
         rewardPayoutItemId: payoutItem.id,
         createdByUserId: fixture.actorUserId,
