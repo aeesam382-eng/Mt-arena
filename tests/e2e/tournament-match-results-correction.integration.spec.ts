@@ -490,7 +490,7 @@ test("correction is rejected when a ChampionReservation is linked to the source 
         descriptionEn: "Temporary target for correction guard coverage",
         format: "SOLO",
         capacity: 2,
-        status: "UPCOMING",
+        status: "PUBLISHED",
         registrationClosesAt: new Date(now.getTime() + 60_000),
         startsAt: new Date(now.getTime() + 120_000),
       },
