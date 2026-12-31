@@ -582,6 +582,7 @@ model TournamentMatchResult {
 
   status             TournamentMatchResultStatus @default(PROPOSED)
   resolutionType     TournamentMatchResolutionType
+  resolutionReason   String?
 
   winnerEntryId      String
   entryAPoints       Int?
