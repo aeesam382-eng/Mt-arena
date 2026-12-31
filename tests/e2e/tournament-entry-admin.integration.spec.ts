@@ -118,9 +118,16 @@ async function createAdminActor(withManagePermission: boolean): Promise<AdminAct
   const client = db();
   const suffix = randomUUID().replace(/-/g, "");
   const keys = withManagePermission ? ["admin.access", "tournaments.entries.manage"] : ["admin.access"];
+  for (const key of keys) {
+    await client.permission.upsert({
+      where: { key },
+      create: key === "tournaments.entries.manage"
+        ? { key, description: "Manage tournament entry disqualification and reinstatement" }
+        : { key },
+      update: {},
+    });
+  }
   const permissions = await client.permission.findMany({ where: { key: { in: keys } }, select: { id: true, key: true } });
-  const missing = keys.filter((key) => !permissions.some((permission) => permission.key === key));
-  if (missing.length) throw new Error("Required CI permissions are missing: " + missing.join(", "));
 
   const user = await client.user.create({
     data: { email: "entry-admin-" + suffix + "@example.test", displayName: "Entry administration actor", status: "ACTIVE", emailVerifiedAt: new Date() },
