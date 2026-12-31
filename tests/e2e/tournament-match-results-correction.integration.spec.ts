@@ -250,17 +250,18 @@ async function cleanupFixture(fixture: Fixture): Promise<void> {
   if (fixture.reservationId) {
     await client.championReservation.deleteMany({ where: { id: fixture.reservationId } });
   }
-  if (fixture.rewardLedgerId) {
-    await client.rewardLedger.deleteMany({ where: { id: fixture.rewardLedgerId } });
-  }
-  if (fixture.walletId) {
-    await client.communityPointsWallet.deleteMany({ where: { id: fixture.walletId } });
-  }
-  if (fixture.payoutItemId) {
-    await client.rewardPayoutItem.deleteMany({ where: { id: fixture.payoutItemId } });
-  }
-  if (fixture.payoutBatchId) {
-    await client.rewardPayoutBatch.deleteMany({ where: { id: fixture.payoutBatchId } });
+  // RewardLedger is append-only. Keep its referenced wallet, payout item/batch,
+  // tournament, community, and user when this fixture has created a ledger row.
+  if (!fixture.rewardLedgerId) {
+    if (fixture.walletId) {
+      await client.communityPointsWallet.deleteMany({ where: { id: fixture.walletId } });
+    }
+    if (fixture.payoutItemId) {
+      await client.rewardPayoutItem.deleteMany({ where: { id: fixture.payoutItemId } });
+    }
+    if (fixture.payoutBatchId) {
+      await client.rewardPayoutBatch.deleteMany({ where: { id: fixture.payoutBatchId } });
+    }
   }
   await client.tournamentChampion.deleteMany({ where: { tournamentId: fixture.tournamentId } });
   await client.tournamentMatchResult.deleteMany({
@@ -278,13 +279,17 @@ async function cleanupFixture(fixture: Fixture): Promise<void> {
   await client.tournamentMatch.deleteMany({ where: { tournamentId: fixture.tournamentId } });
   await client.tournamentBracket.deleteMany({ where: { id: fixture.bracketId } });
   await client.tournamentEntry.deleteMany({ where: { tournamentId: fixture.tournamentId } });
-  await client.tournament.deleteMany({ where: { id: fixture.tournamentId } });
+  if (!fixture.rewardLedgerId) {
+    await client.tournament.deleteMany({ where: { id: fixture.tournamentId } });
+  }
   if (fixture.targetTournamentId) {
     await client.tournament.deleteMany({ where: { id: fixture.targetTournamentId } });
   }
-  await client.community.deleteMany({ where: { id: fixture.communityId } });
-  await client.game.deleteMany({ where: { id: fixture.gameId } });
-  await client.user.deleteMany({ where: { id: fixture.creatorId } });
+  if (!fixture.rewardLedgerId) {
+    await client.community.deleteMany({ where: { id: fixture.communityId } });
+    await client.game.deleteMany({ where: { id: fixture.gameId } });
+    await client.user.deleteMany({ where: { id: fixture.creatorId } });
+  }
 }
 
 async function withFixture(
