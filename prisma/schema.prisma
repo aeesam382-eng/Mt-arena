@@ -636,6 +636,7 @@ model TournamentChampion {
   winnerEntry       TournamentEntry       @relation(fields: [winnerEntryId, tournamentId], references: [id, tournamentId], onDelete: Restrict)
   confirmedBy       User                  @relation(fields: [confirmedByUserId], references: [id], onDelete: Restrict)
 
+  @@unique([resultId, tournamentId])
   @@index([winnerEntryId, confirmedAt])
   @@index([confirmedByUserId, confirmedAt])
 
