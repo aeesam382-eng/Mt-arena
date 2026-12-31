@@ -11,13 +11,15 @@ export const dynamic = "force-dynamic";
 
 const copy = {
   en: {
-    overview: "Overview",
+    overview: "Tournament overview",
+    overviewDescription:
+      "A clear view of tournament activity, registrations and the latest competitions.",
     tournaments: "Tournaments",
     running: "Running tournaments",
     upcoming: "Upcoming published tournaments",
     registration: "Registration open",
     participants: "Registered participants",
-    latest: "Latest tournaments",
+    latest: "Competition management",
     empty: "No tournaments yet.",
     open: "Open details",
     mode: "Format",
@@ -25,6 +27,7 @@ const copy = {
     date: "Start date",
     community: "Community",
     status: "Status",
+    registrants: "Registered",
     solo: "Solo",
     team: "Team",
     draft: "Draft",
@@ -37,23 +40,23 @@ const copy = {
     upcomingState: "Upcoming",
     full: "Full",
     closed: "Registration closed",
-    building: "Under construction",
-    sections: [
-      "Entries",
-      "Matches",
-      "Bracket",
-      "Winners",
-      "Publishing & content",
-    ],
+    createDescription:
+      "Set the community, competition format and registration schedule.",
+    checklistDescription:
+      "Review the tournament setup before opening registration.",
+    fairDescription:
+      "Keep competition rules and participant decisions clear and consistent.",
   },
   ar: {
-    overview: "نظرة عامة",
+    overview: "نظرة عامة على البطولات",
+    overviewDescription:
+      "متابعة نشاط البطولات والتسجيلات وأحدث المنافسات من لوحة واحدة.",
     tournaments: "البطولات",
     running: "البطولات الجارية",
     upcoming: "البطولات القادمة المنشورة",
     registration: "التسجيل المفتوح",
     participants: "المشاركون المسجلون",
-    latest: "أحدث البطولات",
+    latest: "إدارة المنافسات",
     empty: "لا توجد بطولات بعد.",
     open: "فتح التفاصيل",
     mode: "النمط",
@@ -61,6 +64,7 @@ const copy = {
     date: "موعد البداية",
     community: "المجتمع",
     status: "الحالة",
+    registrants: "المسجلون",
     solo: "فردي",
     team: "فرق",
     draft: "مسودة",
@@ -73,14 +77,12 @@ const copy = {
     upcomingState: "قادمة",
     full: "مكتملة العدد",
     closed: "التسجيل مغلق",
-    building: "قيد البناء",
-    sections: [
-      "المشاركات",
-      "المباريات",
-      "البراكت",
-      "الفائزون",
-      "النشر والمحتوى",
-    ],
+    createDescription:
+      "حدد المجتمع ونمط المنافسة والجدول الزمني للتسجيل.",
+    checklistDescription:
+      "راجع إعدادات البطولة قبل فتح التسجيل.",
+    fairDescription:
+      "حافظ على وضوح قواعد المنافسة وقرارات المشاركين واتساقها.",
   },
 } as const;
 
@@ -174,6 +176,22 @@ export default async function TournamentAdminPage() {
     return values[state] ?? state;
   };
 
+  const statusClass = (status: string) => {
+    if (status === "DRAFT") return "tournament-badge-pending";
+    if (status === "REGISTRATION_OPEN" || status === "IN_PROGRESS") {
+      return "tournament-badge-open";
+    }
+    if (status === "PUBLISHED") return "tournament-badge-upcoming";
+    return "tournament-badge-closed";
+  };
+
+  const registrationClass = (state: string) => {
+    if (state === "OPEN") return "tournament-badge-open";
+    if (state === "UPCOMING") return "tournament-badge-upcoming";
+    if (state === "FULL") return "tournament-badge-full";
+    return "tournament-badge-closed";
+  };
+
   const runningCount = tournaments.filter(
     (item) => item.status === "IN_PROGRESS",
   ).length;
@@ -227,174 +245,202 @@ export default async function TournamentAdminPage() {
       title={t("tournamentTitle")}
       description={t("tournamentDesc")}
     >
-      <div className={styles.adminPage}>
-        <nav
-          className={styles.toolbar}
-          aria-label={labels.overview}
-        >
-          <div>
-            <strong>{labels.overview}</strong>
-          </div>
-          <div>
-            <Link href="#tournament-list">
-              {labels.tournaments}
-            </Link>
-          </div>
-        </nav>
+      <div
+        className="tournament-shell"
+        dir={language === "ar" ? "rtl" : "ltr"}
+        lang={language}
+      >
+        <div className={styles.adminPage}>
+          <header className="tournament-panel">
+            <div className="tournament-panel-header">
+              <div>
+                <p className="tournament-eyebrow">{labels.tournaments}</p>
+                <h1 className="tournament-section-title">
+                  {labels.overview}
+                </h1>
+                <p className="tournament-description">
+                  {labels.overviewDescription}
+                </p>
+              </div>
+              <Link
+                className="tournament-button tournament-button-secondary"
+                href="#tournament-list"
+              >
+                {labels.tournaments}
+              </Link>
+            </div>
+          </header>
 
-        <section
-          id="overview"
-          className={styles.metrics}
-          aria-label={labels.overview}
-        >
-          {metrics.map((metric) => (
-            <article
-              className={styles.metric}
-              key={metric.label}
-            >
-              <span>{metric.label}</span>
-              <strong>{metric.value}</strong>
+          <section
+            className="tournament-admin-grid"
+            aria-label={labels.overview}
+          >
+            {metrics.map((metric) => (
+              <article className="tournament-stat-card" key={metric.label}>
+                <span className="tournament-stat-label">{metric.label}</span>
+                <strong className="tournament-stat-value">
+                  {metric.value}
+                </strong>
+              </article>
+            ))}
+          </section>
+
+          <section className="tournament-panel">
+            <div className="tournament-panel-header">
+              <div>
+                <p className="tournament-eyebrow">{labels.tournaments}</p>
+                <h2 className="tournament-section-title">
+                  {labels.latest}
+                </h2>
+                <p className="tournament-description">
+                  {labels.createDescription}
+                </p>
+              </div>
+            </div>
+            <div className="tournament-panel-body">
+              <TournamentCreateForm
+                communities={communities.map((community) => ({
+                  id: community.id,
+                  slug: community.slug,
+                  name: community.name,
+                  isEnabled: community.isEnabled,
+                  gameName: community.game.name,
+                  gameEnabled: community.game.isEnabled,
+                }))}
+                language={language}
+              />
+            </div>
+          </section>
+
+          <section className="tournament-panel" id="tournament-list">
+            <div className="tournament-panel-header">
+              <div>
+                <p className="tournament-eyebrow">{labels.latest}</p>
+                <h2 className="tournament-section-title">
+                  {labels.tournaments}
+                </h2>
+              </div>
+            </div>
+            <div className="tournament-panel-body">
+              <div className="tournament-table-wrap">
+                <table className="tournament-table">
+                  <thead>
+                    <tr>
+                      <th>{t("tournamentName")}</th>
+                      <th>{labels.community}</th>
+                      <th>{labels.mode}</th>
+                      <th>{labels.status}</th>
+                      <th>{labels.registrants}</th>
+                      <th>{labels.capacity}</th>
+                      <th>{labels.date}</th>
+                      <th>{labels.open}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tournaments.map((item) => {
+                      const state = registrationState(item);
+                      return (
+                        <tr key={item.id}>
+                          <td>
+                            <strong>{titleOf(item)}</strong>
+                          </td>
+                          <td>{item.community.name}</td>
+                          <td>
+                            {item.format === "SOLO"
+                              ? labels.solo
+                              : labels.team}
+                          </td>
+                          <td>
+                            <div className="tournament-direction-row">
+                              <span
+                                className={`tournament-badge ${statusClass(item.status)}`}
+                              >
+                                {statusLabel(item.status)}
+                              </span>
+                              <span
+                                className={`tournament-badge ${registrationClass(state)}`}
+                              >
+                                {stateLabel(state)}
+                              </span>
+                            </div>
+                          </td>
+                          <td>{item._count.entries}</td>
+                          <td>{item.capacity}</td>
+                          <td>{date(item.startsAt)}</td>
+                          <td>
+                            <Link
+                              className="tournament-button tournament-button-secondary"
+                              href={`/admin/tournaments/${encodeURIComponent(item.id)}`}
+                            >
+                              {labels.open}
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+
+                    {tournaments.length === 0 && (
+                      <tr>
+                        <td colSpan={8} className="tournament-table-empty">
+                          {labels.empty}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section className="tournament-grid">
+            <article className="tournament-panel">
+              <div className="tournament-panel-header">
+                <div>
+                  <p className="tournament-eyebrow">
+                    {t("tournamentChecklist")}
+                  </p>
+                  <h2 className="tournament-section-title">
+                    {t("beforeRegistration")}
+                  </h2>
+                  <p className="tournament-description">
+                    {labels.checklistDescription}
+                  </p>
+                </div>
+              </div>
+              <div className="tournament-panel-body">
+                <ul>
+                  {[
+                    "tournamentRule1",
+                    "tournamentRule2",
+                    "tournamentRule3",
+                    "tournamentRule4",
+                  ].map((key) => (
+                    <li key={key}>
+                      {t(key as Parameters<typeof uiCopy>[1])}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </article>
-          ))}
-        </section>
 
-        <section className={styles.section}>
-          <div className={styles.sectionTitle}>
-            <div>
-              <p className={styles.eyebrow}>
-                {labels.latest}
-              </p>
-              <h2>{labels.tournaments}</h2>
-            </div>
-          </div>
-
-          <div className={styles.tableWrap} id="tournament-list">
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>{t("tournamentName")}</th>
-                  <th>{labels.community}</th>
-                  <th>{labels.mode}</th>
-                  <th>{labels.status}</th>
-                  <th>{labels.capacity}</th>
-                  <th>{labels.date}</th>
-                  <th>{labels.open}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tournaments.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <strong>{titleOf(item)}</strong>
-                    </td>
-                    <td>{item.community.name}</td>
-                    <td>
-                      {item.format === "SOLO"
-                        ? labels.solo
-                        : labels.team}
-                    </td>
-                    <td>
-                      <span className={`${styles.state} ${
-                        item.status === "DRAFT"
-                          ? styles.draft
-                          : item.status === "REGISTRATION_OPEN"
-                            ? styles.scheduled
-                            : styles.pending
-                      }`}>
-                        {statusLabel(item.status)}
-                      </span>
-                      <small>
-                        {" "}
-                        · {stateLabel(registrationState(item))}
-                      </small>
-                    </td>
-                    <td>
-                      {item._count.entries} / {item.capacity}
-                    </td>
-                    <td>{date(item.startsAt)}</td>
-                    <td>
-                      <Link
-                        href={`/admin/tournaments/${encodeURIComponent(item.id)}`}
-                      >
-                        {labels.open}
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-
-                {tournaments.length === 0 && (
-                  <tr>
-                    <td colSpan={7}>{labels.empty}</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <div className={styles.panel}>
-            <p className={styles.eyebrow}>
-              {labels.building}
-            </p>
-            <h2>
-              {language === "ar"
-                ? "أقسام إدارة البطولة"
-                : "Tournament management sections"}
-            </h2>
-            <div className={styles.offerGrid}>
-              {labels.sections.map((section) => (
-                <article className={styles.offer} key={section}>
-                  <h3>{section}</h3>
-                  <span className={styles.disabledAction}>
-                    {labels.building}
-                  </span>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <TournamentCreateForm
-          communities={communities.map((community) => ({
-            id: community.id,
-            slug: community.slug,
-            name: community.name,
-            isEnabled: community.isEnabled,
-            gameName: community.game.name,
-            gameEnabled: community.game.isEnabled,
-          }))}
-          language={language}
-        />
-
-        <section className={styles.twoCols}>
-          <article className={styles.panel}>
-            <p className={styles.eyebrow}>
-              {t("tournamentChecklist")}
-            </p>
-            <h2>{t("beforeRegistration")}</h2>
-            <ul>
-              {[
-                "tournamentRule1",
-                "tournamentRule2",
-                "tournamentRule3",
-                "tournamentRule4",
-              ].map((key) => (
-                <li key={key}>
-                  {t(key as Parameters<typeof uiCopy>[1])}
-                </li>
-              ))}
-            </ul>
-          </article>
-
-          <article className={styles.panel}>
-            <p className={styles.eyebrow}>
-              {t("fairPlay")}
-            </p>
-            <h2>{t("fairCompetition")}</h2>
-            <p>{t("fairText")}</p>
-          </article>
-        </section>
+            <article className="tournament-panel">
+              <div className="tournament-panel-header">
+                <div>
+                  <p className="tournament-eyebrow">{t("fairPlay")}</p>
+                  <h2 className="tournament-section-title">
+                    {t("fairCompetition")}
+                  </h2>
+                  <p className="tournament-description">
+                    {labels.fairDescription}
+                  </p>
+                </div>
+              </div>
+              <div className="tournament-panel-body">
+                <p>{t("fairText")}</p>
+              </div>
+            </article>
+          </section>
+        </div>
       </div>
     </AdminShell>
   );
