@@ -225,7 +225,7 @@ test.describe("Tournament match result service validation and authorization", ()
   });
 
   test("rejects a winner who is not one of the match participants without result writes", async () => {
-    const harness = createHarness();
+    const harness = createHarness({ ownerUserId: "different-owner", hasPermission: true });
 
     await expect(
       harness.service.submitTournamentMatchResult({
@@ -265,7 +265,7 @@ test.describe("Tournament match result service validation and authorization", ()
   });
 
   test("rejects a NORMAL result when the winner does not have the higher score", async () => {
-    const harness = createHarness();
+    const harness = createHarness({ ownerUserId: "different-owner", hasPermission: true });
 
     await expect(
       harness.service.submitTournamentMatchResult({
