@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { TournamentMatchResultStatus } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
 
 import type {
@@ -305,7 +307,7 @@ type AdminBracketParticipantSlot =
 
 type AdminBracketResultView = {
   resultId: string;
-  status: "PROPOSED" | "APPROVED";
+  status: TournamentMatchResultStatus;
   winnerEntryId: string;
   winnerDisplayName: string;
   resolutionType: "NORMAL" | "WALKOVER" | "DISQUALIFICATION";
