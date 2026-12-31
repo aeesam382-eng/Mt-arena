@@ -53,6 +53,7 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
         rules: "القواعد", participants: "المشاركون", teams: "الفرق", capacity: "السعة",
         registered: "مسجل", pending: "قيد اكتمال الفريق", invited: "لديك دعوة إلى هذا الفريق",
         notJoined: "لم تسجل في هذه البطولة", manage: "إدارة المشاركة", signIn: "سجّل الدخول للمشاركة",
+        disqualified: "تم استبعاد مشاركتك", disqualificationReason: "سبب الاستبعاد",
         upcoming: "قريباً", open: "التسجيل مفتوح", full: "اكتمل العدد", closed: "التسجيل مغلق",
         inProgress: "جارية", completed: "مكتملة", cancelled: "ملغاة", published: "منشورة",
         captain: "قائد", member: "عضو", noRules: "لم تُضف قواعد بعد.", noPrizes: "لم تُعلن جوائز لهذه البطولة بعد.",
@@ -64,6 +65,7 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
         rules: "Rules", participants: "Participants", teams: "Teams", capacity: "Capacity",
         registered: "Registered", pending: "Team roster pending", invited: "You have been invited to this team",
         notJoined: "You are not registered for this tournament", manage: "Manage participation", signIn: "Sign in to participate",
+        disqualified: "Your entry has been disqualified", disqualificationReason: "Disqualification reason",
         upcoming: "Upcoming", open: "Registration open", full: "Full", closed: "Registration closed",
         inProgress: "In progress", completed: "Completed", cancelled: "Cancelled", published: "Published",
         captain: "Captain", member: "Member", noRules: "Rules have not been added yet.", noPrizes: "No prizes have been announced yet.",
@@ -114,6 +116,28 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
       })
     : null;
 
+  const ownDisqualificationLog = ownMember?.status === "ACCEPTED" && ownMember.entry.status === "DISQUALIFIED"
+    ? await prisma.auditLog.findFirst({
+        where: {
+          targetType: "TOURNAMENT_ENTRY",
+          targetId: ownMember.entryId,
+          action: "TOURNAMENT_ENTRY_DISQUALIFIED",
+          outcome: "SUCCESS",
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { metadata: true },
+      })
+    : null;
+  const ownDisqualificationMetadata = ownDisqualificationLog?.metadata;
+  const ownDisqualificationReason =
+    ownDisqualificationMetadata && typeof ownDisqualificationMetadata === "object" && !Array.isArray(ownDisqualificationMetadata)
+      ? (ownDisqualificationMetadata as Record<string, unknown>).reason
+      : null;
+  const safeOwnDisqualificationReason =
+    typeof ownDisqualificationReason === "string" && ownDisqualificationReason.trim()
+      ? ownDisqualificationReason.trim()
+      : null;
+
   const registrationState = getTournamentRegistrationState({
     status: tournament.status,
     publishedAt: tournament.publishedAt,
@@ -138,7 +162,8 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
   const description = isArabic ? (tournament.descriptionAr || tournament.descriptionEn) : tournament.descriptionEn;
   const rules = isArabic ? (tournament.rulesAr || tournament.rulesEn) : tournament.rulesEn;
   const prizes = rewardLines(tournament.rewardSnapshot?.announcedRewards as RewardValue ?? null, locale);
-  const ownState = ownMember?.status === "INVITED" ? copy.invited
+  const ownState = ownMember?.status === "ACCEPTED" && ownMember.entry.status === "DISQUALIFIED" ? copy.disqualified
+    : ownMember?.status === "INVITED" ? copy.invited
     : ownMember?.status === "ACCEPTED" && ownMember.entry.status === "REGISTERED" ? copy.registered
     : ownMember?.status === "ACCEPTED" ? copy.pending : copy.notJoined;
   const destination = `/tournaments/${encodeURIComponent(tournament.id)}`;
@@ -202,6 +227,11 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
         <section style={{ ...panel, marginTop: 14 }}>
           <h2 style={heading}>{copy.status}</h2>
           <p style={{ color: "#d8deea" }}>{ownState}</p>
+          {ownMember?.status === "ACCEPTED" && ownMember.entry.status === "DISQUALIFIED" && safeOwnDisqualificationReason && (
+            <p style={{ color: "#f5d76e", lineHeight: 1.8 }}>
+              <strong>{copy.disqualificationReason}: </strong>{safeOwnDisqualificationReason}
+            </p>
+          )}
           {ownMember?.status !== "INVITED" && (
             <Link href={participationHref} style={actionLink}>{user ? copy.manage : copy.signIn}</Link>
           )}

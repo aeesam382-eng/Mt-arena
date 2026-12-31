@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { AdminShell } from "@/components/admin-shell";
 import styles from "../../admin.module.css";
 import { getRequestLanguage } from "@/lib/request-language";
+import { getCurrentUser } from "@/lib/auth-session";
+import { hasAdminPermission } from "@/lib/admin-authorization";
+import { TournamentEntryAction } from "@/components/tournaments/tournament-entry-action";
 import { prisma } from "@/lib/prisma";
 import { getTournamentRegistrationState } from "@/lib/tournaments/registration-service";
 
@@ -61,6 +64,7 @@ const copy = {
     registeredCount: "Registered entries",
     pendingRosterCount: "Entries completing roster",
     withdrawnCount: "Withdrawn entries",
+    disqualifiedCount: "Disqualified entries",
     acceptedMembers: "Accepted members",
     invitedMembers: "Invited members",
     noEntries: "No entries have been submitted for this tournament yet.",
@@ -122,6 +126,7 @@ const copy = {
     registeredCount: "التسجيلات المسجلة",
     pendingRosterCount: "التسجيلات قيد الاكتمال",
     withdrawnCount: "التسجيلات المنسحبة",
+    disqualifiedCount: "المشاركات المستبعدة",
     acceptedMembers: "الأعضاء المقبولون",
     invitedMembers: "الأعضاء المدعوون",
     noEntries: "لا توجد مشاركات في هذه البطولة حتى الآن.",
@@ -141,6 +146,10 @@ export default async function TournamentAdminDetailsPage({
   const requestedLanguage = await getRequestLanguage();
   const language = requestedLanguage === "ar" ? "ar" : "en";
   const labels = copy[language];
+  const currentUser = await getCurrentUser();
+  const canManageEntries = currentUser
+    ? await hasAdminPermission(currentUser.id, "tournaments.entries.manage")
+    : false;
   const now = new Date();
 
   const tournament = await prisma.tournament.findUnique({
@@ -185,6 +194,9 @@ export default async function TournamentAdminDetailsPage({
   ).length;
   const withdrawnCount = tournament.entries.filter(
     (entry) => entry.status === "WITHDRAWN",
+  ).length;
+  const disqualifiedCount = tournament.entries.filter(
+    (entry) => entry.status === "DISQUALIFIED",
   ).length;
   const acceptedMembersCount = tournament.entries.reduce(
     (total, entry) =>
@@ -422,6 +434,10 @@ export default async function TournamentAdminDetailsPage({
                 <strong>{withdrawnCount}</strong>
               </article>
               <article className={styles.metric}>
+                <span>{labels.disqualifiedCount}</span>
+                <strong>{disqualifiedCount}</strong>
+              </article>
+              <article className={styles.metric}>
                 <span>{labels.acceptedMembers}</span>
                 <strong>{acceptedMembersCount}</strong>
               </article>
@@ -468,6 +484,13 @@ export default async function TournamentAdminDetailsPage({
                           </li>
                         ))}
                       </ul>
+                    )}
+                    {canManageEntries && (entry.status === "REGISTERED" || entry.status === "PENDING_ROSTER" || entry.status === "DISQUALIFIED") && (
+                      <TournamentEntryAction
+                        entryId={entry.id}
+                        status={entry.status}
+                        language={language}
+                      />
                     )}
                   </article>
                 ))}
