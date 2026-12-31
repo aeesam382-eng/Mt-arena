@@ -379,7 +379,7 @@ export default function TournamentBracketView({
 
 function BracketStyles() {
   return (
-    <style jsx>{`
+    <style>{`
       .bracket-view {
         --bv-bg: #070708;
         --bv-section: #0D0D10;
