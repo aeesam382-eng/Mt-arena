@@ -4,6 +4,8 @@ import { getCurrentUser } from "@/lib/auth-session";
 import { getRequestLanguage } from "@/lib/request-language";
 import { prisma } from "@/lib/prisma";
 import { getTournamentRegistrationState } from "@/lib/tournaments/registration-service";
+import TournamentBracketView from "@/components/tournaments/tournament-bracket-view";
+import { readTournamentBracket } from "@/lib/tournaments/bracket-read-service";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +60,8 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
         inProgress: "جارية", completed: "مكتملة", cancelled: "ملغاة", published: "منشورة",
         captain: "قائد", member: "عضو", noRules: "لم تُضف قواعد بعد.", noPrizes: "لم تُعلن جوائز لهذه البطولة بعد.",
         noParticipants: "لا يوجد مشاركون مسجلون بعد.", solo: "فردي", team: "فرق",
+        bracket: "براكت البطولة",
+        bracketUnavailable: "تعذر تحميل البراكت حالياً. يرجى المحاولة لاحقاً.",
       }
     : {
         back: "Back to tournaments", status: "Status", schedule: "Schedule", opens: "Registration opens",
@@ -70,6 +74,8 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
         inProgress: "In progress", completed: "Completed", cancelled: "Cancelled", published: "Published",
         captain: "Captain", member: "Member", noRules: "Rules have not been added yet.", noPrizes: "No prizes have been announced yet.",
         noParticipants: "No registered participants yet.", solo: "Solo", team: "Team",
+        bracket: "Tournament bracket",
+        bracketUnavailable: "The bracket is temporarily unavailable. Please try again later.",
       };
 
   const tournament = await prisma.tournament.findFirst({
@@ -98,23 +104,40 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
   });
   if (!tournament) notFound();
 
-  const ownMember = user
-    ? await prisma.tournamentEntryMember.findFirst({
-        where: { tournamentId: tournament.id, userId: user.id },
-        include: {
-          entry: {
-            select: {
-              status: true,
-              teamName: true,
-              members: {
-                where: { status: "ACCEPTED" },
-                select: { role: true, user: { select: { displayName: true } } },
+  // The tournament visibility gate above must succeed first.
+  // Only then may the bracket service receive the verified tournament ID.
+  const [ownMember, bracketResult] = await Promise.all([
+    user
+      ? prisma.tournamentEntryMember.findFirst({
+          where: { tournamentId: tournament.id, userId: user.id },
+          include: {
+            entry: {
+              select: {
+                status: true,
+                teamName: true,
+                members: {
+                  where: { status: "ACCEPTED" },
+                  select: { role: true, user: { select: { displayName: true } } },
+                },
               },
             },
           },
-        },
-      })
-    : null;
+        })
+      : Promise.resolve(null),
+    (async () => {
+      try {
+        return {
+          ok: true as const,
+          data: await readTournamentBracket({
+            tournamentId: tournament.id,
+            language: locale,
+          }),
+        };
+      } catch {
+        return { ok: false as const };
+      }
+    })(),
+  ]);
 
   const ownDisqualificationLog = ownMember?.status === "ACCEPTED" && ownMember.entry.status === "DISQUALIFIED"
     ? await prisma.auditLog.findFirst({
@@ -431,6 +454,26 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
               )}
           </aside>
         </div>
+
+        <section className="tournament-panel">
+          <div className="tournament-panel-header">
+            <h2 className="tournament-section-title">
+              {copy.bracket}
+            </h2>
+          </div>
+          <div className="tournament-panel-body">
+            {bracketResult.ok ? (
+              <TournamentBracketView
+                language={locale}
+                rounds={bracketResult.data?.rounds ?? []}
+              />
+            ) : (
+              <p className="tournament-muted" role="status">
+                {copy.bracketUnavailable}
+              </p>
+            )}
+          </div>
+        </section>
       </div>
     </main>
   );
