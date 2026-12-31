@@ -71,12 +71,11 @@ function normalizePayload(input: ResultPayload) {
   const winnerEntryId = input.winnerEntryId.trim();
   if (!winnerEntryId) throw new Error("INVALID_TOURNAMENT_RESULT_WINNER");
 
-  const hasAPoints = input.entryAPoints !== undefined && input.entryAPoints !== null;
-  const hasBPoints = input.entryBPoints !== undefined && input.entryBPoints !== null;
-  if (hasAPoints !== hasBPoints) throw new Error("TOURNAMENT_RESULT_POINTS_MUST_BE_PAIRED");
-
-  const entryAPoints = hasAPoints ? input.entryAPoints : null;
-  const entryBPoints = hasBPoints ? input.entryBPoints : null;
+  const entryAPoints: number | null = input.entryAPoints ?? null;
+  const entryBPoints: number | null = input.entryBPoints ?? null;
+  if ((entryAPoints === null) !== (entryBPoints === null)) {
+    throw new Error("TOURNAMENT_RESULT_POINTS_MUST_BE_PAIRED");
+  }
   for (const points of [entryAPoints, entryBPoints]) {
     if (points !== null && (!Number.isSafeInteger(points) || points < 0)) {
       throw new Error("INVALID_TOURNAMENT_RESULT_POINTS");
