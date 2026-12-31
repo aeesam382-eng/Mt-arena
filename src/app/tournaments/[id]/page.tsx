@@ -51,7 +51,7 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
         back: "العودة إلى البطولات", status: "الحالة", schedule: "المواعيد", opens: "يفتح التسجيل",
         closes: "إغلاق التسجيل", starts: "بداية البطولة", ends: "النهاية", prizes: "الجوائز",
         rules: "القواعد", participants: "المشاركون", teams: "الفرق", capacity: "السعة",
-        registered: "مسجل", pending: "قيد اكتمال الفريق", invited: "لديك دعوة إلى هذا الفريق",
+        registered: "مسجل", entries: "المشاركات", remaining: "المقاعد المتبقية", format: "النمط", teamSize: "حجم الفريق", pending: "قيد اكتمال الفريق", invited: "لديك دعوة إلى هذا الفريق",
         notJoined: "لم تسجل في هذه البطولة", manage: "إدارة المشاركة", signIn: "سجّل الدخول للمشاركة",
         disqualified: "تم استبعاد مشاركتك", disqualificationReason: "سبب الاستبعاد",
         upcoming: "قريباً", open: "التسجيل مفتوح", full: "اكتمل العدد", closed: "التسجيل مغلق",
@@ -63,7 +63,7 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
         back: "Back to tournaments", status: "Status", schedule: "Schedule", opens: "Registration opens",
         closes: "Registration closes", starts: "Tournament starts", ends: "Ends", prizes: "Prizes",
         rules: "Rules", participants: "Participants", teams: "Teams", capacity: "Capacity",
-        registered: "Registered", pending: "Team roster pending", invited: "You have been invited to this team",
+        registered: "Registered", entries: "Entries", remaining: "Remaining slots", format: "Format", teamSize: "Team size", pending: "Team roster pending", invited: "You have been invited to this team",
         notJoined: "You are not registered for this tournament", manage: "Manage participation", signIn: "Sign in to participate",
         disqualified: "Your entry has been disqualified", disqualificationReason: "Disqualification reason",
         upcoming: "Upcoming", open: "Registration open", full: "Full", closed: "Registration closed",
@@ -169,78 +169,269 @@ export default async function TournamentDetailsPage({ params }: { params: { id: 
   const destination = `/tournaments/${encodeURIComponent(tournament.id)}`;
   const participationHref = user ? "/tournaments" : `/login?next=${encodeURIComponent(destination)}`;
 
+  const remainingSlots = Math.max(0, tournament.capacity - tournament._count.entries);
+
   return (
-    <main dir={isArabic ? "rtl" : "ltr"} lang={locale} style={{ minHeight: "100vh", background: "#0a0a0c", color: "#f5f7fc", padding: "28px 18px 64px" }}>
-      <div style={{ maxWidth: 1040, margin: "0 auto" }}>
-        <Link href="/tournaments" style={{ color: "#f5d76e", textDecoration: "none", fontSize: 14 }}>← {copy.back}</Link>
-        <header style={{ marginTop: 24, padding: "28px 0", borderBottom: "1px solid #ffffff22" }}>
-          <p style={{ color: "#d4af37", letterSpacing: ".12em", fontSize: 11, margin: 0 }}>{tournament.community.name} · {tournament.community.game.name} · {tournament.format === "SOLO" ? copy.solo : copy.team}</p>
-          <h1 style={{ color: "#f5d76e", fontSize: "clamp(30px, 6vw, 52px)", margin: "12px 0" }}>{title}</h1>
-          <p style={{ color: "#aab7ca", lineHeight: 1.8, whiteSpace: "pre-wrap" }}>{description}</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 18 }}>
-            <span style={{ border: "1px solid #d4af3777", borderRadius: 999, padding: "7px 12px", color: "#f5d76e" }}>{copy.status}: {statusLabel}</span>
-            <span style={{ border: "1px solid #ffffff33", borderRadius: 999, padding: "7px 12px", color: "#d8deea" }}>{stateLabel}</span>
+    <main className="tournament-shell" dir={isArabic ? "rtl" : "ltr"} lang={locale}>
+      <style>{`
+        .tournament-details-layout {
+          width: min(100%, 1040px);
+          margin-inline: auto;
+          padding: 28px 18px 64px;
+        }
+        .tournament-details-grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1.65fr) minmax(280px, .85fr);
+          align-items: start;
+          gap: 16px;
+          margin-top: 20px;
+        }
+        .tournament-details-main,
+        .tournament-details-sidebar {
+          display: grid;
+          min-width: 0;
+          gap: 14px;
+        }
+        .tournament-details-hero { margin-top: 20px; }
+        .tournament-details-hero .tournament-panel-header {
+          align-items: flex-start;
+          padding: 24px;
+        }
+        .tournament-details-hero h1 { margin: 8px 0; }
+        .tournament-details-hero .tournament-description {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+        .tournament-direction-row {
+          display: flex;
+          min-width: 0;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px;
+        }
+        .tournament-participant-list { display: grid; gap: 12px; }
+        .tournament-details-schedule {
+          display: grid;
+          gap: 8px;
+          margin-top: 16px;
+        }
+        .tournament-details-schedule p {
+          margin: 0;
+          overflow-wrap: anywhere;
+        }
+        .tournament-details-action {
+          display: flex;
+          width: 100%;
+          justify-content: center;
+          margin-top: 18px;
+          text-align: center;
+        }
+        .tournament-registration-panel .tournament-admin-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .tournament-prize-list {
+          margin: 0;
+          padding-inline-start: 20px;
+          line-height: 1.9;
+          overflow-wrap: anywhere;
+        }
+        .tournament-disqualification-panel {
+          border-color: var(--tournament-danger);
+        }
+        .tournament-details-layout a:focus-visible {
+          outline: 2px solid var(--tournament-gold-light);
+          outline-offset: 3px;
+        }
+        @media (max-width: 760px) {
+          .tournament-details-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          .tournament-details-layout {
+            padding-inline: 12px;
+          }
+        }
+        @media (max-width: 420px) {
+          .tournament-registration-panel .tournament-admin-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+      `}</style>
+      <div className="tournament-details-layout">
+        <Link className="tournament-button tournament-button-ghost" href="/tournaments">
+          ← {copy.back}
+        </Link>
+
+        <header className="tournament-panel tournament-details-hero">
+          <div className="tournament-panel-header">
+            <div>
+              <p className="tournament-eyebrow">
+                {tournament.community.name} · {tournament.community.game.name} ·
+                {" "}{tournament.format === "SOLO" ? copy.solo : copy.team}
+              </p>
+              <h1 className="tournament-section-title">{title}</h1>
+              {description && <p className="tournament-description">{description}</p>}
+            </div>
+            <div className="tournament-direction-row">
+              <span className="tournament-badge">
+                {copy.status}: {statusLabel}
+              </span>
+              <span className={`tournament-badge ${
+                registrationState === "OPEN" ? "tournament-badge-open"
+                  : registrationState === "FULL" ? "tournament-badge-full"
+                    : registrationState === "UPCOMING" ? "tournament-badge-upcoming"
+                      : "tournament-badge-closed"
+              }`}>
+                {stateLabel}
+              </span>
+            </div>
           </div>
         </header>
 
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14, marginTop: 22 }}>
-          <article style={panel}><h2 style={heading}>{copy.schedule}</h2>
-            {tournament.registrationOpensAt && <p>{copy.opens}: {date(tournament.registrationOpensAt)}</p>}
-            <p>{copy.closes}: {date(tournament.registrationClosesAt)}</p>
-            <p>{copy.starts}: {date(tournament.startsAt)}</p>
-            {tournament.endsAt && <p>{copy.ends}: {date(tournament.endsAt)}</p>}
-          </article>
-          <article style={panel}><h2 style={heading}>{copy.capacity}</h2>
-            <p style={{ fontSize: 28, color: "#f5d76e", fontWeight: 800, margin: "10px 0" }}>{tournament._count.entries} / {tournament.capacity}</p>
-            <p style={{ color: "#aab7ca" }}>{tournament.format === "TEAM" ? copy.team : copy.solo}{tournament.teamSize ? ` · ${tournament.teamSize}` : ""}</p>
-          </article>
-          <article style={panel}><h2 style={heading}>{copy.prizes}</h2>
-            {prizes.length ? <ul style={{ paddingInlineStart: 20, lineHeight: 1.9 }}>{prizes.map((line, index) => <li key={index}>{line}</li>)}</ul> : <p>{copy.noPrizes}</p>}
-          </article>
-        </section>
+        <div className="tournament-details-grid">
+          <div className="tournament-details-main">
+            <section className="tournament-panel">
+              <div className="tournament-panel-header">
+                <h2 className="tournament-section-title">{copy.rules}</h2>
+              </div>
+              <div className="tournament-panel-body">
+                <p className="tournament-description" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                  {rules || copy.noRules}
+                </p>
+              </div>
+            </section>
 
-        <section style={{ ...panel, marginTop: 14 }}>
-          <h2 style={heading}>{copy.rules}</h2>
-          <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.9, color: "#d8deea" }}>{rules || copy.noRules}</p>
-        </section>
-
-        <section style={{ ...panel, marginTop: 14 }}>
-          <h2 style={heading}>{tournament.format === "TEAM" ? copy.teams : copy.participants}</h2>
-          {tournament.entries.length === 0 ? <p>{copy.noParticipants}</p> : (
-            <div style={{ display: "grid", gap: 12 }}>
-              {tournament.entries.map((entry) => (
-                <article key={entry.id} style={{ border: "1px solid #ffffff1c", borderRadius: 9, padding: 14 }}>
-                  {tournament.format === "TEAM" && <h3 style={{ margin: "0 0 8px", color: "#f5d76e" }}>{entry.teamName || copy.team}</h3>}
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {entry.members.map((member, index) => (
-                      <span key={index} style={{ color: "#d8deea", background: "#ffffff0b", borderRadius: 6, padding: "6px 9px" }}>
-                        {member.user.displayName} · {member.role === "CAPTAIN" ? copy.captain : copy.member}
-                      </span>
+            <section className="tournament-panel">
+              <div className="tournament-panel-header">
+                <h2 className="tournament-section-title">
+                  {tournament.format === "TEAM" ? copy.teams : copy.participants}
+                </h2>
+                <span className="tournament-badge">
+                  {tournament._count.entries} / {tournament.capacity}
+                </span>
+              </div>
+              <div className="tournament-panel-body">
+                {tournament.entries.length === 0 ? (
+                  <p className="tournament-muted">{copy.noParticipants}</p>
+                ) : (
+                  <div className="tournament-participant-list">
+                    {tournament.entries.map((entry) => (
+                      <article className="tournament-card" key={entry.id}>
+                        <div className="tournament-card-body">
+                          {tournament.format === "TEAM" && (
+                            <h3 className="tournament-section-title">
+                              {entry.teamName || copy.team}
+                            </h3>
+                          )}
+                          <div className="tournament-direction-row">
+                            {entry.members.map((member, index) => (
+                              <span className="tournament-badge" key={index}>
+                                {member.user.displayName} · {member.role === "CAPTAIN" ? copy.captain : copy.member}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </article>
                     ))}
                   </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+                )}
+              </div>
+            </section>
+          </div>
 
-        <section style={{ ...panel, marginTop: 14 }}>
-          <h2 style={heading}>{copy.status}</h2>
-          <p style={{ color: "#d8deea" }}>{ownState}</p>
-          {ownMember?.status === "ACCEPTED" && ownMember.entry.status === "DISQUALIFIED" && safeOwnDisqualificationReason && (
-            <p style={{ color: "#f5d76e", lineHeight: 1.8 }}>
-              <strong>{copy.disqualificationReason}: </strong>{safeOwnDisqualificationReason}
-            </p>
-          )}
-          {ownMember?.status !== "INVITED" && (
-            <Link href={participationHref} style={actionLink}>{user ? copy.manage : copy.signIn}</Link>
-          )}
-        </section>
+          <aside className="tournament-details-sidebar">
+            <section className="tournament-panel tournament-registration-panel">
+              <div className="tournament-panel-header">
+                <h2 className="tournament-section-title">{copy.manage}</h2>
+                <span className="tournament-badge">{stateLabel}</span>
+              </div>
+              <div className="tournament-panel-body">
+                <p className="tournament-description">{ownState}</p>
+                <div className="tournament-admin-grid">
+                  <div className="tournament-stat-card">
+                    <strong className="tournament-stat-value">{tournament._count.entries}</strong>
+                    <span className="tournament-stat-label">{copy.entries}</span>
+                  </div>
+                  <div className="tournament-stat-card">
+                    <strong className="tournament-stat-value">{remainingSlots}</strong>
+                    <span className="tournament-stat-label">{copy.remaining}</span>
+                  </div>
+                </div>
+                <div className="tournament-details-schedule">
+                  {tournament.registrationOpensAt && (
+                    <p>{copy.opens}: {date(tournament.registrationOpensAt)}</p>
+                  )}
+                  <p>{copy.closes}: {date(tournament.registrationClosesAt)}</p>
+                  <p>{copy.starts}: {date(tournament.startsAt)}</p>
+                  {tournament.endsAt && <p>{copy.ends}: {date(tournament.endsAt)}</p>}
+                </div>
+                {ownMember?.status !== "INVITED" && (
+                  <Link
+                    className="tournament-button tournament-button-primary tournament-details-action"
+                    href={participationHref}
+                  >
+                    {user ? copy.manage : copy.signIn}
+                  </Link>
+                )}
+              </div>
+            </section>
+
+            <section className="tournament-panel">
+              <div className="tournament-panel-header">
+                <h2 className="tournament-section-title">{copy.capacity}</h2>
+              </div>
+              <div className="tournament-panel-body">
+                <div className="tournament-admin-grid">
+                  <div className="tournament-stat-card">
+                    <strong className="tournament-stat-value">
+                      {tournament.format === "TEAM" ? copy.team : copy.solo}
+                    </strong>
+                    <span className="tournament-stat-label">{copy.format}</span>
+                  </div>
+                  {tournament.teamSize && (
+                    <div className="tournament-stat-card">
+                      <strong className="tournament-stat-value">{tournament.teamSize}</strong>
+                      <span className="tournament-stat-label">{copy.teamSize}</span>
+                    </div>
+                  )}
+                  <div className="tournament-stat-card">
+                    <strong className="tournament-stat-value">{tournament.capacity}</strong>
+                    <span className="tournament-stat-label">{copy.capacity}</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {prizes.length > 0 && (
+              <section className="tournament-panel">
+                <div className="tournament-panel-header">
+                  <h2 className="tournament-section-title">{copy.prizes}</h2>
+                </div>
+                <div className="tournament-panel-body">
+                  <ul className="tournament-prize-list">
+                    {prizes.map((line, index) => <li key={index}>{line}</li>)}
+                  </ul>
+                </div>
+              </section>
+            )}
+
+            {ownMember?.status === "ACCEPTED" &&
+              ownMember.entry.status === "DISQUALIFIED" &&
+              safeOwnDisqualificationReason && (
+                <section className="tournament-panel tournament-disqualification-panel" role="status">
+                  <div className="tournament-panel-header">
+                    <h2 className="tournament-section-title">{copy.disqualified}</h2>
+                  </div>
+                  <div className="tournament-panel-body">
+                    <strong>{copy.disqualificationReason}</strong>
+                    <p className="tournament-description">
+                      {safeOwnDisqualificationReason}
+                    </p>
+                  </div>
+                </section>
+              )}
+          </aside>
+        </div>
       </div>
     </main>
   );
 }
-
-const panel = { background: "linear-gradient(145deg,#171923,#0e0f14)", border: "1px solid #ffffff22", borderRadius: 12, padding: 20 };
-const heading = { color: "#f5d76e", fontSize: 18, margin: "0 0 12px" };
-const actionLink = { display: "inline-block", marginTop: 8, padding: "11px 18px", borderRadius: 8, background: "#d4af37", color: "#111", fontWeight: 800, textDecoration: "none" };
