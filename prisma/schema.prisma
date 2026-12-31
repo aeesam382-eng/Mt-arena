@@ -106,6 +106,18 @@ enum TournamentEntryMemberStatus {
   DECLINED
 }
 
+enum TournamentBracketStatus {
+  ACTIVE
+  SUPERSEDED
+}
+
+enum TournamentMatchStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  BYE
+}
+
 model User {
   id              String              @id @default(cuid())
   email           String              @unique
@@ -128,6 +140,8 @@ model User {
   teamMembership  TeamMember?
   tournamentsCreated Tournament[] @relation("TournamentCreator")
   tournamentEntries TournamentEntryMember[] @relation("TournamentEntryMemberUser")
+  tournamentBracketsGenerated TournamentBracket[] @relation("TournamentBracketGenerator")
+  tournamentBracketsSuperseded TournamentBracket[] @relation("TournamentBracketSuperseder")
   heroAwards HeroAward[]
   tournamentPerformances TournamentPerformance[]
   recordedPerformances TournamentPerformance[] @relation("PerformanceRecorder")
@@ -430,6 +444,7 @@ model Tournament {
  sourceReservations ChampionReservation[] @relation("ReservationSourceTournament")
  targetReservations ChampionReservation[] @relation("ReservationTargetTournament")
  rewardLedgerEntries RewardLedger[]
+ brackets TournamentBracket[]
  @@index([communityId,status,startsAt])
  @@index([status,registrationClosesAt])
 }
@@ -445,6 +460,9 @@ model TournamentEntry {
  heroAwards HeroAward[]
  performances TournamentPerformance[]
  championReservations ChampionReservation[]
+ matchesAsEntryA TournamentMatch[] @relation("MatchEntryA")
+ matchesAsEntryB TournamentMatch[] @relation("MatchEntryB")
+ wonMatches TournamentMatch[] @relation("MatchWinner")
  @@unique([id,tournamentId])
  @@index([tournamentId,status])
 }
@@ -464,6 +482,76 @@ model TournamentEntryMember {
 }
 
 
+
+model TournamentBracket {
+  id                    String                   @id @default(cuid())
+  tournamentId          String
+  version               Int
+  status                TournamentBracketStatus  @default(ACTIVE)
+
+  formatSnapshot        TournamentFormat
+  entryCount            Int
+  roundCount            Int
+  seedingMethod         String                   @default("REGISTRATION_ORDER")
+  seedingSnapshot       Json
+
+  generatedAt           DateTime                 @default(now())
+  generatedByUserId     String
+
+  supersededAt          DateTime?
+  supersededByUserId    String?
+  supersessionReason    String?
+  supersededByBracketId String?
+
+  tournament            Tournament               @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+  generatedBy           User                     @relation("TournamentBracketGenerator", fields: [generatedByUserId], references: [id], onDelete: Restrict)
+  supersededByUser      User?                    @relation("TournamentBracketSuperseder", fields: [supersededByUserId], references: [id], onDelete: Restrict)
+  matches               TournamentMatch[]
+  supersededBy          TournamentBracket?       @relation("BracketSupersession", fields: [supersededByBracketId, tournamentId], references: [id, tournamentId], onDelete: Restrict)
+  previousVersions      TournamentBracket[]      @relation("BracketSupersession")
+
+  @@unique([tournamentId, version])
+  @@unique([id, tournamentId])
+  @@index([tournamentId, status])
+  @@index([status, generatedAt])
+}
+
+model TournamentMatch {
+  id              String                 @id @default(cuid())
+  bracketId       String
+  tournamentId    String
+
+  roundNumber     Int
+  matchNumber     Int
+
+  entryAId        String?
+  entryBId        String?
+  winnerEntryId   String?
+
+  nextMatchId     String?
+  nextSlot        Int?
+
+  status          TournamentMatchStatus  @default(SCHEDULED)
+  scheduledAt     DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+
+  bracket         TournamentBracket      @relation(fields: [bracketId, tournamentId], references: [id, tournamentId], onDelete: Restrict)
+  entryA          TournamentEntry?       @relation("MatchEntryA", fields: [entryAId, tournamentId], references: [id, tournamentId], onDelete: Restrict)
+  entryB          TournamentEntry?       @relation("MatchEntryB", fields: [entryBId, tournamentId], references: [id, tournamentId], onDelete: Restrict)
+  winnerEntry     TournamentEntry?       @relation("MatchWinner", fields: [winnerEntryId, tournamentId], references: [id, tournamentId], onDelete: Restrict)
+  nextMatch       TournamentMatch?       @relation("MatchProgression", fields: [nextMatchId, bracketId], references: [id, bracketId], onDelete: Restrict)
+  previousMatches TournamentMatch[]      @relation("MatchProgression")
+
+  @@unique([bracketId, roundNumber, matchNumber])
+  @@unique([id, bracketId])
+  @@index([tournamentId, status])
+  @@index([bracketId, roundNumber, status])
+  @@index([entryAId, tournamentId])
+  @@index([entryBId, tournamentId])
+  @@index([winnerEntryId, tournamentId])
+  @@index([nextMatchId, bracketId])
+}
 enum HeroAwardType {
   CHAMPION
   MVP
