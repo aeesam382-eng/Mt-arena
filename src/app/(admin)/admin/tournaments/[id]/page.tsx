@@ -5,8 +5,11 @@ import { getRequestLanguage } from "@/lib/request-language";
 import { getCurrentUser } from "@/lib/auth-session";
 import { hasAdminPermission } from "@/lib/admin-authorization";
 import { TournamentEntryAction } from "@/components/tournaments/tournament-entry-action";
+import { TournamentBracketAdminActions } from "@/components/tournaments/tournament-bracket-admin-actions";
+import TournamentBracketView from "@/components/tournaments/tournament-bracket-view";
 import { prisma } from "@/lib/prisma";
 import { getTournamentRegistrationState } from "@/lib/tournaments/registration-service";
+import { readTournamentBracket } from "@/lib/tournaments/bracket-read-service";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +68,12 @@ const copy = {
     acceptedMembers: "Accepted members",
     invitedMembers: "Invited members",
     noEntries: "No entries have been submitted for this tournament yet.",
+    bracket: "Tournament bracket",
+    bracketReadError: "The tournament bracket could not be loaded. Please refresh the page.",
+    bracketRegistrationNotClosed: "Registration must close before bracket generation.",
+    bracketTournamentStarted: "Bracket generation is unavailable after the tournament starts.",
+    bracketMatchStarted: "Regeneration is locked after a match has started.",
+    bracketInsufficientEntries: "There are not enough eligible entries to generate the bracket.",
   },
   ar: {
     back: "العودة إلى البطولات",
@@ -120,6 +129,12 @@ const copy = {
     acceptedMembers: "الأعضاء المقبولون",
     invitedMembers: "الأعضاء المدعوون",
     noEntries: "لا توجد مشاركات في هذه البطولة حتى الآن.",
+    bracket: "براكت البطولة",
+    bracketReadError: "تعذرت قراءة براكت البطولة. يرجى تحديث الصفحة.",
+    bracketRegistrationNotClosed: "يجب إغلاق التسجيل قبل توليد البراكت.",
+    bracketTournamentStarted: "لا يمكن توليد البراكت بعد بدء البطولة.",
+    bracketMatchStarted: "إعادة التوليد مقفلة بعد بدء إحدى المباريات.",
+    bracketInsufficientEntries: "عدد المشاركات المؤهلة غير كافٍ لتوليد البراكت.",
   },
 } as const;
 
@@ -134,6 +149,16 @@ export default async function TournamentAdminDetailsPage({
   const currentUser = await getCurrentUser();
   const canManageEntries = currentUser
     ? await hasAdminPermission(currentUser.id, "tournaments.entries.manage")
+    : false;
+  const platformOwner = currentUser
+    ? await prisma.platformOwner.findUnique({
+        where: { singleton: true },
+        select: { userId: true },
+      })
+    : null;
+  const canManageBracket = currentUser
+    ? platformOwner?.userId === currentUser.id ||
+      await hasAdminPermission(currentUser.id, "tournaments.bracket.manage")
     : false;
   const now = new Date();
 
@@ -193,6 +218,68 @@ export default async function TournamentAdminDetailsPage({
       total + entry.members.filter((member) => member.status === "INVITED").length,
     0,
   );
+
+  let bracketReadFailed = false;
+  let bracketView: Awaited<ReturnType<typeof readTournamentBracket>> = null;
+  let startedMatchCount = 0;
+
+  try {
+    const [readResult, startedCount] = await Promise.all([
+      readTournamentBracket({ tournamentId: params.id, language }),
+      prisma.tournamentMatch.count({
+        where: {
+          tournamentId: params.id,
+          bracket: { is: { status: "ACTIVE" } },
+          OR: [
+            { startedAt: { not: null } },
+            { completedAt: { not: null } },
+            { status: "IN_PROGRESS" },
+            { status: "COMPLETED" },
+          ],
+        },
+      }),
+    ]);
+    bracketView = readResult;
+    startedMatchCount = startedCount;
+  } catch {
+    bracketReadFailed = true;
+  }
+
+  const hasActiveBracket = !bracketReadFailed && bracketView !== null;
+  let bracketDisabledReason: { ar: string; en: string } | null = null;
+
+  if (tournament.status !== "REGISTRATION_CLOSED") {
+    bracketDisabledReason = {
+      ar: copy.ar.bracketRegistrationNotClosed,
+      en: copy.en.bracketRegistrationNotClosed,
+    };
+  } else if (tournament.startsAt <= now) {
+    bracketDisabledReason = {
+      ar: copy.ar.bracketTournamentStarted,
+      en: copy.en.bracketTournamentStarted,
+    };
+  } else if (hasActiveBracket && startedMatchCount > 0) {
+    bracketDisabledReason = {
+      ar: copy.ar.bracketMatchStarted,
+      en: copy.en.bracketMatchStarted,
+    };
+  } else if (registeredEntriesCount < 2) {
+    bracketDisabledReason = {
+      ar: copy.ar.bracketInsufficientEntries,
+      en: copy.en.bracketInsufficientEntries,
+    };
+  }
+
+  const canGenerate =
+    canManageBracket &&
+    !bracketReadFailed &&
+    !hasActiveBracket &&
+    bracketDisabledReason === null;
+  const canRegenerate =
+    canManageBracket &&
+    !bracketReadFailed &&
+    hasActiveBracket &&
+    bracketDisabledReason === null;
 
   const registrationState = getTournamentRegistrationState({
     status: tournament.status,
@@ -395,6 +482,44 @@ export default async function TournamentAdminDetailsPage({
             </div>
           </div>
         </section>
+
+        {bracketReadFailed ? (
+          <section className="tournament-panel">
+            <div className="tournament-panel-header">
+              <h2 className="tournament-section-title">{labels.bracket}</h2>
+            </div>
+            <div className="tournament-panel-body">
+              <p className="tournament-review-state is-pending" role="status">
+                {labels.bracketReadError}
+              </p>
+            </div>
+          </section>
+        ) : (
+          <>
+            <section className="tournament-panel">
+              <div className="tournament-panel-header">
+                <h2 className="tournament-section-title">{labels.bracket}</h2>
+              </div>
+              <div className="tournament-panel-body">
+                {bracketView ? (
+                  <TournamentBracketView {...bracketView} />
+                ) : (
+                  <TournamentBracketView language={language} rounds={[]} />
+                )}
+              </div>
+            </section>
+            {canManageBracket && (
+              <TournamentBracketAdminActions
+                tournamentId={params.id}
+                language={language}
+                hasActiveBracket={hasActiveBracket}
+                canGenerate={canGenerate}
+                canRegenerate={canRegenerate}
+                disabledReason={bracketDisabledReason}
+              />
+            )}
+          </>
+        )}
 
         <section className="tournament-admin-grid">
           <article className="tournament-panel">
