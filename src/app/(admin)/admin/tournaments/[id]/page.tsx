@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminShell } from "@/components/admin-shell";
-import styles from "../../admin.module.css";
 import { getRequestLanguage } from "@/lib/request-language";
 import { getCurrentUser } from "@/lib/auth-session";
 import { hasAdminPermission } from "@/lib/admin-authorization";
@@ -45,8 +44,6 @@ const copy = {
     full: "Full",
     closed: "Closed",
     notPublished: "Not published",
-    sections: "Management sections",
-    building: "Under construction",
     entriesSection: "Entries",
     registered: "Registered",
     pendingRoster: "Completing roster",
@@ -68,11 +65,6 @@ const copy = {
     acceptedMembers: "Accepted members",
     invitedMembers: "Invited members",
     noEntries: "No entries have been submitted for this tournament yet.",
-    matches: "Matches",
-    bracket: "Bracket",
-    winners: "Winners",
-    publishing: "Publishing & content",
-    noActions: "These sections will be activated in their dedicated implementation steps.",
   },
   ar: {
     back: "العودة إلى البطولات",
@@ -107,8 +99,6 @@ const copy = {
     full: "مكتملة العدد",
     closed: "مغلق",
     notPublished: "غير منشورة",
-    sections: "أقسام الإدارة",
-    building: "قيد البناء",
     entriesSection: "المشاركات",
     registered: "مسجل",
     pendingRoster: "قيد اكتمال الفريق",
@@ -130,11 +120,6 @@ const copy = {
     acceptedMembers: "الأعضاء المقبولون",
     invitedMembers: "الأعضاء المدعوون",
     noEntries: "لا توجد مشاركات في هذه البطولة حتى الآن.",
-    matches: "المباريات",
-    bracket: "البراكت",
-    winners: "الفائزون",
-    publishing: "النشر والمحتوى",
-    noActions: "سيتم تفعيل هذه الأقسام في خطوات تنفيذها المستقلة.",
   },
 } as const;
 
@@ -278,12 +263,31 @@ export default async function TournamentAdminDetailsPage({
       ? tournament.rulesAr || tournament.rulesEn
       : tournament.rulesEn;
 
-  const sections = [
-    { title: labels.matches },
-    { title: labels.bracket },
-    { title: labels.winners },
-    { title: labels.publishing },
-  ];
+  const statusBadgeClass =
+    tournament.status === "DRAFT"
+      ? "tournament-badge-pending"
+      : tournament.status === "PUBLISHED"
+        ? "tournament-badge-upcoming"
+        : tournament.status === "REGISTRATION_OPEN" ||
+            tournament.status === "IN_PROGRESS"
+          ? "tournament-badge-open"
+          : "tournament-badge-closed";
+
+  const registrationBadgeClass =
+    registrationState === "OPEN"
+      ? "tournament-badge-open"
+      : registrationState === "UPCOMING"
+        ? "tournament-badge-upcoming"
+        : registrationState === "FULL"
+          ? "tournament-badge-full"
+          : "tournament-badge-closed";
+
+  const entryBadgeClasses: Record<string, string> = {
+    REGISTERED: "tournament-badge-open",
+    PENDING_ROSTER: "tournament-badge-pending",
+    WITHDRAWN: "tournament-badge-closed",
+    DISQUALIFIED: "tournament-badge-rejected",
+  };
 
   return (
     <AdminShell
@@ -292,236 +296,226 @@ export default async function TournamentAdminDetailsPage({
       title={title}
       description={labels.overview}
     >
-      <div className={styles.adminPage}>
-        <Link
-          href="/admin/tournaments"
-          className={styles.note}
-        >
-          ← {labels.back}
-        </Link>
-
-        <section className={styles.metrics}>
-          <article className={styles.metric}>
-            <span>{labels.status}</span>
-            <strong>{statusLabels[tournament.status]}</strong>
-          </article>
-
-          <article className={styles.metric}>
-            <span>{labels.registration}</span>
-            <strong>
-              {registrationLabels[registrationState]}
-            </strong>
-          </article>
-
-          <article className={styles.metric}>
-            <span>{labels.entries}</span>
-            <strong>{registeredEntriesCount}</strong>
-          </article>
-
-          <article className={styles.metric}>
-            <span>{labels.participants}</span>
-            <strong>{acceptedMembersCount}</strong>
-          </article>
-        </section>
-
-        <section className={styles.section}>
-          <div className={styles.panel}>
-            <p className={styles.eyebrow}>
-              {labels.overview}
-            </p>
-
-            <div className={styles.twoCols}>
-              <div>
-                <h3>{labels.community}</h3>
-                <p>{tournament.community.name}</p>
+      <div
+        className="tournament-shell"
+        dir={language === "ar" ? "rtl" : "ltr"}
+        lang={language}
+      >
+        <header className="tournament-panel">
+          <div className="tournament-panel-header">
+            <div>
+              <p className="tournament-eyebrow">{tournament.community.name}</p>
+              <h1 className="tournament-section-title">{title}</h1>
+              <div className="tournament-direction-row">
+                <span className={`tournament-badge ${statusBadgeClass}`}>
+                  {statusLabels[tournament.status]}
+                </span>
+                <span className={`tournament-badge ${registrationBadgeClass}`}>
+                  {registrationLabels[registrationState]}
+                </span>
               </div>
+            </div>
+            <Link
+              href="/admin/tournaments"
+              className="tournament-button tournament-button-secondary"
+            >
+              {labels.back}
+            </Link>
+          </div>
+        </header>
 
-              <div>
-                <h3>{labels.format}</h3>
-                <p>
-                  {tournament.format === "SOLO"
-                    ? labels.solo
-                    : labels.team}
-                </p>
-              </div>
-
-              <div>
-                <h3>{labels.capacity}</h3>
-                <p>{registeredEntriesCount} / {tournament.capacity}</p>
-              </div>
-
+        <section className="tournament-panel">
+          <div className="tournament-panel-header">
+            <h2 className="tournament-section-title">{labels.overview}</h2>
+          </div>
+          <div className="tournament-panel-body">
+            <div className="tournament-admin-grid">
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.community}</span>
+                <strong className="tournament-stat-value">
+                  {tournament.community.name}
+                </strong>
+              </article>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.format}</span>
+                <strong className="tournament-stat-value">
+                  {tournament.format === "SOLO" ? labels.solo : labels.team}
+                </strong>
+              </article>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.capacity}</span>
+                <strong className="tournament-stat-value">
+                  {registeredEntriesCount} / {tournament.capacity}
+                </strong>
+              </article>
               {tournament.format === "TEAM" && (
-                <div>
-                  <h3>{labels.teamSize}</h3>
-                  <p>{tournament.teamSize ?? "—"}</p>
-                </div>
+                <article className="tournament-stat-card">
+                  <span className="tournament-stat-label">{labels.teamSize}</span>
+                  <strong className="tournament-stat-value">
+                    {tournament.teamSize ?? "—"}
+                  </strong>
+                </article>
               )}
             </div>
           </div>
         </section>
 
-        <section className={styles.section}>
-          <div className={styles.panel}>
-            <p className={styles.eyebrow}>
-              {labels.schedule}
-            </p>
-
-            <div className={styles.twoCols}>
+        <section className="tournament-panel">
+          <div className="tournament-panel-header">
+            <h2 className="tournament-section-title">{labels.schedule}</h2>
+          </div>
+          <div className="tournament-panel-body">
+            <div className="tournament-admin-grid">
               {tournament.registrationOpensAt && (
-                <div>
-                  <h3>{labels.opens}</h3>
-                  <p>{date(tournament.registrationOpensAt)}</p>
-                </div>
+                <article className="tournament-stat-card">
+                  <span className="tournament-stat-label">{labels.opens}</span>
+                  <strong className="tournament-stat-value">
+                    {date(tournament.registrationOpensAt)}
+                  </strong>
+                </article>
               )}
-
-              <div>
-                <h3>{labels.closes}</h3>
-                <p>{date(tournament.registrationClosesAt)}</p>
-              </div>
-
-              <div>
-                <h3>{labels.starts}</h3>
-                <p>{date(tournament.startsAt)}</p>
-              </div>
-
-              <div>
-                <h3>{labels.ends}</h3>
-                <p>{date(tournament.endsAt)}</p>
-              </div>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.closes}</span>
+                <strong className="tournament-stat-value">
+                  {date(tournament.registrationClosesAt)}
+                </strong>
+              </article>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.starts}</span>
+                <strong className="tournament-stat-value">
+                  {date(tournament.startsAt)}
+                </strong>
+              </article>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.ends}</span>
+                <strong className="tournament-stat-value">
+                  {date(tournament.endsAt)}
+                </strong>
+              </article>
             </div>
           </div>
         </section>
 
-        <section className={styles.section}>
-          <div className={styles.twoCols}>
-            <article className={styles.panel}>
-              <p className={styles.eyebrow}>
-                {labels.description}
-              </p>
-              <p style={{ whiteSpace: "pre-wrap" }}>
+        <section className="tournament-admin-grid">
+          <article className="tournament-panel">
+            <div className="tournament-panel-header">
+              <h2 className="tournament-section-title">{labels.description}</h2>
+            </div>
+            <div className="tournament-panel-body">
+              <p className="tournament-description" style={{ whiteSpace: "pre-wrap" }}>
                 {description || labels.noDescription}
               </p>
-            </article>
+            </div>
+          </article>
 
-            <article className={styles.panel}>
-              <p className={styles.eyebrow}>
-                {labels.rules}
-              </p>
-              <p style={{ whiteSpace: "pre-wrap" }}>
+          <article className="tournament-panel">
+            <div className="tournament-panel-header">
+              <h2 className="tournament-section-title">{labels.rules}</h2>
+            </div>
+            <div className="tournament-panel-body">
+              <p className="tournament-description" style={{ whiteSpace: "pre-wrap" }}>
                 {rules || labels.noRules}
               </p>
-            </article>
-          </div>
+            </div>
+          </article>
         </section>
 
-        <section className={styles.section}>
-          <div className={styles.panel}>
-            <p className={styles.eyebrow}>
-              {labels.entriesSection}
-            </p>
-
-            <div className={styles.metrics}>
-              <article className={styles.metric}>
-                <span>{labels.registeredCount}</span>
-                <strong>{registeredEntriesCount}</strong>
+        <section className="tournament-panel">
+          <div className="tournament-panel-header">
+            <h2 className="tournament-section-title">{labels.entriesSection}</h2>
+          </div>
+          <div className="tournament-panel-body">
+            <div className="tournament-admin-grid">
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.registeredCount}</span>
+                <strong className="tournament-stat-value">{registeredEntriesCount}</strong>
               </article>
-              <article className={styles.metric}>
-                <span>{labels.pendingRosterCount}</span>
-                <strong>{pendingRosterCount}</strong>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.pendingRosterCount}</span>
+                <strong className="tournament-stat-value">{pendingRosterCount}</strong>
               </article>
-              <article className={styles.metric}>
-                <span>{labels.withdrawnCount}</span>
-                <strong>{withdrawnCount}</strong>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.withdrawnCount}</span>
+                <strong className="tournament-stat-value">{withdrawnCount}</strong>
               </article>
-              <article className={styles.metric}>
-                <span>{labels.disqualifiedCount}</span>
-                <strong>{disqualifiedCount}</strong>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.disqualifiedCount}</span>
+                <strong className="tournament-stat-value">{disqualifiedCount}</strong>
               </article>
-              <article className={styles.metric}>
-                <span>{labels.acceptedMembers}</span>
-                <strong>{acceptedMembersCount}</strong>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.acceptedMembers}</span>
+                <strong className="tournament-stat-value">{acceptedMembersCount}</strong>
               </article>
-              <article className={styles.metric}>
-                <span>{labels.invitedMembers}</span>
-                <strong>{invitedMembersCount}</strong>
+              <article className="tournament-stat-card">
+                <span className="tournament-stat-label">{labels.invitedMembers}</span>
+                <strong className="tournament-stat-value">{invitedMembersCount}</strong>
               </article>
             </div>
 
             {tournament.entries.length === 0 ? (
-              <p className={styles.disclaimer}>
-                {labels.noEntries}
-              </p>
+              <p className="tournament-table-empty">{labels.noEntries}</p>
             ) : (
-              <div className={styles.offerGrid}>
-                {tournament.entries.map((entry) => (
-                  <article className={styles.offer} key={entry.id}>
-                    <h3>{entryStatusLabels[entry.status]}</h3>
-
-                    {entry.teamName && (
-                      <p>
-                        <strong>{labels.teamName}: </strong>
-                        {entry.teamName}
-                      </p>
-                    )}
-
-                    <p>
-                      <strong>{labels.registeredAt}: </strong>
-                      {date(entry.createdAt)}
-                    </p>
-
-                    <h4>{labels.members}</h4>
-                    {entry.members.length === 0 ? (
-                      <p className={styles.disclaimer}>—</p>
-                    ) : (
-                      <ul>
-                        {entry.members.map((member) => (
-                          <li key={member.id}>
-                            <strong>{member.user.displayName}</strong>
-                            {" — "}
-                            {memberRoleLabels[member.role]}
-                            {" — "}
-                            {memberStatusLabels[member.status]}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {canManageEntries && (entry.status === "REGISTERED" || entry.status === "PENDING_ROSTER" || entry.status === "DISQUALIFIED") && (
-                      <TournamentEntryAction
-                        entryId={entry.id}
-                        status={entry.status}
-                        language={language}
-                      />
-                    )}
-                  </article>
-                ))}
+              <div className="tournament-table-wrap">
+                <table className="tournament-table">
+                  <thead>
+                    <tr>
+                      <th>{labels.teamName}</th>
+                      <th>{labels.members}</th>
+                      <th>{labels.status}</th>
+                      <th>{labels.registeredAt}</th>
+                      {canManageEntries && <th />}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tournament.entries.map((entry) => (
+                      <tr key={entry.id}>
+                        <td>
+                          <strong>{entry.teamName || labels.noTeamName}</strong>
+                        </td>
+                        <td>
+                          {entry.members.length === 0 ? (
+                            "—"
+                          ) : (
+                            <div>
+                              {entry.members.map((member) => (
+                                <div key={member.id}>
+                                  <strong>{member.user.displayName}</strong>
+                                  {" — "}
+                                  {memberRoleLabels[member.role]}
+                                  {" — "}
+                                  {memberStatusLabels[member.status]}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <span
+                            className={`tournament-badge ${entryBadgeClasses[entry.status]}`}
+                          >
+                            {entryStatusLabels[entry.status]}
+                          </span>
+                        </td>
+                        <td>{date(entry.createdAt)}</td>
+                        {canManageEntries && (
+                          <td>
+                            {(entry.status === "REGISTERED" ||
+                              entry.status === "PENDING_ROSTER" ||
+                              entry.status === "DISQUALIFIED") && (
+                              <TournamentEntryAction
+                                entryId={entry.id}
+                                status={entry.status}
+                                language={language}
+                              />
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <div className={styles.panel}>
-            <p className={styles.eyebrow}>
-              {labels.sections}
-            </p>
-
-            <div className={styles.offerGrid}>
-              {sections.map((section) => (
-                <article
-                  className={styles.offer}
-                  key={section.title}
-                >
-                  <h3>{section.title}</h3>
-                  <span className={styles.disabledAction}>
-                    {labels.building}
-                  </span>
-                </article>
-              ))}
-            </div>
-
-            <p className={styles.disclaimer}>
-              {labels.noActions}
-            </p>
           </div>
         </section>
       </div>
