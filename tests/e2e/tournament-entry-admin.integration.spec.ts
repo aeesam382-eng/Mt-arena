@@ -526,6 +526,7 @@ test.describe("tournament entry administration API and public visibility", () =>
           targetTournamentId: fixture.tournamentId,
           communityId: fixture.communityId,
           slotNumber: 1,
+          winningUserId: fixture.playerId,
           rosterUserIds: [fixture.playerId],
           status: "RESERVED",
           expiresAt: new Date(Date.now() + 3_600_000),
