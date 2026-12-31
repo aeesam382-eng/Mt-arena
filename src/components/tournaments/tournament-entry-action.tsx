@@ -56,41 +56,57 @@ export function TournamentEntryAction({ entryId, status, language }: Props) {
   }
 
   return (
-    <div dir={ar ? "rtl" : "ltr"} style={{ marginTop: 14, display: "grid", gap: 8 }}>
+    <div
+      className="tournament-entry-action"
+      dir={ar ? "rtl" : "ltr"}
+      style={{ minWidth: 0, width: "100%", marginTop: 14, display: "grid", gap: 10 }}
+    >
       {eligible ? (
         <>
-          <label style={{ color: "#d8deea", fontSize: 13 }}>
-            {ar ? "سبب الاستبعاد" : "Disqualification reason"}
-          </label>
-          <textarea
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            maxLength={500}
-            rows={3}
-            required
-            disabled={busy}
-            style={{ width: "100%", boxSizing: "border-box", padding: 10, borderRadius: 8, border: "1px solid #d4af3777", background: "#0a0a0c", color: "#f5f7fc", resize: "vertical" }}
-          />
+          <div className="tournament-field">
+            <label className="tournament-label">
+              {ar ? "سبب الاستبعاد" : "Disqualification reason"}
+            </label>
+            <textarea
+              className="tournament-textarea"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              maxLength={500}
+              rows={3}
+              required
+              disabled={busy}
+            />
+          </div>
           <button
+            className="tournament-button tournament-button-danger"
             type="button"
             disabled={busy || !reason.trim()}
             onClick={() => void submit("DISQUALIFY")}
-            style={{ justifySelf: "start", border: "1px solid #d4af37", borderRadius: 8, padding: "9px 14px", background: "#d4af37", color: "#111", fontWeight: 700, cursor: busy ? "wait" : "pointer" }}
+            style={{ justifySelf: "start", maxWidth: "100%" }}
           >
             {busy ? (ar ? "جارٍ التنفيذ..." : "Processing...") : (ar ? "استبعاد المشاركة" : "Disqualify entry")}
           </button>
         </>
       ) : status === "DISQUALIFIED" ? (
         <button
+          className="tournament-button tournament-button-approve"
           type="button"
           disabled={busy}
           onClick={() => void submit("REINSTATE")}
-          style={{ justifySelf: "start", border: "1px solid #d4af37", borderRadius: 8, padding: "9px 14px", background: "transparent", color: "#f5d76e", fontWeight: 700, cursor: busy ? "wait" : "pointer" }}
+          style={{ justifySelf: "start", maxWidth: "100%" }}
         >
           {busy ? (ar ? "جارٍ التنفيذ..." : "Processing...") : (ar ? "إعادة المشاركة" : "Reinstate entry")}
         </button>
       ) : null}
-      {error && <p role="alert" style={{ color: "#ff8f8f", margin: 0, fontSize: 13 }}>{error}</p>}
+      {error && (
+        <p
+          className="tournament-alert tournament-alert-error"
+          role="alert"
+          style={{ minWidth: 0, overflowWrap: "anywhere", color: "#ff8f8f", margin: 0, fontSize: 13 }}
+        >
+          {error}
+        </p>
+      )}
     </div>
   );
 }
