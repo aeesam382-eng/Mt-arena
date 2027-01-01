@@ -23,6 +23,7 @@ type Props = {
   capacity: number;
   registeredEntries: number;
   hasChampion: boolean;
+  canStartTournament?: boolean;
 };
 
 type Action = "publish" | "open-registration" | "close-registration" | "complete" | "cancel";
@@ -60,6 +61,12 @@ const COPY = {
       unavailable: "No lifecycle transition is currently available.",
     },
     confirmCancel: "Cancel this tournament? This action cannot be undone.",
+    start: "Start tournament",
+    confirmStart: "Start this tournament now? Starting it freezes the tournament rewards policy.",
+    waitStart: "The tournament start time has not arrived yet.",
+    permissionStart: "You do not have permission to start this tournament.",
+    startSuccess: "Tournament started successfully.",
+    startFailed: "The tournament could not be started. Please try again later.",
     success: "Tournament status updated successfully.",
     failed: "The lifecycle action could not be completed. Please try again.",
     busy: "Processing…",
@@ -96,6 +103,12 @@ const COPY = {
       unavailable: "لا يوجد انتقال متاح لدورة الحياة حالياً.",
     },
     confirmCancel: "هل تريد إلغاء هذه البطولة؟ لا يمكن التراجع عن هذا الإجراء.",
+    start: "بدء البطولة",
+    confirmStart: "هل تريد بدء البطولة الآن؟ سيؤدي البدء إلى تثبيت سياسة مكافآت البطولة.",
+    waitStart: "لم يحِن موعد بدء البطولة بعد.",
+    permissionStart: "ليست لديك صلاحية بدء هذه البطولة.",
+    startSuccess: "تم بدء البطولة بنجاح.",
+    startFailed: "تعذر بدء البطولة حالياً. يرجى المحاولة لاحقاً.",
     success: "تم تحديث حالة البطولة بنجاح.",
     failed: "تعذر تنفيذ إجراء دورة الحياة. حاول مجدداً.",
     busy: "جارٍ التنفيذ…",
@@ -113,6 +126,12 @@ const COPY = {
   actions: Record<Action, string>;
   hints: Record<"waitOpen" | "waitClose" | "waitChampion" | "unavailable", string>;
   confirmCancel: string;
+  start: string;
+  confirmStart: string;
+  waitStart: string;
+  permissionStart: string;
+  startSuccess: string;
+  startFailed: string;
   success: string;
   failed: string;
   busy: string;
@@ -151,6 +170,7 @@ export default function AdminTournamentLifecycleActions({
   capacity,
   registeredEntries,
   hasChampion,
+  canStartTournament = false,
 }: Props) {
   const router = useRouter();
   const t = COPY[language === "ar" ? "ar" : "en"];
@@ -162,6 +182,9 @@ export default function AdminTournamentLifecycleActions({
   const closesAt = timestamp(registrationClosesAt);
   const full = registeredEntries >= capacity;
   const closeDue = closesAt !== null && closesAt <= now;
+  const startTime = timestamp(startsAt);
+  const startDue = startTime !== null && startTime <= now;
+  const showStartHint = status === "REGISTRATION_CLOSED" && (!canStartTournament || !startDue);
 
   let nextAction: Exclude<Action, "cancel"> | null = null;
   let hint: string | null = null;
@@ -183,6 +206,39 @@ export default function AdminTournamentLifecycleActions({
   }
 
   const canCancel = status !== "COMPLETED" && status !== "CANCELLED" && !hasChampion;
+
+  async function submitStart() {
+    if (busy || !canStartTournament || status !== "REGISTRATION_CLOSED" || !startDue) return;
+    if (!window.confirm(t.confirmStart)) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const response = await fetch(`/api/admin/tournaments/${encodeURIComponent(tournamentId)}/start`, {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { Accept: "application/json", "X-MT-Arena-CSRF": "1" },
+      });
+      let payload: unknown = null;
+      try { payload = await response.json(); } catch { payload = null; }
+      if (!response.ok) {
+        const rawError = payload && typeof payload === "object" && !Array.isArray(payload)
+          ? (payload as { error?: unknown }).error : null;
+        let message = t.startFailed;
+        if (typeof rawError === "string") {
+          if (rawError === "FORBIDDEN") message = t.permissionStart;
+          else if (rawError === "UNAUTHENTICATED") message = language === "ar" ? "يلزم تسجيل الدخول." : "Authentication is required.";
+        } else if (rawError && typeof rawError === "object" && !Array.isArray(rawError)) {
+          const localized = (rawError as Record<string, unknown>)[language];
+          if (typeof localized === "string" && localized.trim()) message = localized;
+        }
+        setFeedback({ kind: "error", text: message });
+        return;
+      }
+      setFeedback({ kind: "success", text: t.startSuccess });
+      router.refresh();
+    } catch {
+      setFeedback({ kind: "error", text: t.startFailed });
+    } finally { setBusy(false); }
+  }
 
   async function submit(action: Action) {
     if (busy) return;
@@ -256,6 +312,11 @@ export default function AdminTournamentLifecycleActions({
       </div>
 
       <div className="tournament-admin-toolbar">
+        {canStartTournament && status === "REGISTRATION_CLOSED" && startDue ? (
+          <button className="tournament-button tournament-button-primary" type="button" disabled={busy} onClick={() => void submitStart()}>
+            {busy ? t.busy : t.start}
+          </button>
+        ) : null}
         {nextAction ? (
           <button
             className="tournament-button tournament-button-primary"
@@ -279,6 +340,7 @@ export default function AdminTournamentLifecycleActions({
       </div>
 
       {hint ? <p className="tournament-description" role="note">{hint}</p> : null}
+      {showStartHint ? <p className="tournament-description" role="note">{!canStartTournament ? t.permissionStart : t.waitStart}</p> : null}
       {feedback ? (
         <div
           className={feedback.kind === "success" ? "tournament-review-state is-approved" : "tournament-review-state is-rejected"}
