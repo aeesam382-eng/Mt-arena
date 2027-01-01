@@ -261,11 +261,10 @@ export async function closeTournamentRegistration(input: TournamentLifecycleScop
   });
 }
 
-export async function startTournamentLifecycle(input: TournamentLifecycleScope) {
-  const scope = normalizeScope(input);
-  await assertLifecyclePermission(scope.actorUserId);
-
-  return withLifecycleTransaction(scope, async (transaction) => {
+export async function startTournamentLifecycleInTransaction(
+  transaction: LifecycleTransaction,
+  scope: { tournamentId: string; actorUserId: string; now: Date },
+) {
     const tournament = await transaction.tournament.findUnique({
       where: { id: scope.tournamentId },
       select: {
@@ -382,7 +381,15 @@ export async function startTournamentLifecycle(input: TournamentLifecycleScope) 
       registeredEntries,
       bracketId: bracket.id,
     };
-  });
+}
+
+export async function startTournamentLifecycle(input: TournamentLifecycleScope) {
+  const scope = normalizeScope(input);
+  await assertLifecyclePermission(scope.actorUserId);
+
+  return withLifecycleTransaction(scope, (transaction) =>
+    startTournamentLifecycleInTransaction(transaction, scope),
+  );
 }
 
 export async function completeTournament(input: TournamentLifecycleScope) {
