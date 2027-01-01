@@ -10,6 +10,7 @@ import TournamentBracketView from "@/components/tournaments/tournament-bracket-v
 import AdminMatchResults, {
   type AdminTournamentBracketData,
 } from "@/components/tournaments/admin-match-results";
+import AdminTournamentEditForm from "@/components/tournaments/admin-tournament-edit-form";
 import { prisma } from "@/lib/prisma";
 import { getTournamentRegistrationState } from "@/lib/tournaments/registration-service";
 import {
@@ -201,6 +202,28 @@ export default async function TournamentAdminDetailsPage({
   if (!tournament) {
     notFound();
   }
+
+  const [communities, participantCount, canEditTournament] = await Promise.all([
+    prisma.community.findMany({
+      where: {
+        OR: [
+          { isEnabled: true },
+          { id: tournament.communityId },
+        ],
+      },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.tournamentEntry.count({
+      where: {
+        tournamentId: tournament.id,
+        status: { in: ["PENDING_ROSTER", "REGISTERED"] },
+      },
+    }),
+    currentUser
+      ? hasAdminPermission(currentUser.id, "admin.access")
+      : Promise.resolve(false),
+  ]);
 
   const registeredEntriesCount = tournament.entries.filter(
     (entry) => entry.status === "REGISTERED",
@@ -537,6 +560,32 @@ export default async function TournamentAdminDetailsPage({
               />
             )}
           </>
+        )}
+
+        {canEditTournament && (
+          <AdminTournamentEditForm
+            language={language}
+            tournamentId={tournament.id}
+            values={{
+              communityId: tournament.communityId,
+              titleEn: tournament.titleEn,
+              titleAr: tournament.titleAr,
+              descriptionEn: tournament.descriptionEn,
+              descriptionAr: tournament.descriptionAr,
+              rulesEn: tournament.rulesEn,
+              rulesAr: tournament.rulesAr,
+              format: tournament.format,
+              teamSize: tournament.teamSize,
+              capacity: tournament.capacity,
+              registrationOpensAt: tournament.registrationOpensAt,
+              registrationClosesAt: tournament.registrationClosesAt,
+              startsAt: tournament.startsAt,
+              endsAt: tournament.endsAt,
+            }}
+            status={tournament.status}
+            communities={communities}
+            participantCount={participantCount}
+          />
         )}
 
         {adminBracketView && (
