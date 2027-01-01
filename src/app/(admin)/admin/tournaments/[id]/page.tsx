@@ -158,6 +158,9 @@ export default async function TournamentAdminDetailsPage({
   const canManageEntries = currentUser
     ? await hasAdminPermission(currentUser.id, "tournaments.entries.manage")
     : false;
+  const canStartTournament = currentUser
+    ? await hasAdminPermission(currentUser.id, "tournaments.rewards.manage")
+    : false;
   const platformOwner = currentUser
     ? await prisma.platformOwner.findUnique({
         where: { singleton: true },
@@ -503,6 +506,7 @@ export default async function TournamentAdminDetailsPage({
             capacity={tournament.capacity}
             registeredEntries={registeredEntriesCount}
             hasChampion={Boolean(tournament.champion)}
+            canStartTournament={canStartTournament}
           />
         )}
 
