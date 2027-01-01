@@ -569,9 +569,9 @@ export default async function TournamentAdminDetailsPage({
             values={{
               communityId: tournament.communityId,
               titleEn: tournament.titleEn,
-              titleAr: tournament.titleAr,
+              titleAr: tournament.titleAr ?? "",
               descriptionEn: tournament.descriptionEn,
-              descriptionAr: tournament.descriptionAr,
+              descriptionAr: tournament.descriptionAr ?? "",
               rulesEn: tournament.rulesEn,
               rulesAr: tournament.rulesAr,
               format: tournament.format,
