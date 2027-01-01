@@ -11,6 +11,7 @@ import AdminMatchResults, {
   type AdminTournamentBracketData,
 } from "@/components/tournaments/admin-match-results";
 import AdminTournamentEditForm from "@/components/tournaments/admin-tournament-edit-form";
+import AdminTournamentLifecycleActions from "@/components/tournaments/admin-tournament-lifecycle-actions";
 import { prisma } from "@/lib/prisma";
 import { getTournamentRegistrationState } from "@/lib/tournaments/registration-service";
 import {
@@ -195,6 +196,9 @@ export default async function TournamentAdminDetailsPage({
           },
         },
         orderBy: { createdAt: "desc" },
+      },
+      champion: {
+        select: { id: true },
       },
     },
   });
@@ -487,6 +491,20 @@ export default async function TournamentAdminDetailsPage({
             </div>
           </div>
         </section>
+
+        {canEditTournament && (
+          <AdminTournamentLifecycleActions
+            language={language}
+            tournamentId={tournament.id}
+            status={tournament.status}
+            registrationOpensAt={tournament.registrationOpensAt}
+            registrationClosesAt={tournament.registrationClosesAt}
+            startsAt={tournament.startsAt}
+            capacity={tournament.capacity}
+            registeredEntries={registeredEntriesCount}
+            hasChampion={Boolean(tournament.champion)}
+          />
+        )}
 
         <section className="tournament-panel">
           <div className="tournament-panel-header">
