@@ -12,6 +12,7 @@ import AdminMatchResults, {
 } from "@/components/tournaments/admin-match-results";
 import AdminTournamentEditForm from "@/components/tournaments/admin-tournament-edit-form";
 import AdminTournamentLifecycleActions from "@/components/tournaments/admin-tournament-lifecycle-actions";
+import AdminChampionPayoutAction from "@/components/tournaments/admin-champion-payout-action";
 import { prisma } from "@/lib/prisma";
 import { getTournamentRegistrationState } from "@/lib/tournaments/registration-service";
 import {
@@ -613,6 +614,13 @@ export default async function TournamentAdminDetailsPage({
         {adminBracketView && (
           <AdminMatchResults language={language} data={adminBracketView} />
         )}
+
+        <AdminChampionPayoutAction
+          language={language}
+          tournamentId={tournament.id}
+          hasChampion={Boolean(tournament.champion)}
+          canManageRewards={canStartTournament}
+        />
 
         <section className="tournament-admin-grid">
           <article className="tournament-panel">
