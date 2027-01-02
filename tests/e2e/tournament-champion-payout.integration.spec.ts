@@ -225,9 +225,6 @@ async function cleanupFixture(fixture: Fixture): Promise<void> {
   await client.tournamentChampion.deleteMany({
     where: { tournamentId: fixture.tournamentId },
   });
-  await client.tournamentRewardSnapshot.deleteMany({
-    where: { tournamentId: fixture.tournamentId },
-  });
   await client.tournamentMatchResult.deleteMany({
     where: { tournamentId: fixture.tournamentId },
   });
@@ -243,21 +240,23 @@ async function cleanupFixture(fixture: Fixture): Promise<void> {
   await client.tournamentEntry.deleteMany({
     where: { tournamentId: fixture.tournamentId },
   });
-  await client.tournament.delete({
-    where: { id: fixture.tournamentId },
-  });
   await client.user.delete({
     where: { id: fixture.winnerUserId },
   });
-  await client.community.delete({
-    where: { id: fixture.communityId },
-  });
-  await client.game.delete({
-    where: { id: fixture.gameId },
-  });
-  await client.user.delete({
-    where: { id: fixture.creatorId },
-  });
+  if (fixture.snapshotId === null) {
+    await client.tournament.delete({
+      where: { id: fixture.tournamentId },
+    });
+    await client.community.delete({
+      where: { id: fixture.communityId },
+    });
+    await client.game.delete({
+      where: { id: fixture.gameId },
+    });
+    await client.user.delete({
+      where: { id: fixture.creatorId },
+    });
+  }
 }
 
 async function withFixture(
