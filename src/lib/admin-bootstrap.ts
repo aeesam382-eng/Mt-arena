@@ -42,7 +42,7 @@ export async function ensureFirstAdminBootstrap(user: BootstrapUser | null): Pro
           isActive: true,
           overrides: { none: { permission: { key: "admin.access" }, effect: "DENY" } },
           OR: [
-            { roles: { some: { role: { rolePermissions: { some: { permission: { key: "admin.access" } } } } } },
+            { roles: { some: { role: { rolePermissions: { some: { permission: { key: "admin.access" } } } } } } },
             { overrides: { some: { permission: { key: "admin.access" }, effect: "GRANT" } } },
             { roles: { some: { role: { key: "OWNER" } } } },
           ],
