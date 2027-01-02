@@ -122,8 +122,24 @@ async function createFixture(options: FixtureOptions = {}): Promise<Fixture> {
           },
         });
       }
+      const bracket = await tx.tournamentBracket.create({
+        data: {
+          tournamentId: tournament.id,
+          version: 1,
+          formatSnapshot: "SOLO",
+          entryCount: 2,
+          roundCount: 1,
+          seedingSnapshot: [
+            { entryId: winnerEntry.id, seed: 1 },
+            { entryId: otherEntry.id, seed: 2 },
+          ],
+          generatedByUserId: creator.id,
+        },
+        select: { id: true },
+      });
       const match = await tx.tournamentMatch.create({
         data: {
+          bracketId: bracket.id,
           tournamentId: tournament.id,
           roundNumber: 1,
           matchNumber: 1,
@@ -216,6 +232,9 @@ async function cleanupFixture(fixture: Fixture): Promise<void> {
     where: { tournamentId: fixture.tournamentId },
   });
   await client.tournamentMatch.deleteMany({
+    where: { tournamentId: fixture.tournamentId },
+  });
+  await client.tournamentBracket.deleteMany({
     where: { tournamentId: fixture.tournamentId },
   });
   await client.tournamentEntryMember.deleteMany({
