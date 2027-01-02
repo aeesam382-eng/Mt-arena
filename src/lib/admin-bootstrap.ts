@@ -14,22 +14,50 @@ const BOOTSTRAP_PERMISSIONS = [
 const FIRST_ADMIN_BOOTSTRAP_LOCK = 1297365314n;
 
 function normalizeBootstrapEmail(value: string): string {
-  const normalized = value
-    .trim()
-    .replace(/^(['"])(.*)\\1$/, "$2")
-    .replace(/[\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F\\u3164\\uFE00-\\uFE0F\\uFEFF\\uFFA0]/g, "")
-    .trim()
-    .toLowerCase();
+  let normalized = value.trim();
+  if (normalized.length >= 2) {
+    const first = normalized[0];
+    const last = normalized[normalized.length - 1];
+    if ((first === "'" || first === '"') && first === last) {
+      normalized = normalized.slice(1, -1);
+    }
+  }
+
+  let withoutInvisible = "";
+  for (const character of normalized) {
+    const code = character.codePointAt(0) ?? 0;
+    const invisible =
+      code === 0x00ad ||
+      code === 0x034f ||
+      code === 0x061c ||
+      code === 0x115f ||
+      code === 0x1160 ||
+      code === 0x17b4 ||
+      code === 0x17b5 ||
+      code === 0x180e ||
+      (code >= 0x200b && code <= 0x200f) ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2060 && code <= 0x206f) ||
+      code === 0x3164 ||
+      (code >= 0xfe00 && code <= 0xfe0f) ||
+      code === 0xfeff ||
+      code === 0xffa0;
+    if (!invisible) withoutInvisible += character;
+  }
+
+  normalized = withoutInvisible.trim().toLowerCase();
   const separator = normalized.lastIndexOf("@");
   if (separator <= 0) return normalized;
 
   let local = normalized.slice(0, separator);
   let domain = normalized.slice(separator + 1);
   if (domain === "gmail.com" || domain === "googlemail.com") {
-    local = local.split("+", 1)[0].replace(/\\./g, "");
+    const plus = local.indexOf("+");
+    if (plus >= 0) local = local.slice(0, plus);
+    local = local.split(".").join("");
     domain = "gmail.com";
   }
-  return `${local}@${domain}`;
+  return local + "@" + domain;
 }
 
 function rejectBootstrap(reason: string): false {
