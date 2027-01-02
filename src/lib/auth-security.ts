@@ -87,10 +87,13 @@ function rateLimitKeyPrefix(): string {
   // Preserve the existing production namespace byte-for-byte.
   if (vercelEnv === "production") return "mtarena:auth:";
 
-  // Only the dedicated staging Preview deployment may use the staging namespace.
+  // Preserve the dedicated staging Preview namespace.
   if (vercelEnv === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "staging") {
     return "mtarena:staging:auth:";
   }
+
+  // Other Preview deployments use an isolated Preview namespace.
+  if (vercelEnv === "preview") return "mtarena:preview:auth:";
 
   // Local development is isolated and must never fall back to Production.
   if (!vercelEnv && process.env.NODE_ENV === "development") {
