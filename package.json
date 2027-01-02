@@ -9,8 +9,8 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ -z \"$CI\" ] && [ -z \"$GITHUB_ACTIONS\" ]; then prisma migrate deploy; fi && prisma generate && next build",
-    "postinstall": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ -z \"$CI\" ] && [ -z \"$GITHUB_ACTIONS\" ]; then prisma migrate deploy; fi",
+    "build": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ -z \"$GITHUB_ACTIONS\" ]; then prisma migrate deploy; fi && prisma generate && next build",
+    "postinstall": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ -z \"$GITHUB_ACTIONS\" ]; then prisma migrate deploy; fi",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
