@@ -80,7 +80,7 @@ test.describe("environment-isolated Redis rate-limit keys", () => {
     });
   });
 
-  test("an unknown Preview branch fails closed without contacting Redis", async () => {
+  test("a public Preview branch uses only the isolated Preview namespace", async () => {
     await withIsolatedEnvironment({
       VERCEL_ENV: "preview",
       VERCEL_GIT_COMMIT_REF: "feature/other",
@@ -88,14 +88,13 @@ test.describe("environment-isolated Redis rate-limit keys", () => {
       UPSTASH_REDIS_REST_URL: "https://redis.example.invalid",
       UPSTASH_REDIS_REST_TOKEN: "test-token",
     }, async () => {
-      let calls = 0;
-      globalThis.fetch = (async () => {
-        calls += 1;
-        return new Response(JSON.stringify({ result: 1 }), { status: 200 });
-      }) as typeof fetch;
-      await expect(enforceRateLimit("login-email:user@example.test", 5, 900))
-        .rejects.toThrow("RATE_LIMIT_ENVIRONMENT_UNSUPPORTED");
-      expect(calls).toBe(0);
+      const requests: string[] = [];
+      mockRedisRequest(requests);
+      await expect(enforceRateLimit("login-email:user@example.test", 5, 900)).resolves.toBe(true);
+      expect(requests).toHaveLength(1);
+      expect(requests[0]).toContain('"mtarena:preview:auth:login-email:user@example.test"');
+      expect(requests[0]).not.toContain('"mtarena:auth:login-email:user@example.test"');
+      expect(requests[0]).not.toContain('"mtarena:staging:auth:login-email:user@example.test"');
     });
   });
 
@@ -118,7 +117,7 @@ test.describe("environment-isolated Redis rate-limit keys", () => {
 
   test("unsupported environment is not reclassified as a network error", async () => {
     await withIsolatedEnvironment({
-      VERCEL_ENV: "preview",
+      VERCEL_ENV: "unknown",
       VERCEL_GIT_COMMIT_REF: "feature/other",
       NODE_ENV: "production",
       UPSTASH_REDIS_REST_URL: "https://redis.example.invalid",
