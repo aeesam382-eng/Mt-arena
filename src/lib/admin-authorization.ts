@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth-session";
+import { ensureFirstAdminBootstrap } from "@/lib/admin-bootstrap";
 import { prisma } from "@/lib/prisma";
 
 type PermissionRecord = {
@@ -51,6 +52,7 @@ export async function hasAdminPermission(userId: string, permissionKey = "admin.
 export async function requireAdminPageAccess(permissionKey = "admin.access") {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=%2Fadmin");
+  await ensureFirstAdminBootstrap(user);
   if (!await hasAdminPermission(user.id, permissionKey)) notFound();
   return user;
 }
