@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ -z \"$CI\" ] && [ -z \"$GITHUB_ACTIONS\" ]; then prisma migrate deploy; fi && prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
