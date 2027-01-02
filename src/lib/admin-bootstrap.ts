@@ -13,19 +13,41 @@ const BOOTSTRAP_PERMISSIONS = [
 
 const FIRST_ADMIN_BOOTSTRAP_LOCK = 1297365314n;
 
+function normalizeBootstrapEmail(value: string): string {
+  const normalized = value
+    .trim()
+    .replace(/^(['"])(.*)\\1$/, "$2")
+    .replace(/[\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F\\u3164\\uFE00-\\uFE0F\\uFEFF\\uFFA0]/g, "")
+    .trim()
+    .toLowerCase();
+  const separator = normalized.lastIndexOf("@");
+  if (separator <= 0) return normalized;
+
+  let local = normalized.slice(0, separator);
+  let domain = normalized.slice(separator + 1);
+  if (domain === "gmail.com" || domain === "googlemail.com") {
+    local = local.split("+", 1)[0].replace(/\\./g, "");
+    domain = "gmail.com";
+  }
+  return `${local}@${domain}`;
+}
+
 function rejectBootstrap(reason: string): false {
   console.warn(`[ADMIN_BOOTSTRAP_REJECTED] ${reason}`);
   return false;
 }
 
 export async function ensureFirstAdminBootstrap(user: BootstrapUser | null): Promise<boolean> {
-  const configuredEmail = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
-  if (!configuredEmail) return rejectBootstrap("CONFIG_NOT_SET");
+  const configuredEmails = (process.env.ADMIN_BOOTSTRAP_EMAIL ?? "")
+    .split(",")
+    .map(normalizeBootstrapEmail)
+    .filter(Boolean);
+  if (!configuredEmails.length) return rejectBootstrap("CONFIG_NOT_SET");
   if (!user) return rejectBootstrap("NO_AUTHENTICATED_USER");
   if (user.status !== "ACTIVE") return rejectBootstrap("AUTHENTICATED_USER_INACTIVE");
 
-  const authenticatedEmail = user.email.trim().toLowerCase();
-  if (!authenticatedEmail || authenticatedEmail !== configuredEmail) {
+  const authenticatedEmail = normalizeBootstrapEmail(user.email);
+  if (!authenticatedEmail || !configuredEmails.includes(authenticatedEmail)) {
     return rejectBootstrap("EMAIL_MISMATCH");
   }
 
@@ -38,7 +60,7 @@ export async function ensureFirstAdminBootstrap(user: BootstrapUser | null): Pro
       });
       if (!currentUser) return { ok: false as const, reason: "USER_RECHECK_NOT_FOUND" };
       if (currentUser.status !== "ACTIVE") return { ok: false as const, reason: "USER_RECHECK_INACTIVE" };
-      if (currentUser.email.trim().toLowerCase() !== configuredEmail) {
+      if (!configuredEmails.includes(normalizeBootstrapEmail(currentUser.email))) {
         return { ok: false as const, reason: "USER_RECHECK_EMAIL_MISMATCH" };
       }
 
